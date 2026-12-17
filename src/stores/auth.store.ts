@@ -41,7 +41,7 @@ export const useAuthStore = create<AuthState>()(
         useActivityStore.getState().add({
           action: "Login",
           module: "Autentikasi",
-          description: "Pengguna masuk ke SIMPENAS dengan Google Authenticator",
+          description: "Pengguna masuk ke ESPINAS dengan Google Authenticator",
           user: userSession.name,
         });
         if (typeof document !== "undefined") {
@@ -56,7 +56,7 @@ export const useAuthStore = create<AuthState>()(
           useActivityStore.getState().add({
             action: "Login",
             module: "Autentikasi",
-            description: "Pengguna masuk ke SIMPENAS",
+            description: "Pengguna masuk ke ESPINAS",
             user: userSession.name,
           });
           // Set kuki sesi agar terbaca oleh Next.js Middleware
@@ -74,7 +74,7 @@ export const useAuthStore = create<AuthState>()(
           useActivityStore.getState().add({
             action: "Logout",
             module: "Autentikasi",
-            description: "Pengguna keluar dari SIMPENAS",
+            description: "Pengguna keluar dari ESPINAS",
             user: currentUser.name,
           });
         set({ user: null, isAuthenticated: false });

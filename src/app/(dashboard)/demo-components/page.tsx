@@ -122,7 +122,7 @@ export default function DemoComponentsPage() {
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
           Kumpulan pustaka komponen yang dapat digunakan kembali (*reusable*) di
-          seluruh modul SIMPENAS sesuai UI Guideline.
+          seluruh modul ESPINAS sesuai UI Guideline.
         </p>
       </div>
 

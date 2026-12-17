@@ -232,7 +232,7 @@ export const demoDataService = {
     const result = demoDataPackageSchema.safeParse(raw);
     if (!result.success) {
       throw new Error(
-        "Format atau versi paket data demo tidak sesuai dengan SIMPENAS ini.",
+        "Format atau versi paket data demo tidak sesuai dengan ESPINAS ini.",
       );
     }
     validatePackageKeys(result.data);

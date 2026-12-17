@@ -104,7 +104,7 @@ export function DemoDataTransferCard({
         <Alert variant="warning" title="Fitur sementara — khusus lingkungan demo">
           Gunakan paket ini untuk memindahkan salinan data browser ke perangkat
           lain selama backend dan database terpusat belum tersedia. Fitur ini
-          wajib dinonaktifkan saat SIMPENAS masuk produksi.
+          wajib dinonaktifkan saat ESPINAS masuk produksi.
         </Alert>
 
         <div className="grid gap-3 text-xs md:grid-cols-2">

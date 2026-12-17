@@ -77,7 +77,7 @@ export function generateTotpSecret(byteLength = 20): string {
 export function generateOtpAuthUrl(
   accountName: string,
   secret: string,
-  issuer = "SIMPENAS KPU Kab. Gorontalo",
+  issuer = "ESPINAS KPU Kab. Gorontalo",
 ): string {
   const encodedIssuer = encodeURIComponent(issuer);
   const encodedAccount = encodeURIComponent(accountName);

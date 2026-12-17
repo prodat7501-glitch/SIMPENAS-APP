@@ -515,7 +515,7 @@ export function LaporanForm({
             }`}
           >
             <FileText className="w-4 h-4 text-primary" />
-            Isi Formulir SIMPENAS
+            Isi Formulir ESPINAS
           </button>
           <button
             type="button"
@@ -615,7 +615,7 @@ export function LaporanForm({
               <AlertCircle className="w-3.5 h-3.5 text-primary" /> Panduan Format Laporan:
             </p>
             <p>
-              • <strong>PDF:</strong> Dokumen langsung dapat dipratinjau dan dicetak langsung dari aplikasi SIMPENAS.
+              • <strong>PDF:</strong> Dokumen langsung dapat dipratinjau dan dicetak langsung dari aplikasi ESPINAS.
             </p>
             <p>
               • <strong>Word (.docx / .doc):</strong> Dokumen dapat diunduh oleh pemeriksa / kasubbag untuk diverifikasi dan dicetak secara lengkap.

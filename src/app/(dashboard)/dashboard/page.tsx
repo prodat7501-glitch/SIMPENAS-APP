@@ -101,7 +101,7 @@ export default function DashboardPage() {
               Sesi: {user.role}
             </div>
             <h1 className="bg-gradient-to-r from-primary to-orange-600 bg-clip-text text-2xl font-extrabold tracking-tight text-transparent sm:text-3xl">
-              Dashboard SIMPENAS
+              Dashboard ESPINAS
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Selamat datang, <strong>{user.name}</strong>. Seluruh angka di

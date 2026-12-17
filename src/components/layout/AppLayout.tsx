@@ -104,7 +104,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   // Dynamic Breadcrumb generation
   const getBreadcrumbs = () => {
     const segments = pathname.split("/").filter(Boolean);
-    const breadcrumbs = [{ name: "SIMPENAS", href: "/dashboard" }];
+    const breadcrumbs = [{ name: "ESPINAS", href: "/dashboard" }];
 
     let currentHref = "";
     segments.forEach((segment) => {
@@ -143,7 +143,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     // Remove redundant root if only dashboard is present
     if (segments.length === 1 && segments[0] === "dashboard") {
       return [
-        { name: "SIMPENAS", href: "/dashboard" },
+        { name: "ESPINAS", href: "/dashboard" },
         { name: "Dashboard", href: "/dashboard" },
       ];
     }
@@ -311,8 +311,8 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="flex min-h-24 items-center justify-between gap-2 border-b border-sidebar-border px-4 py-3">
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
             <Image
-              src="/images/logo-kpu.png"
-              alt="Logo Komisi Pemilihan Umum"
+              src="/images/logo-espinas.png"
+              alt="Logo ESPINAS"
               width={40}
               height={40}
               priority
@@ -320,10 +320,10 @@ export function AppLayout({ children }: AppLayoutProps) {
             />
             <span className="min-w-0 leading-none">
               <span className="block text-lg font-black tracking-tight text-primary">
-                SIMPENAS
+                ESPINAS
               </span>
-              <span className="mt-1 block whitespace-nowrap text-[8px] font-bold leading-tight tracking-tight text-sidebar-foreground/80">
-                Sistem Informasi Manajemen Perjalanan Dinas
+              <span className="mt-1 block text-[9px] font-bold leading-snug tracking-tight text-sidebar-foreground/80">
+                Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik
               </span>
               <span className="mt-1 block text-[9px] font-bold leading-tight text-sidebar-foreground/70">
                 KPU Kabupaten Gorontalo

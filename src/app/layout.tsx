@@ -16,14 +16,14 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "SIMPENAS — KPU Kabupaten Gorontalo",
+  title: "ESPINAS — KPU Kabupaten Gorontalo",
   description:
-    "Sistem Informasi Manajemen Perjalanan Dinas Komisi Pemilihan Umum Kabupaten Gorontalo",
+    "Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik Komisi Pemilihan Umum Kabupaten Gorontalo",
   manifest: "/manifest.json",
   icons: {
-    icon: "/images/logo-kpu.png",
-    shortcut: "/images/logo-kpu.png",
-    apple: "/images/logo-kpu.png",
+    icon: "/images/logo-espinas.png",
+    shortcut: "/images/logo-espinas.png",
+    apple: "/images/logo-espinas.png",
   },
 };
 

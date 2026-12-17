@@ -26,10 +26,10 @@ export default function Home() {
             Milestone 1 — Project Foundation Active
           </div>
           <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-6 bg-gradient-to-r from-primary to-orange-600 bg-clip-text text-transparent">
-            SIMPENAS
+            ESPINAS
           </h1>
           <p className="text-lg md:text-xl text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-            Sistem Informasi Manajemen Perjalanan Dinas
+            Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik
           </p>
           <p className="text-sm text-slate-500 dark:text-slate-500 mt-2">
             Komisi Pemilihan Umum (KPU) Kabupaten Gorontalo
@@ -130,7 +130,7 @@ export default function Home() {
               Logging
             </span>
           </div>
-          <div>SIMPENAS App — Gorontalo © 2026</div>
+          <div>ESPINAS App — Gorontalo © 2026</div>
         </div>
       </main>
     </div>

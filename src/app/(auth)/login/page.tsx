@@ -160,20 +160,20 @@ export default function LoginPage() {
         {/* Header Branding */}
         <div className="text-center mb-6">
           <Image
-            src="/images/logo-kpu.png"
-            alt="Logo Komisi Pemilihan Umum"
+            src="/images/logo-espinas.png"
+            alt="Logo ESPINAS"
             width={72}
             height={72}
             priority
             className="w-16 h-16 sm:w-20 sm:h-20 object-contain mx-auto mb-3"
           />
           <h1 className="text-2xl font-black tracking-tight text-primary">
-            SIMPENAS
+            ESPINAS
           </h1>
-          <p className="text-xs sm:text-sm font-semibold tracking-wide text-orange-600">
-            Sistem Informasi Manajemen Perjalanan Dinas
+          <p className="text-xs sm:text-sm font-semibold tracking-wide text-orange-600 leading-snug max-w-xs mx-auto mt-1">
+            Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik
           </p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-[11px] text-muted-foreground mt-1">
             Komisi Pemilihan Umum Kabupaten Gorontalo
           </p>
         </div>

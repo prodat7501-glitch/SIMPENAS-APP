@@ -1,7 +1,7 @@
 {
-  "name": "Sistem Informasi Manajemen Perjalanan Dinas",
-  "short_name": "SIMPENAS",
-  "description": "Sistem Informasi Manajemen Perjalanan Dinas KPU Kabupaten Gorontalo",
+  "name": "Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik",
+  "short_name": "ESPINAS",
+  "description": "Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik — KPU Kabupaten Gorontalo",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#f8fafc",

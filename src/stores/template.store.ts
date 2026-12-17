@@ -24,7 +24,7 @@ interface State {
 const defaultConfig: TemplateConfig = {
   namaInstansi: "KOMISI PEMILIHAN UMUM KABUPATEN GORONTALO",
   alamat: "Jl. Katili Dulanimo Kelurahan Kayumerah Kecamatan Limboto",
-  footer: "Dokumen resmi SIMPENAS KPU Kabupaten Gorontalo",
+  footer: "Dokumen resmi ESPINAS KPU Kabupaten Gorontalo",
   ukuranKertas: "F4",
   margin: 20,
   penandatanganId: "",

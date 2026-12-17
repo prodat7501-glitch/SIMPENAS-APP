@@ -41,7 +41,7 @@ const createAdministratorAccount = (): UserAccount => {
   return {
     id: "user-admin",
     username: "admin",
-    name: "Administrator SIMPENAS",
+    name: "Administrator ESPINAS",
     email: "admin@kpu.go.id",
     role: "Administrator",
     passwordHash: DEFAULT_MOCK_PASSWORD_HASH,

@@ -27,7 +27,7 @@ export default function DashboardLoading() {
           <Skeleton key={i} className="h-14" />
         ))}
       </div>
-      <span className="sr-only">Memuat konten SIMPENAS</span>
+      <span className="sr-only">Memuat konten ESPINAS</span>
     </div>
   );
 }
