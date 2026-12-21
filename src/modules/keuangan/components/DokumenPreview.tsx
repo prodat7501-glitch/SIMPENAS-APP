@@ -623,22 +623,21 @@ function TandaTerimaPreview({
             </tr>
           </thead>
           <tbody>
-            <tr className="tanda-terima-detail-row">
-              <td className="text-center align-top">1.</td>
-              <td className="align-top">
-                <div className="space-y-[1.5mm]">
-                  {costs.map((cost) => (
-                    <div
-                      key={cost.key}
-                      className="tanda-terima-cost-row grid grid-cols-[4mm_1fr_7mm_4mm_7mm_23mm] items-baseline"
+            {costs.length > 0 ? (
+              costs.map((cost, index) => (
+                <tr key={cost.key} className="tanda-terima-cost-item-row">
+                  {index === 0 && (
+                    <td
+                      rowSpan={costs.length + 1}
+                      className="text-center align-top"
                     >
+                      1.
+                    </td>
+                  )}
+                  <td className="tanda-terima-inner-cell align-top">
+                    <div className="tanda-terima-cost-row grid grid-cols-[4mm_1fr_7mm_4mm_7mm_23mm] items-start">
                       <span aria-hidden="true">•</span>
-                      <span
-                        className="whitespace-nowrap"
-                        style={{
-                          fontSize: `${getAutoScaleFontSize(cost.label, 33, 11.5, 5.5)}pt`,
-                        }}
-                      >
+                      <span className="break-words pr-1 leading-[1.3]">
                         {cost.label}
                       </span>
                       <span className="text-center">{cost.quantity}</span>
@@ -653,16 +652,9 @@ function TandaTerimaPreview({
                         {formatNominatifCurrency(cost.unitAmount)}
                       </span>
                     </div>
-                  ))}
-                </div>
-              </td>
-              <td className="align-top">
-                <div className="space-y-[1.5mm]">
-                  {costs.map((cost) => (
-                    <div
-                      key={cost.key}
-                      className="tanda-terima-cost-row grid grid-cols-[7mm_1fr] items-baseline"
-                    >
+                  </td>
+                  <td className="tanda-terima-inner-cell align-top">
+                    <div className="tanda-terima-cost-row grid grid-cols-[7mm_1fr] items-start">
                       <span>Rp</span>
                       <span
                         className="whitespace-nowrap text-right tabular-nums"
@@ -673,11 +665,31 @@ function TandaTerimaPreview({
                         {formatNominatifCurrency(cost.total)}
                       </span>
                     </div>
-                  ))}
-                </div>
-              </td>
-              <td className="align-top text-justify">{keterangan}</td>
-            </tr>
+                  </td>
+                  {index === 0 && (
+                    <td
+                      rowSpan={costs.length + 1}
+                      className="align-top text-justify"
+                    >
+                      {keterangan}
+                    </td>
+                  )}
+                </tr>
+              ))
+            ) : (
+              <tr className="tanda-terima-detail-row">
+                <td className="text-center align-top">1.</td>
+                <td className="tanda-terima-inner-cell align-top" />
+                <td className="tanda-terima-inner-cell align-top" />
+                <td className="align-top text-justify">{keterangan}</td>
+              </tr>
+            )}
+            {costs.length > 0 && (
+              <tr className="tanda-terima-detail-spacer">
+                <td className="tanda-terima-inner-cell" />
+                <td className="tanda-terima-inner-cell" />
+              </tr>
+            )}
             <tr className="tanda-terima-total-row">
               <td />
               <td>JUMLAH</td>

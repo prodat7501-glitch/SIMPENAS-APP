@@ -309,10 +309,18 @@
 .tanda-terima-detail-row {
   height: 73mm;
 }
+.tanda-terima-table td.tanda-terima-inner-cell {
+  border-top: 0;
+  border-bottom: 0;
+  padding-top: 0.9mm;
+  padding-bottom: 0.9mm;
+}
+.tanda-terima-detail-spacer {
+  height: 24mm;
+}
 .tanda-terima-cost-row {
-  height: 6mm;
   min-height: 6mm;
-  line-height: 5mm;
+  line-height: 1.3;
 }
 .tanda-terima-total-row {
   height: 8mm;
