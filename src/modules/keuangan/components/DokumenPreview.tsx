@@ -609,9 +609,9 @@ function TandaTerimaPreview({
 
         <table className="tanda-terima-table">
           <colgroup>
-            <col className="w-[10mm]" />
-            <col className="w-[80mm]" />
-            <col className="w-[38mm]" />
+            <col className="w-[9mm]" />
+            <col className="w-[90mm]" />
+            <col className="w-[33mm]" />
             <col />
           </colgroup>
           <thead>
@@ -635,9 +635,9 @@ function TandaTerimaPreview({
                     </td>
                   )}
                   <td className="tanda-terima-inner-cell align-top">
-                    <div className="tanda-terima-cost-row grid grid-cols-[4mm_1fr_7mm_4mm_7mm_23mm] items-start">
+                    <div className="tanda-terima-cost-row grid h-auto min-h-[6mm] grid-cols-[3.5mm_1fr_6mm_3.5mm_6mm_20mm] items-start gap-x-[0.5mm] leading-[1.35]">
                       <span aria-hidden="true">•</span>
-                      <span className="break-words pr-1 leading-[1.3]">
+                      <span className="break-words pr-1 leading-[1.35]">
                         {cost.label}
                       </span>
                       <span className="text-center">{cost.quantity}</span>
@@ -646,7 +646,7 @@ function TandaTerimaPreview({
                       <span
                         className="whitespace-nowrap text-right tabular-nums"
                         style={{
-                          fontSize: `${getAutoScaleFontSize(formatNominatifCurrency(cost.unitAmount), 22, 11.5, 7)}pt`,
+                          fontSize: `${getAutoScaleFontSize(formatNominatifCurrency(cost.unitAmount), 20, 11.5, 7)}pt`,
                         }}
                       >
                         {formatNominatifCurrency(cost.unitAmount)}
@@ -654,12 +654,12 @@ function TandaTerimaPreview({
                     </div>
                   </td>
                   <td className="tanda-terima-inner-cell align-top">
-                    <div className="tanda-terima-cost-row grid grid-cols-[7mm_1fr] items-start">
+                    <div className="tanda-terima-cost-row grid h-auto min-h-[6mm] grid-cols-[6.5mm_1fr] items-start leading-[1.35]">
                       <span>Rp</span>
                       <span
                         className="whitespace-nowrap text-right tabular-nums"
                         style={{
-                          fontSize: `${getAutoScaleFontSize(formatNominatifCurrency(cost.total), 29, 11.5, 7)}pt`,
+                          fontSize: `${getAutoScaleFontSize(formatNominatifCurrency(cost.total), 25, 11.5, 7)}pt`,
                         }}
                       >
                         {formatNominatifCurrency(cost.total)}
@@ -669,7 +669,7 @@ function TandaTerimaPreview({
                   {index === 0 && (
                     <td
                       rowSpan={costs.length + 1}
-                      className="align-top text-justify"
+                      className="align-top text-justify leading-[1.35]"
                     >
                       {keterangan}
                     </td>
