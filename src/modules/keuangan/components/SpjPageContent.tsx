@@ -206,6 +206,18 @@ export function SpjPageContent() {
     if (field === "uangTransportHarian") return breakdown.uangTransport;
     return breakdown[field];
   };
+  const isColumnActiveForRow = (
+    row: RealisasiBiaya,
+    field: RealisasiAmountField,
+  ) => {
+    if (!selectedNota) return true;
+    return getProposalAmount(row, field) > 0 || row[field] > 0;
+  };
+  const visibleRealisasiColumns = selectedNota
+    ? REALISASI_COLUMNS.filter((column) =>
+        realisasiBiaya.some((row) => isColumnActiveForRow(row, column.field)),
+      )
+    : REALISASI_COLUMNS;
   const getDailyAllowance = (row: RealisasiBiaya) => {
     const breakdown = getProposalBreakdown(row);
     return breakdown
@@ -462,12 +474,14 @@ export function SpjPageContent() {
               </p>
             </div>
             <Alert variant="info" title="Pemisahan Nilai Usulan dan Realisasi">
-              Nominal usulan Nota Dinas ditampilkan sebagai pembanding. Dokumen
-              keuangan akan menggunakan nilai realisasi SPJ setelah setiap
-              personel ditandai sudah diperiksa.
+              Nominal usulan Nota Dinas ditampilkan sebagai pembanding. Hanya
+              komponen biaya yang tercantum pada lampiran Nota Dinas yang
+              dimunculkan untuk diisi realisasinya. Dokumen keuangan akan
+              menggunakan nilai realisasi SPJ setelah setiap personel ditandai
+              sudah diperiksa.
             </Alert>
             <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full min-w-[1320px] border-collapse text-[11px]">
+              <table className="w-full min-w-[680px] border-collapse text-[11px]">
                 <thead className="bg-muted/70">
                   <tr>
                     <th className="border-b border-border p-2 text-left">
@@ -479,7 +493,7 @@ export function SpjPageContent() {
                         dari Nota Dinas
                       </span>
                     </th>
-                    {REALISASI_COLUMNS.map((column) => (
+                    {visibleRealisasiColumns.map((column) => (
                       <th
                         key={column.field}
                         className="border-b border-border p-2 text-center"
@@ -505,36 +519,52 @@ export function SpjPageContent() {
                       <td className="border-b border-border p-2 text-right font-bold text-primary">
                         {formatRupiah(getDailyAllowance(row))}
                       </td>
-                      {REALISASI_COLUMNS.map((column) => (
-                        <td
-                          key={column.field}
-                          className="border-b border-border p-2 align-top"
-                        >
-                          <Input
-                            type="number"
-                            min={0}
-                            value={
-                              row[column.field] === 0 && !validationLocked
-                                ? ""
-                                : row[column.field]
-                            }
-                            placeholder="0"
-                            disabled={validationLocked}
-                            onChange={(event) =>
-                              updateRealisasiAmount(
-                                row.pegawaiId,
-                                column.field,
-                                Number(event.target.value),
-                              )
-                            }
-                            className="min-w-32 text-right"
-                          />
-                          <p className="mt-1 whitespace-nowrap text-[9px] text-muted-foreground">
-                            Usulan:{" "}
-                            {formatRupiah(getProposalAmount(row, column.field))}
-                          </p>
-                        </td>
-                      ))}
+                      {visibleRealisasiColumns.map((column) => {
+                        const showInput = isColumnActiveForRow(
+                          row,
+                          column.field,
+                        );
+                        return (
+                          <td
+                            key={column.field}
+                            className="border-b border-border p-2 align-top"
+                          >
+                            {showInput ? (
+                              <>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  value={
+                                    row[column.field] === 0 && !validationLocked
+                                      ? ""
+                                      : row[column.field]
+                                  }
+                                  placeholder="0"
+                                  disabled={validationLocked}
+                                  onChange={(event) =>
+                                    updateRealisasiAmount(
+                                      row.pegawaiId,
+                                      column.field,
+                                      Number(event.target.value),
+                                    )
+                                  }
+                                  className="min-w-32 text-right"
+                                />
+                                <p className="mt-1 whitespace-nowrap text-[9px] text-muted-foreground">
+                                  Usulan:{" "}
+                                  {formatRupiah(
+                                    getProposalAmount(row, column.field),
+                                  )}
+                                </p>
+                              </>
+                            ) : (
+                              <div className="flex h-10 items-center justify-center text-xs text-muted-foreground" title="Tidak tercantum pada lampiran Nota Dinas">
+                                —
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
                       <td className="border-b border-border p-2 text-right font-black text-foreground">
                         {formatRupiah(getRealisasiTotal(row))}
                       </td>
@@ -557,7 +587,7 @@ export function SpjPageContent() {
                   {realisasiBiaya.length === 0 && (
                     <tr>
                       <td
-                        colSpan={9}
+                        colSpan={visibleRealisasiColumns.length + 4}
                         className="p-4 text-center text-muted-foreground"
                       >
                         Personel dan referensi Nota Dinas belum tersedia.
@@ -567,6 +597,14 @@ export function SpjPageContent() {
                 </tbody>
               </table>
             </div>
+            {realisasiBiaya.length > 0 &&
+              visibleRealisasiColumns.length === 0 && (
+                <p className="text-[11px] text-muted-foreground">
+                  Tidak ada komponen biaya tambahan (tiket pesawat, transport
+                  bandara, transport harian, atau penginapan) yang tercantum
+                  pada lampiran Nota Dinas ini.
+                </p>
+              )}
           </section>
           <label className="block space-y-1">
             <span className="font-bold text-foreground">
