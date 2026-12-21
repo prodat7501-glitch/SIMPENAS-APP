@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { SBM, sbmSchema } from "../sbm.schema";
 
@@ -16,6 +17,7 @@ interface SBMFormProps {
 export function SBMForm({ initialValues, onSubmit, onCancel }: SBMFormProps) {
   const {
     register,
+    control,
     handleSubmit,
     setValue,
     formState: { errors, isSubmitting },
@@ -101,11 +103,21 @@ export function SBMForm({ initialValues, onSubmit, onCancel }: SBMFormProps) {
           <label className="block text-xs font-bold text-muted-foreground uppercase mb-2">
             Tarif Standar (Rp)
           </label>
-          <Input
-            type="number"
-            placeholder="Tarif"
-            {...register("tarif", { valueAsNumber: true })}
-            error={!!errors.tarif}
+          <Controller
+            control={control}
+            name="tarif"
+            render={({ field }) => (
+              <CurrencyInput
+                value={field.value}
+                hideZero
+                placeholder="0"
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+                error={!!errors.tarif}
+                className="font-mono tabular-nums"
+              />
+            )}
           />
           {errors.tarif && (
             <p className="text-[10px] text-danger font-bold mt-1">

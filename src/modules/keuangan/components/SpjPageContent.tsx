@@ -4,6 +4,7 @@ import { ClipboardCheck, Eye } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
@@ -531,24 +532,19 @@ export function SpjPageContent() {
                           >
                             {showInput ? (
                               <>
-                                <Input
-                                  type="number"
-                                  min={0}
-                                  value={
-                                    row[column.field] === 0 && !validationLocked
-                                      ? ""
-                                      : row[column.field]
-                                  }
+                                <CurrencyInput
+                                  value={row[column.field]}
+                                  hideZero={!validationLocked}
                                   placeholder="0"
                                   disabled={validationLocked}
-                                  onChange={(event) =>
+                                  onValueChange={(val) =>
                                     updateRealisasiAmount(
                                       row.pegawaiId,
                                       column.field,
-                                      Number(event.target.value),
+                                      val,
                                     )
                                   }
-                                  className="min-w-32 text-right"
+                                  className="min-w-32 text-right font-mono tabular-nums"
                                 />
                                 <p className="mt-1 whitespace-nowrap text-[9px] text-muted-foreground">
                                   Usulan:{" "}

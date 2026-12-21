@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { dipaFormSchema, type DIPA, type DipaFormData } from "../dipa.schema";
 
@@ -34,6 +35,7 @@ const toFormValues = (item: DIPA): DipaFormData => ({
 export function DIPAForm({ initialValues, onSubmit, onCancel }: DIPAFormProps) {
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -119,14 +121,21 @@ export function DIPAForm({ initialValues, onSubmit, onCancel }: DIPAFormProps) {
           <span className="block text-xs font-bold uppercase text-muted-foreground">
             Pagu Anggaran (Rp)
           </span>
-          <Input
-            type="number"
-            min={0}
-            step={1}
-            inputMode="numeric"
-            placeholder="0"
-            {...register("pagu", { valueAsNumber: true })}
-            error={Boolean(errors.pagu)}
+          <Controller
+            control={control}
+            name="pagu"
+            render={({ field }) => (
+              <CurrencyInput
+                value={field.value}
+                hideZero
+                placeholder="0"
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+                error={Boolean(errors.pagu)}
+                className="font-mono tabular-nums"
+              />
+            )}
           />
           {errors.pagu && (
             <span className="block text-[10px] font-bold text-danger">

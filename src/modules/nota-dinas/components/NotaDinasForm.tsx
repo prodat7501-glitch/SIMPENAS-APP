@@ -10,6 +10,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import {
@@ -142,7 +143,8 @@ const formatRupiah = (value: number) =>
 
 interface CostInputPairProps {
   title: string;
-  amountRegistration: UseFormRegisterReturn;
+  amountValue: number;
+  onAmountChange: (value: number) => void;
   volumeRegistration: UseFormRegisterReturn;
   volumeUnit: "Hari" | "Malam" | "Kali";
   formula: React.ReactNode;
@@ -150,7 +152,8 @@ interface CostInputPairProps {
 
 function CostInputPair({
   title,
-  amountRegistration,
+  amountValue,
+  onAmountChange,
   volumeRegistration,
   volumeUnit,
   formula,
@@ -165,7 +168,13 @@ function CostInputPair({
           <span className="block text-[9px] font-bold uppercase text-muted-foreground">
             Nominal (Rp)
           </span>
-          <Input type="number" min={0} {...amountRegistration} />
+          <CurrencyInput
+            value={amountValue}
+            hideZero
+            placeholder="0"
+            onValueChange={onAmountChange}
+            className="font-mono tabular-nums"
+          />
         </label>
         <label className="block space-y-1">
           <span className="block text-[9px] font-bold uppercase text-muted-foreground">
@@ -1000,13 +1009,13 @@ export function NotaDinasForm({
                           ? "Uang Harian Paket Meeting"
                           : "Uang Harian"
                       }
-                      amountRegistration={register(
-                        `lampiran.${index}.uangHarian` as const,
-                        {
-                          valueAsNumber: true,
-                          onChange: triggerCalculations,
-                        },
-                      )}
+                      amountValue={Number(watchLampiran[index]?.uangHarian ?? 0)}
+                      onAmountChange={(val) => {
+                        setValue(`lampiran.${index}.uangHarian`, val, {
+                          shouldDirty: true,
+                        });
+                        triggerCalculations();
+                      }}
                       volumeRegistration={register(
                         watchJenis === "Luar Daerah"
                           ? (`lampiran.${index}.volumeUangHarianPaketMeeting` as const)
@@ -1023,13 +1032,15 @@ export function NotaDinasForm({
                     {watchJenis === "Luar Daerah" && (
                       <CostInputPair
                         title="Uang Harian Full"
-                        amountRegistration={register(
-                          `lampiran.${index}.uangHarianFull` as const,
-                          {
-                            valueAsNumber: true,
-                            onChange: triggerCalculations,
-                          },
+                        amountValue={Number(
+                          watchLampiran[index]?.uangHarianFull ?? 0,
                         )}
+                        onAmountChange={(val) => {
+                          setValue(`lampiran.${index}.uangHarianFull`, val, {
+                            shouldDirty: true,
+                          });
+                          triggerCalculations();
+                        }}
                         volumeRegistration={register(
                           `lampiran.${index}.volumeUangHarianFull` as const,
                           {
@@ -1048,13 +1059,15 @@ export function NotaDinasForm({
                           ? "Transport"
                           : "Uang Transport"
                       }
-                      amountRegistration={register(
-                        `lampiran.${index}.uangTransport` as const,
-                        {
-                          valueAsNumber: true,
-                          onChange: triggerCalculations,
-                        },
+                      amountValue={Number(
+                        watchLampiran[index]?.uangTransport ?? 0,
                       )}
+                      onAmountChange={(val) => {
+                        setValue(`lampiran.${index}.uangTransport`, val, {
+                          shouldDirty: true,
+                        });
+                        triggerCalculations();
+                      }}
                       volumeRegistration={register(
                         `lampiran.${index}.volumeUangTransport` as const,
                         {
@@ -1069,13 +1082,15 @@ export function NotaDinasForm({
                     {watchJenis !== "Dalam Kota" && (
                       <CostInputPair
                         title="Hotel / Penginapan"
-                        amountRegistration={register(
-                          `lampiran.${index}.penginapan` as const,
-                          {
-                            valueAsNumber: true,
-                            onChange: triggerCalculations,
-                          },
+                        amountValue={Number(
+                          watchLampiran[index]?.penginapan ?? 0,
                         )}
+                        onAmountChange={(val) => {
+                          setValue(`lampiran.${index}.penginapan`, val, {
+                            shouldDirty: true,
+                          });
+                          triggerCalculations();
+                        }}
                         volumeRegistration={register(
                           `lampiran.${index}.volumePenginapan` as const,
                           {
@@ -1092,13 +1107,15 @@ export function NotaDinasForm({
                       <>
                         <CostInputPair
                           title="Tiket Pesawat"
-                          amountRegistration={register(
-                            `lampiran.${index}.tiketPesawat` as const,
-                            {
-                              valueAsNumber: true,
-                              onChange: triggerCalculations,
-                            },
+                          amountValue={Number(
+                            watchLampiran[index]?.tiketPesawat ?? 0,
                           )}
+                          onAmountChange={(val) => {
+                            setValue(`lampiran.${index}.tiketPesawat`, val, {
+                              shouldDirty: true,
+                            });
+                            triggerCalculations();
+                          }}
                           volumeRegistration={register(
                             `lampiran.${index}.volumeTiketPesawat` as const,
                             {
@@ -1111,13 +1128,17 @@ export function NotaDinasForm({
                         />
                         <CostInputPair
                           title="Transport Bandara Asal"
-                          amountRegistration={register(
-                            `lampiran.${index}.transportBandaraAsal` as const,
-                            {
-                              valueAsNumber: true,
-                              onChange: triggerCalculations,
-                            },
+                          amountValue={Number(
+                            watchLampiran[index]?.transportBandaraAsal ?? 0,
                           )}
+                          onAmountChange={(val) => {
+                            setValue(
+                              `lampiran.${index}.transportBandaraAsal`,
+                              val,
+                              { shouldDirty: true },
+                            );
+                            triggerCalculations();
+                          }}
                           volumeRegistration={register(
                             `lampiran.${index}.volumeTransportBandaraAsal` as const,
                             {
@@ -1133,13 +1154,17 @@ export function NotaDinasForm({
                         />
                         <CostInputPair
                           title="Transport Bandara Tujuan"
-                          amountRegistration={register(
-                            `lampiran.${index}.transportBandaraTujuan` as const,
-                            {
-                              valueAsNumber: true,
-                              onChange: triggerCalculations,
-                            },
+                          amountValue={Number(
+                            watchLampiran[index]?.transportBandaraTujuan ?? 0,
                           )}
+                          onAmountChange={(val) => {
+                            setValue(
+                              `lampiran.${index}.transportBandaraTujuan`,
+                              val,
+                              { shouldDirty: true },
+                            );
+                            triggerCalculations();
+                          }}
                           volumeRegistration={register(
                             `lampiran.${index}.volumeTransportBandaraTujuan` as const,
                             {
