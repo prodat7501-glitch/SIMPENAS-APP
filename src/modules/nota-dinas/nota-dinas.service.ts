@@ -1,4 +1,8 @@
-import type { LampiranItem, NotaDinas } from "./nota-dinas.schema";
+import type {
+  LampiranItem,
+  NotaDinas,
+  NotaDinasRevision,
+} from "./nota-dinas.schema";
 import { calculateLampiranTotal } from "./nota-dinas-calculation";
 import { penomoranService } from "@/modules/pengaturan/penomoran.service";
 import type { Spt } from "@/modules/spt/spt.schema";
@@ -49,6 +53,9 @@ type LegacyNotaDinas = Omit<
   | "dipaId"
   | "penandatanganSnapshot"
   | "travelConflicts"
+  | "versiRevisi"
+  | "alasanRevisiTerakhir"
+  | "riwayatRevisi"
   | "lampiran"
 > &
   Partial<
@@ -62,6 +69,9 @@ type LegacyNotaDinas = Omit<
       | "dipaId"
       | "penandatanganSnapshot"
       | "travelConflicts"
+      | "versiRevisi"
+      | "alasanRevisiTerakhir"
+      | "riwayatRevisi"
     >
   > & {
     lampiran: LegacyLampiranItem[];
@@ -279,6 +289,28 @@ const normalizeNotaDinas = (raw: unknown): NotaDinas => {
   const snapshot =
     (typeof rawSnapshot === "object" && rawSnapshot !== null ? rawSnapshot : null) as NotaDinas["penandatanganSnapshot"];
 
+  let rawRiwayat = item.riwayatRevisi ?? item.riwayat_revisi;
+  if (typeof rawRiwayat === "string") {
+    try {
+      rawRiwayat = JSON.parse(rawRiwayat);
+    } catch {
+      rawRiwayat = [];
+    }
+  }
+  const riwayatRevisi: NotaDinasRevision[] = Array.isArray(rawRiwayat)
+    ? rawRiwayat.filter(
+        (entry): entry is NotaDinasRevision =>
+          Boolean(entry && typeof entry === "object"),
+      )
+    : [];
+  const versiRevisiRaw = Number(item.versiRevisi ?? item.versi_revisi ?? 0);
+  const versiRevisi = Number.isFinite(versiRevisiRaw) && versiRevisiRaw >= 0
+    ? Math.trunc(versiRevisiRaw)
+    : riwayatRevisi.length;
+  const alasanRevisiTerakhir = String(
+    item.alasanRevisiTerakhir ?? item.alasan_revisi_terakhir ?? "",
+  ).trim();
+
   const calculatedTotal = lampiran.reduce((sum, row) => sum + row.total, 0);
   const totalBiaya = calculatedTotal > 0 ? calculatedTotal : Number(item.totalBiaya || item.total_biaya || 0);
 
@@ -302,6 +334,9 @@ const normalizeNotaDinas = (raw: unknown): NotaDinas => {
     createdByPegawaiId,
     catatanRevisi,
     travelConflicts: safeTravelConflicts,
+    versiRevisi,
+    alasanRevisiTerakhir,
+    riwayatRevisi,
     lampiran,
     totalBiaya,
     penandatanganSnapshot:
@@ -409,6 +444,9 @@ const defaultNotaDinas: NotaDinas[] = [
     status: "Disetujui",
     totalBiaya: 1420000,
     travelConflicts: [],
+    versiRevisi: 0,
+    alasanRevisiTerakhir: "",
+    riwayatRevisi: [],
     lampiran: [
       {
         pegawaiId: "pg1",

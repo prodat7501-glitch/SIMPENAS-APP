@@ -64,6 +64,19 @@ export const notaDinasTravelConflictSchema = z.object({
   lokasiTujuan: z.string(),
 });
 
+export const notaDinasRevisionSchema = z.object({
+  versi: z.number().int().min(1),
+  alasan: z.string().min(1),
+  diajukanOleh: z.string().default(""),
+  diajukanPada: z.string(),
+  tanggalBerangkatSebelumnya: z.string(),
+  tanggalKembaliSebelumnya: z.string(),
+  totalBiayaSebelumnya: z.number().nonnegative(),
+  statusSebelumnya: z.string(),
+  catatanApprovalSebelumnya: z.string().default(""),
+  lampiranSebelumnya: z.array(lampiranItemSchema).default([]),
+});
+
 export const notaDinasSchema = z
   .object({
     id: z.string().optional(),
@@ -101,6 +114,9 @@ export const notaDinasSchema = z
       .min(1, "Lampiran minimal harus memiliki 1 personil"),
     totalBiaya: z.number().nonnegative().default(0),
     travelConflicts: z.array(notaDinasTravelConflictSchema).default([]),
+    versiRevisi: z.number().int().min(0).default(0),
+    alasanRevisiTerakhir: z.string().optional().default(""),
+    riwayatRevisi: z.array(notaDinasRevisionSchema).default([]),
   })
   .superRefine((data, ctx) => {
     if (!data.tanggalBerangkat || !data.tanggalKembali) return;
@@ -130,4 +146,5 @@ export type LampiranItem = z.infer<typeof lampiranItemSchema>;
 export type NotaDinasTravelConflictSnapshot = z.infer<
   typeof notaDinasTravelConflictSchema
 >;
+export type NotaDinasRevision = z.infer<typeof notaDinasRevisionSchema>;
 export type NotaDinas = z.infer<typeof notaDinasSchema>;

@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle, FileText, RotateCcw, Users } from "lucide-react";
+import { CheckCircle, FileDiff, FileText, RotateCcw, Users } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -117,6 +117,59 @@ export function ApprovalDetail({
             />
           )}
         </div>
+
+        {item.documentType === "Nota Dinas" &&
+          (item.riwayatRevisi?.length ?? 0) > 0 && (() => {
+            const latestRev = item.riwayatRevisi[0];
+            const diff = item.totalBiaya - latestRev.totalBiayaSebelumnya;
+            return (
+              <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 sm:p-5 text-xs space-y-1.5 text-amber-950 dark:text-amber-200">
+                <p className="flex items-center gap-2 text-sm font-extrabold">
+                  <FileDiff className="h-4 w-4 shrink-0" />
+                  Addendum v{item.versiRevisi ?? item.riwayatRevisi.length} —
+                  Perubahan dari Nota Dinas Sebelumnya
+                </p>
+                <p>
+                  <strong>Alasan Perubahan:</strong> {latestRev.alasan}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <div className="rounded-lg border border-amber-500/20 bg-white/60 dark:bg-black/20 p-2.5">
+                    <span className="block text-[10px] font-bold uppercase opacity-70">
+                      Periode Perjalanan
+                    </span>
+                    <span>
+                      {formatTableDate(latestRev.tanggalBerangkatSebelumnya)} s.d.{" "}
+                      {formatTableDate(latestRev.tanggalKembaliSebelumnya)}
+                    </span>
+                    <span className="mx-1.5 font-bold">→</span>
+                    <strong className="text-foreground">
+                      {formatTableDate(item.tanggalBerangkat)} s.d.{" "}
+                      {formatTableDate(item.tanggalKembali)}
+                    </strong>
+                  </div>
+                  <div className="rounded-lg border border-amber-500/20 bg-white/60 dark:bg-black/20 p-2.5">
+                    <span className="block text-[10px] font-bold uppercase opacity-70">
+                      Total Anggaran
+                    </span>
+                    <span>{formatRupiah(latestRev.totalBiayaSebelumnya)}</span>
+                    <span className="mx-1.5 font-bold">→</span>
+                    <strong className="text-foreground">
+                      {formatRupiah(item.totalBiaya)}
+                    </strong>{" "}
+                    <span className="font-bold">
+                      (
+                      {diff > 0
+                        ? `+${formatRupiah(diff)}`
+                        : diff < 0
+                          ? `-${formatRupiah(Math.abs(diff))}`
+                          : "Tidak berubah"}
+                      )
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
         {item.documentType === "SPT" ? (
           <>

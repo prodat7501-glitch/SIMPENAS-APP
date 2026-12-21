@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import {
   AlertTriangle,
   Edit2,
+  FileDiff,
+  History,
   Trash2,
   Search,
   Inbox,
@@ -30,6 +32,8 @@ import { getLatestApprovalNote } from "@/modules/approval/approval.service";
 interface NotaDinasTableProps {
   items: NotaDinas[];
   onEdit: (item: NotaDinas) => void;
+  onRequestAddendum?: (item: NotaDinas) => void;
+  onViewHistory?: (item: NotaDinas) => void;
   onDelete: (id: string) => void;
   onPreview: (item: NotaDinas) => void;
   canEdit: boolean;
@@ -41,6 +45,8 @@ interface NotaDinasTableProps {
 export function NotaDinasTable({
   items,
   onEdit,
+  onRequestAddendum,
+  onViewHistory,
   onDelete,
   onPreview,
   canEdit,
@@ -133,7 +139,31 @@ export function NotaDinasTable({
                 >
                   <TableCell>{index + 1}</TableCell>
                   <TableCell className="font-mono text-[10px]">
-                    {item.nomor || "-"}
+                    <div className="space-y-1">
+                      <span>{item.nomor || "-"}</span>
+                      {(item.versiRevisi ?? 0) > 0 && (
+                        <div className="flex flex-wrap items-center gap-1 font-sans">
+                          <Badge
+                            variant="info"
+                            className="px-1.5 py-0 text-[9px] font-bold"
+                          >
+                            Addendum v{item.versiRevisi}
+                          </Badge>
+                          {(item.riwayatRevisi?.length ?? 0) > 0 &&
+                            onViewHistory && (
+                              <button
+                                type="button"
+                                onClick={() => onViewHistory(item)}
+                                className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 py-0.5 text-[9.5px] font-semibold text-primary hover:bg-primary/10"
+                                title="Lihat Riwayat Perubahan / Addendum"
+                              >
+                                <History className="h-2.5 w-2.5" />
+                                Riwayat ({item.riwayatRevisi.length})
+                              </button>
+                            )}
+                        </div>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col">
@@ -212,16 +242,36 @@ export function NotaDinasTable({
                       >
                         <Printer className="w-3.5 h-3.5" />
                       </Button>
-                      {canEdit && (canEditItem?.(item) ?? true) && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => onEdit(item)}
-                          className="h-8 w-8 text-primary hover:bg-primary/10 cursor-pointer"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </Button>
-                      )}
+                      {canEdit &&
+                        (canEditItem?.(item) ?? true) &&
+                        (item.status === "Disetujui" ||
+                          item.status === "Selesai") &&
+                        onRequestAddendum && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onRequestAddendum(item)}
+                            title="Ajukan Perubahan / Addendum (simpan riwayat versi lama untuk audit)"
+                            className="h-8 gap-1 border-amber-500/40 bg-amber-500/10 px-2 text-[11px] font-bold text-amber-700 hover:bg-amber-500/20 dark:text-amber-300 cursor-pointer"
+                          >
+                            <FileDiff className="w-3.5 h-3.5" />
+                            Addendum
+                          </Button>
+                        )}
+                      {canEdit &&
+                        (canEditItem?.(item) ?? true) &&
+                        item.status !== "Disetujui" &&
+                        item.status !== "Selesai" && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onEdit(item)}
+                            title="Ubah"
+                            className="h-8 w-8 text-primary hover:bg-primary/10 cursor-pointer"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
                       {canDelete && (
                         <Button
                           variant="ghost"

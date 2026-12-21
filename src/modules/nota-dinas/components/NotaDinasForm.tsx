@@ -618,6 +618,9 @@ export function NotaDinasForm({
           totalBiaya: normalizedTotalBiaya,
           travelConflicts: detectedConflicts,
           lampiran: normalizedLampiran,
+          versiRevisi: initialValues?.versiRevisi ?? 0,
+          alasanRevisiTerakhir: initialValues?.alasanRevisiTerakhir ?? "",
+          riwayatRevisi: initialValues?.riwayatRevisi ?? [],
         });
       })}
       className="space-y-6"

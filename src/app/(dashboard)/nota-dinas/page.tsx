@@ -15,13 +15,17 @@ import { useDipa } from "@/modules/dipa/useDipa";
 import { NotaDinasTable } from "@/modules/nota-dinas/components/NotaDinasTable";
 import { NotaDinasForm } from "@/modules/nota-dinas/components/NotaDinasForm";
 import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ExportDataButton } from "@/components/ui/export-data-button";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Alert } from "@/components/ui/alert";
-import { Plus, X } from "lucide-react";
-import { NotaDinas } from "@/modules/nota-dinas/nota-dinas.schema";
+import { Plus, X, FileDiff, History } from "lucide-react";
+import {
+  NotaDinas,
+  type NotaDinasRevision,
+} from "@/modules/nota-dinas/nota-dinas.schema";
 import {
   getLampiranCostLines,
   type LampiranCostLine,
@@ -280,6 +284,13 @@ export default function NotaDinasPage() {
   const [editingItem, setEditingItem] = useState<NotaDinas | null>(null);
   const [previewItem, setPreviewItem] = useState<NotaDinas | null>(null);
   const [pendingNumber, setPendingNumber] = useState<string | null>(null);
+  const [addendumTarget, setAddendumTarget] = useState<NotaDinas | null>(null);
+  const [addendumReason, setAddendumReason] = useState("");
+  const [pendingAddendum, setPendingAddendum] = useState<{
+    source: NotaDinas;
+    reason: string;
+  } | null>(null);
+  const [historyItem, setHistoryItem] = useState<NotaDinas | null>(null);
 
   // RBAC checks
   const canRead = hasPermission("Nota Dinas", "R");
@@ -318,6 +329,36 @@ export default function NotaDinasPage() {
       return;
     }
     setEditingItem(item);
+    setPendingAddendum(null);
+    setPendingNumber(null);
+    setModalOpen(true);
+  };
+
+  const handleOpenAddendum = (item: NotaDinas) => {
+    if (!canUpdate) {
+      addToast("Anda tidak memiliki izin untuk mengajukan perubahan", "error");
+      return;
+    }
+    setAddendumTarget(item);
+    setAddendumReason("");
+  };
+
+  const handleConfirmAddendum = () => {
+    if (!addendumTarget) return;
+    const reason = addendumReason.trim();
+    if (reason.length < 5) {
+      addToast(
+        "Alasan perubahan / addendum wajib diisi minimal 5 karakter.",
+        "error",
+      );
+      return;
+    }
+    setPendingAddendum({ source: addendumTarget, reason });
+    setEditingItem({
+      ...addendumTarget,
+      status: "Menunggu Approval",
+    });
+    setAddendumTarget(null);
     setPendingNumber(null);
     setModalOpen(true);
   };
@@ -352,15 +393,50 @@ export default function NotaDinasPage() {
       );
       return;
     }
+    const isAddendum = Boolean(
+      pendingAddendum &&
+        editingItem?.id &&
+        pendingAddendum.source.id === editingItem.id,
+    );
+    const prevRevisionList = editingItem?.riwayatRevisi ?? [];
+    const nextRevisionVersion =
+      (editingItem?.versiRevisi ?? prevRevisionList.length) + 1;
+    const revisionEntry: NotaDinasRevision | null = isAddendum && pendingAddendum
+      ? {
+          versi: nextRevisionVersion,
+          alasan: pendingAddendum.reason,
+          diajukanOleh: user?.name || "Pengguna aktif",
+          diajukanPada: new Date().toISOString(),
+          tanggalBerangkatSebelumnya: pendingAddendum.source.tanggalBerangkat,
+          tanggalKembaliSebelumnya: pendingAddendum.source.tanggalKembali,
+          totalBiayaSebelumnya: pendingAddendum.source.totalBiaya,
+          statusSebelumnya: pendingAddendum.source.status,
+          catatanApprovalSebelumnya: pendingAddendum.source.catatanRevisi || "",
+          lampiranSebelumnya: pendingAddendum.source.lampiran,
+        }
+      : null;
+
     const securedData: Omit<NotaDinas, "id"> = {
       ...data,
+      status: isAddendum ? "Menunggu Approval" : data.status,
       createdByPegawaiId:
         editingItem?.createdByPegawaiId ||
         currentPegawai?.id ||
         effectivePegawaiId ||
         currentNotaDinasPenandatangan?.pegawaiId ||
         "",
-      catatanRevisi: editingItem?.catatanRevisi ?? data.catatanRevisi ?? "",
+      catatanRevisi: isAddendum
+        ? `Addendum v${nextRevisionVersion}: ${pendingAddendum!.reason}`
+        : (editingItem?.catatanRevisi ?? data.catatanRevisi ?? ""),
+      versiRevisi: isAddendum
+        ? nextRevisionVersion
+        : (editingItem?.versiRevisi ?? 0),
+      alasanRevisiTerakhir: isAddendum
+        ? pendingAddendum!.reason
+        : (editingItem?.alasanRevisiTerakhir ?? ""),
+      riwayatRevisi: revisionEntry
+        ? [revisionEntry, ...prevRevisionList]
+        : prevRevisionList,
       penandatanganId: authoritativePenandatanganId,
       penandatanganSnapshot:
         editingItem?.penandatanganSnapshot ??
@@ -389,7 +465,19 @@ export default function NotaDinasPage() {
 
     if (editingItem) {
       update(editingItem.id!, securedData);
-      addToast("Nota Dinas berhasil diperbarui", "success");
+      if (isAddendum) {
+        const hasLinkedSpt = spts.some(
+          (spt) => spt.notaDinasId === editingItem.id,
+        );
+        addToast(
+          hasLinkedSpt
+            ? `Addendum v${securedData.versiRevisi} diajukan untuk approval ulang. Periksa kembali kesesuaian tanggal/rincian pada SPT/SPPD terkait.`
+            : `Addendum v${securedData.versiRevisi} berhasil diajukan untuk persetujuan ulang pimpinan.`,
+          "success",
+        );
+      } else {
+        addToast("Nota Dinas berhasil diperbarui", "success");
+      }
     } else {
       add(securedData);
       addToast("Nota Dinas berhasil disimpan", "success");
@@ -399,17 +487,25 @@ export default function NotaDinasPage() {
         resolveNotaDinasApprover(penandatangans, securedData.tanggal),
       );
       addNotification(
-        "Nota Dinas Menunggu Approval",
-        `${securedData.nomor} telah diajukan kepada ${approvalDestination}.`,
-        "info",
+        isAddendum
+          ? `Addendum Nota Dinas v${securedData.versiRevisi} Menunggu Approval`
+          : "Nota Dinas Menunggu Approval",
+        isAddendum
+          ? `${securedData.nomor} (Addendum v${securedData.versiRevisi}: ${securedData.alasanRevisiTerakhir}) diajukan ulang kepada ${approvalDestination}.`
+          : `${securedData.nomor} telah diajukan kepada ${approvalDestination}.`,
+        isAddendum ? "warning" : "info",
+        { actionUrl: "/approval" },
       );
       addActivity({
         action: "Approval",
         module: "Nota Dinas",
-        description: `Mengajukan ${securedData.nomor} kepada ${approvalDestination} untuk approval`,
-        user: "Pengguna aktif",
+        description: isAddendum
+          ? `Mengajukan Addendum v${securedData.versiRevisi} ${securedData.nomor} (${securedData.alasanRevisiTerakhir}) — biaya ${formatRupiah(pendingAddendum!.source.totalBiaya)} → ${formatRupiah(securedData.totalBiaya)}`
+          : `Mengajukan ${securedData.nomor} kepada ${approvalDestination} untuk approval`,
+        user: user?.name || "Pengguna aktif",
       });
     }
+    setPendingAddendum(null);
     setPendingNumber(null);
     setModalOpen(false);
     setEditingItem(null);
@@ -419,6 +515,7 @@ export default function NotaDinasPage() {
     if (!editingItem && pendingNumber) {
       releaseNomor(pendingNumber);
     }
+    setPendingAddendum(null);
     setPendingNumber(null);
     setModalOpen(false);
     setEditingItem(null);
@@ -557,6 +654,8 @@ export default function NotaDinasPage() {
         <NotaDinasTable
           items={items}
           onEdit={handleEdit}
+          onRequestAddendum={handleOpenAddendum}
+          onViewHistory={(item) => setHistoryItem(item)}
           onDelete={handleDelete}
           onPreview={(item) => setPreviewItem(item)}
           canEdit={canUpdate}
@@ -580,11 +679,31 @@ export default function NotaDinasPage() {
         isOpen={modalOpen}
         onClose={handleCancel}
         title={
-          editingItem ? "Ubah Transaksi Nota Dinas" : "Buat Nota Dinas Baru"
+          pendingAddendum
+            ? `Addendum / Perubahan Nota Dinas (${pendingAddendum.source.nomor})`
+            : editingItem
+              ? "Ubah Transaksi Nota Dinas"
+              : "Buat Nota Dinas Baru"
         }
         className="flex max-h-[92vh] w-full max-w-[96vw] xl:max-w-7xl 2xl:max-w-[1440px] flex-col"
         bodyClassName="min-h-0 flex-1 overflow-y-auto pr-2"
       >
+        {pendingAddendum && (
+          <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
+            <p className="font-bold flex items-center gap-1.5">
+              <FileDiff className="h-4 w-4" />
+              Mode Addendum / Perubahan Berjejak Audit
+            </p>
+            <p className="mt-1">
+              Alasan perubahan: <strong>{pendingAddendum.reason}</strong>. Versi
+              sebelumnya ({formatTanggal(pendingAddendum.source.tanggalBerangkat)}{" "}
+              s.d. {formatTanggal(pendingAddendum.source.tanggalKembali)} •{" "}
+              {formatRupiah(pendingAddendum.source.totalBiaya)}) akan otomatis
+              diarsipkan ke riwayat. Saat disimpan, Nota Dinas otomatis dikirim
+              ulang untuk persetujuan pimpinan.
+            </p>
+          </div>
+        )}
         <NotaDinasForm
           initialValues={editingItem}
           defaultPengirimJabatan={defaultPengirimJabatan}
@@ -608,6 +727,177 @@ export default function NotaDinasPage() {
           }
           onTravelConflictsDetected={handleTravelConflictsDetected}
         />
+      </Dialog>
+
+      {/* Modal Ajukan Perubahan / Addendum */}
+      <Dialog
+        isOpen={Boolean(addendumTarget)}
+        onClose={() => {
+          setAddendumTarget(null);
+          setAddendumReason("");
+        }}
+        title="Ajukan Perubahan / Addendum Nota Dinas"
+      >
+        {addendumTarget && (
+          <div className="space-y-4">
+            <Alert variant="warning" title="Jejak Audit Tetap Tersimpan">
+              Versi Nota Dinas yang sudah disetujui tidak akan hilang. Sistem
+              menyimpan snapshot lama ke <strong>Riwayat Perubahan</strong> dan
+              mengirimkan versi baru untuk persetujuan ulang pimpinan tanpa
+              menggandakan nomor kegiatan.
+            </Alert>
+            <div className="rounded-xl border border-border bg-muted/30 p-3 text-xs space-y-1">
+              <p>
+                <strong>Nomor:</strong>{" "}
+                <span className="font-mono">{addendumTarget.nomor}</span>
+              </p>
+              <p>
+                <strong>Perihal:</strong> {addendumTarget.perihal}
+              </p>
+              <p>
+                <strong>Periode Saat Ini:</strong>{" "}
+                {formatTanggal(addendumTarget.tanggalBerangkat)} s.d.{" "}
+                {formatTanggal(addendumTarget.tanggalKembali)}
+              </p>
+              <p>
+                <strong>Total Biaya Saat Ini:</strong>{" "}
+                <span className="font-bold text-primary">
+                  {formatRupiah(addendumTarget.totalBiaya)}
+                </span>
+              </p>
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-xs font-bold uppercase text-muted-foreground">
+                Alasan Perubahan / Addendum <span className="text-danger">*</span>
+              </span>
+              <Input
+                value={addendumReason}
+                onChange={(e) => setAddendumReason(e.target.value)}
+                placeholder="Contoh: Perpanjangan kegiatan 1 hari sesuai surat lanjutan KPU RI"
+              />
+            </label>
+            <div className="flex justify-end gap-2 border-t border-border pt-3">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setAddendumTarget(null);
+                  setAddendumReason("");
+                }}
+              >
+                Batal
+              </Button>
+              <Button onClick={handleConfirmAddendum}>
+                <FileDiff className="h-4 w-4" /> Lanjut Ubah &amp; Ajukan Ulang
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
+
+      {/* Modal Riwayat Perubahan / Addendum */}
+      <Dialog
+        isOpen={Boolean(historyItem)}
+        onClose={() => setHistoryItem(null)}
+        title={`Riwayat Perubahan / Addendum — ${historyItem?.nomor ?? ""}`}
+        className="max-w-3xl max-h-[85vh] flex flex-col"
+        bodyClassName="overflow-y-auto pr-1 flex-1"
+      >
+        {historyItem && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-primary/30 bg-primary/5 p-3.5 text-xs space-y-1">
+              <p className="font-extrabold text-primary flex items-center gap-1.5">
+                <History className="h-4 w-4" />
+                Versi Aktif Saat Ini (v{historyItem.versiRevisi ?? 0} •{" "}
+                {historyItem.status})
+              </p>
+              <p>
+                <strong>Periode:</strong>{" "}
+                {formatTanggal(historyItem.tanggalBerangkat)} s.d.{" "}
+                {formatTanggal(historyItem.tanggalKembali)}
+              </p>
+              <p>
+                <strong>Total Biaya:</strong>{" "}
+                <span className="font-bold">
+                  {formatRupiah(historyItem.totalBiaya)}
+                </span>
+              </p>
+              {historyItem.alasanRevisiTerakhir && (
+                <p>
+                  <strong>Alasan Perubahan Terakhir:</strong>{" "}
+                  {historyItem.alasanRevisiTerakhir}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              {(historyItem.riwayatRevisi ?? []).map((rev, idx) => {
+                const nextTotal =
+                  idx === 0
+                    ? historyItem.totalBiaya
+                    : historyItem.riwayatRevisi[idx - 1].totalBiayaSebelumnya;
+                const diff = nextTotal - rev.totalBiayaSebelumnya;
+                return (
+                  <div
+                    key={`${rev.versi}-${rev.diajukanPada}`}
+                    className="rounded-xl border border-border bg-card p-3.5 text-xs space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+                      <span className="font-bold text-foreground">
+                        Snapshot Sebelum Addendum v{rev.versi}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        Diajukan oleh <strong>{rev.diajukanOleh || "-"}</strong>{" "}
+                        •{" "}
+                        {new Date(rev.diajukanPada).toLocaleString("id-ID", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
+                    <p>
+                      <strong>Alasan:</strong> {rev.alasan}
+                    </p>
+                    <p>
+                      <strong>Periode Sebelumnya:</strong>{" "}
+                      {formatTanggal(rev.tanggalBerangkatSebelumnya)} s.d.{" "}
+                      {formatTanggal(rev.tanggalKembaliSebelumnya)}
+                    </p>
+                    <p>
+                      <strong>Biaya Sebelumnya:</strong>{" "}
+                      {formatRupiah(rev.totalBiayaSebelumnya)}{" "}
+                      <span
+                        className={
+                          diff > 0
+                            ? "font-bold text-amber-600"
+                            : diff < 0
+                              ? "font-bold text-emerald-600"
+                              : "text-muted-foreground"
+                        }
+                      >
+                        (
+                        {diff > 0
+                          ? `+${formatRupiah(diff)}`
+                          : diff < 0
+                            ? `-${formatRupiah(Math.abs(diff))}`
+                            : "Tidak berubah"}
+                        )
+                      </span>
+                    </p>
+                    {rev.catatanApprovalSebelumnya && (
+                      <p className="text-muted-foreground">
+                        <strong>Catatan sebelumnya:</strong>{" "}
+                        {rev.catatanApprovalSebelumnya}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </Dialog>
 
       {/* High-Fidelity Printable Document Modal */}
