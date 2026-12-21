@@ -22,6 +22,7 @@ import {
   ToggleRight,
 } from "lucide-react";
 import { Penandatangan } from "../penandatangan.schema";
+import { parsePeranList } from "../penandatangan.service";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatTableDate } from "@/lib/formatters";
 
@@ -97,17 +98,23 @@ export function PenandatanganTable({
                   <TableCell>{item.nip}</TableCell>
                   <TableCell>{item.jabatanPenandatangan}</TableCell>
                   <TableCell>
-                    <Badge
-                      variant={
-                        item.peran === "KPA"
-                          ? "default"
-                          : item.peran === "PPK"
-                            ? "info"
-                            : "outline"
-                      }
-                    >
-                      {item.peran}
-                    </Badge>
+                    <div className="flex max-w-64 flex-wrap gap-1">
+                      {parsePeranList(item.peran).map((role) => (
+                        <Badge
+                          key={role}
+                          variant={
+                            role === "KPA" || role === "Kuasa Pengguna Anggaran"
+                              ? "default"
+                              : role === "PPK" ||
+                                  role === "Pejabat Pembuat Komitmen"
+                                ? "info"
+                                : "outline"
+                          }
+                        >
+                          {role}
+                        </Badge>
+                      ))}
+                    </div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-xs">
                     {item.berlakuMulai

@@ -17,7 +17,11 @@ import {
   Penandatangan,
   penandatanganSchema,
 } from "../penandatangan.schema";
-import { isKasubbagSigner } from "../penandatangan.service";
+import {
+  formatPeranList,
+  isKasubbagSigner,
+  parsePeranList,
+} from "../penandatangan.service";
 
 const ROLE_STORAGE_KEY = "simpenas_penandatangan_roles";
 
@@ -85,10 +89,21 @@ export function PenandatanganForm({
   });
 
   const watchedJenis = (watch("jenisDokumen") || []) as JenisDokumenPenandatangan[];
+  const watchPeran = watch("peran");
+  const selectedRoles = useMemo(
+    () => parsePeranList(watchPeran),
+    [watchPeran],
+  );
 
   const roleOptions = useMemo(
-    () => [...new Set([...DEFAULT_PERAN_DOKUMEN, ...customRoles])],
-    [customRoles],
+    () => [
+      ...new Set([
+        ...DEFAULT_PERAN_DOKUMEN,
+        ...customRoles,
+        ...parsePeranList(initialValues?.peran),
+      ]),
+    ],
+    [customRoles, initialValues?.peran],
   );
 
   useEffect(() => {
@@ -117,7 +132,6 @@ export function PenandatanganForm({
     }
   }, [initialValues, reset]);
 
-  const watchPeran = watch("peran");
   const watchJabatan = watch("jabatanPenandatangan");
   useEffect(() => {
     const isKasubbag = isKasubbagSigner(
@@ -147,7 +161,13 @@ export function PenandatanganForm({
           shouldValidate: true,
         });
         if (isKasubbagSigner(currentJabatan.nama)) {
-          setValue("peran", "Kasubbag", { shouldValidate: true });
+          const currentRoles = parsePeranList(getValues("peran"));
+          if (!currentRoles.includes("Kasubbag")) {
+            setValue("peran", formatPeranList([...currentRoles, "Kasubbag"]), {
+              shouldValidate: true,
+              shouldDirty: true,
+            });
+          }
           const currentDocs = getValues("jenisDokumen") || [];
           if (!currentDocs.includes("Nota Dinas")) {
             setValue("jenisDokumen", ["Nota Dinas", ...currentDocs], {
@@ -159,13 +179,27 @@ export function PenandatanganForm({
     }
   };
 
+  const handleToggleRole = (role: string, checked: boolean) => {
+    const current = parsePeranList(getValues("peran"));
+    const updated = checked
+      ? [...current, role]
+      : current.filter((item) => item !== role);
+    setValue("peran", formatPeranList(updated), {
+      shouldValidate: true,
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+  };
+
   const handleAddRole = () => {
     const role = newRole.trim();
-    if (!role || roleOptions.includes(role)) return;
-    const updated = [...customRoles, role];
-    setCustomRoles(updated);
-    saveCustomRoles(updated);
-    setValue("peran", role, { shouldValidate: true });
+    if (!role) return;
+    if (!roleOptions.includes(role)) {
+      const updatedCustom = [...customRoles, role];
+      setCustomRoles(updatedCustom);
+      saveCustomRoles(updatedCustom);
+    }
+    handleToggleRole(role, true);
     setNewRole("");
     setShowRoleInput(false);
   };
@@ -286,48 +320,7 @@ export function PenandatanganForm({
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <label className="block text-xs font-bold text-muted-foreground uppercase">
-              Peran Dokumen <span className="text-destructive">*</span>
-            </label>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => setShowRoleInput((value) => !value)}
-              className="h-7 px-2 text-[10px]"
-            >
-              Tambah Peran
-            </Button>
-          </div>
-          <Select {...register("peran")} error={!!errors.peran}>
-            {roleOptions.map((role) => (
-              <option key={role} value={role}>
-                {role}
-              </option>
-            ))}
-          </Select>
-          {showRoleInput && (
-            <div className="mt-2 flex gap-2">
-              <Input
-                value={newRole}
-                onChange={(event) => setNewRole(event.target.value)}
-                placeholder="Contoh: Pemeriksa SPJ"
-              />
-              <Button type="button" onClick={handleAddRole}>
-                Tambah
-              </Button>
-            </div>
-          )}
-          {errors.peran && (
-            <p className="text-[10px] text-danger font-bold mt-1">
-              {errors.peran.message}
-            </p>
-          )}
-        </div>
-
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className="block text-xs font-bold text-muted-foreground uppercase mb-2">
             Status
@@ -342,31 +335,104 @@ export function PenandatanganForm({
             </p>
           )}
         </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="mb-2 block text-xs font-bold uppercase text-muted-foreground">
+              Berlaku Mulai
+            </label>
+            <Input type="date" {...register("berlakuMulai")} />
+          </div>
+          <div>
+            <label className="mb-2 block text-xs font-bold uppercase text-muted-foreground">
+              Berlaku Sampai
+            </label>
+            <Input
+              type="date"
+              {...register("berlakuSampai")}
+              error={!!errors.berlakuSampai}
+            />
+            {errors.berlakuSampai && (
+              <p className="mt-1 text-[10px] font-bold text-danger">
+                {errors.berlakuSampai.message}
+              </p>
+            )}
+          </div>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-2 block text-xs font-bold uppercase text-muted-foreground">
-            Berlaku Mulai
-          </label>
-          <Input type="date" {...register("berlakuMulai")} />
+      <fieldset className="space-y-2 rounded-xl border border-border p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <legend className="text-xs font-bold uppercase text-muted-foreground">
+            Peran Dokumen <span className="text-destructive">*</span>
+            {selectedRoles.length > 0 && (
+              <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold normal-case text-primary">
+                {selectedRoles.length} peran dipilih
+              </span>
+            )}
+          </legend>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => setShowRoleInput((value) => !value)}
+            className="h-7 px-2 text-[10px]"
+          >
+            + Tambah Peran
+          </Button>
         </div>
-        <div>
-          <label className="mb-2 block text-xs font-bold uppercase text-muted-foreground">
-            Berlaku Sampai (Opsional)
-          </label>
-          <Input
-            type="date"
-            {...register("berlakuSampai")}
-            error={!!errors.berlakuSampai}
-          />
-          {errors.berlakuSampai && (
-            <p className="mt-1 text-[10px] font-bold text-danger">
-              {errors.berlakuSampai.message}
-            </p>
-          )}
+        <input type="hidden" {...register("peran")} />
+        <p className="px-1 text-[11px] text-muted-foreground">
+          Centang satu atau lebih peran jika pegawai merangkap beberapa fungsi
+          dokumen.
+        </p>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {roleOptions.map((role) => {
+            const isChecked = selectedRoles.includes(role);
+            return (
+              <label
+                key={role}
+                className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-xs transition-all cursor-pointer select-none ${
+                  isChecked
+                    ? "border-primary bg-primary/10 text-primary font-semibold shadow-xs"
+                    : "border-border text-foreground hover:bg-muted/40"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  value={role}
+                  checked={isChecked}
+                  onChange={(e) => handleToggleRole(role, e.target.checked)}
+                  className="rounded border-input text-primary focus:ring-primary/20 h-4 w-4 shrink-0"
+                />
+                <span className="leading-snug">{role}</span>
+              </label>
+            );
+          })}
         </div>
-      </div>
+        {showRoleInput && (
+          <div className="mt-2 flex gap-2 pt-1">
+            <Input
+              value={newRole}
+              onChange={(event) => setNewRole(event.target.value)}
+              placeholder="Contoh: Pemeriksa SPJ"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  handleAddRole();
+                }
+              }}
+            />
+            <Button type="button" onClick={handleAddRole}>
+              Tambah
+            </Button>
+          </div>
+        )}
+        {errors.peran && (
+          <p className="text-[10px] font-bold text-danger">
+            Pilih minimal satu peran dokumen
+          </p>
+        )}
+      </fieldset>
 
       <fieldset className="space-y-2 rounded-xl border border-border p-3">
         <legend className="px-1 text-xs font-bold uppercase text-muted-foreground">

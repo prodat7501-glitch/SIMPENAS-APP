@@ -15,6 +15,23 @@ const FINANCIAL_DOCUMENT_TYPES: JenisDokumenPenandatangan[] = [
   "Kuitansi",
 ];
 
+export const parsePeranList = (peran?: string | null): string[] => {
+  if (!peran) return [];
+  return Array.from(
+    new Set(
+      peran
+        .split(",")
+        .map((role) => role.trim())
+        .filter(Boolean),
+    ),
+  );
+};
+
+export const formatPeranList = (roles: string[]): string =>
+  Array.from(new Set(roles.map((role) => role.trim()).filter(Boolean))).join(
+    ", ",
+  );
+
 export const isKasubbagSigner = (value: string | undefined | null): boolean => {
   if (!value) return false;
   const text = value.toLowerCase().replace(/[\._\-]/g, " ");
@@ -436,7 +453,9 @@ const getNotaDinasApproverRole = (item: Penandatangan) => {
   const isSekretarisKpu =
     isSekretaris &&
     (text.includes("sekretaris kpu") ||
-      item.peran.toLowerCase() === "sekretaris kpu");
+      parsePeranList(item.peran).some(
+        (role) => role.toLowerCase() === "sekretaris kpu",
+      ));
 
   if (isPlt) return "PLT. Sekretaris" as const;
   if (isPlh) return "PLH. Sekretaris" as const;
