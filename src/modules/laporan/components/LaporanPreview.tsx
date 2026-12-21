@@ -146,8 +146,8 @@ function SectionBlock({
     <section className={cn("laporan-section mb-3.5 print:mb-2.5", className)}>
       <table className="w-full border-0 p-0 m-0 border-collapse table-fixed">
         <colgroup>
-          <col className="w-7 shrink-0" />
-          <col className="w-[calc(100%-1.75rem)]" />
+          <col className="w-7" />
+          <col />
         </colgroup>
         <tbody>
           <tr>
@@ -673,6 +673,8 @@ export function LaporanPreview({
       isOpen
       title="Pratinjau Laporan Perjalanan Dinas"
       onClose={onClose}
+      portalToBody
+      overlayClassName="laporan-print-portal"
       className="laporan-print-sheet w-[215mm] min-h-[330mm] print:overflow-visible"
     >
       <div
@@ -684,34 +686,62 @@ export function LaporanPreview({
           textAlign: "left",
         }}
       >
-        <header
-          className={
-            isLaporanKomisioner
-              ? "flex flex-col items-center border-b-[3px] border-double border-black pb-3 text-center"
-              : "grid grid-cols-[76px_1fr_76px] items-center border-b-[3px] border-double border-black pb-3 text-center"
-          }
-        >
-          <Image
-            src={template.logo}
-            alt="Logo instansi"
-            width={72}
-            height={72}
-            className={`h-[72px] w-[72px] object-contain mx-auto ${
-              isLaporanKomisioner ? "mb-2" : ""
-            }`}
-          />
-          <div className="space-y-0.5 text-center px-2">
-            <h1 className="laporan-kop-title text-[17pt] font-black uppercase tracking-wide leading-tight">
-              KOMISI PEMILIHAN UMUM
-            </h1>
-            <p className="laporan-kop-title text-[17pt] font-black uppercase tracking-wide leading-tight">
-              KABUPATEN GORONTALO
-            </p>
-            <p className="laporan-kop-alamat mt-1 text-[10pt] italic text-gray-600 leading-normal">
-              {template.alamat}
-            </p>
-          </div>
-          {!isLaporanKomisioner && <span aria-hidden />}
+        <header className="laporan-kop-header border-b-[3px] border-double border-black pb-3 text-center">
+          {isLaporanKomisioner ? (
+            <div className="block text-center">
+              <Image
+                src={template.logo}
+                alt="Logo instansi"
+                width={72}
+                height={72}
+                className="h-[72px] w-[72px] object-contain mx-auto mb-2 block"
+              />
+              <div className="space-y-0.5 text-center px-2">
+                <h1 className="laporan-kop-title text-[17pt] font-black uppercase tracking-wide leading-tight">
+                  KOMISI PEMILIHAN UMUM
+                </h1>
+                <p className="laporan-kop-title text-[17pt] font-black uppercase tracking-wide leading-tight">
+                  KABUPATEN GORONTALO
+                </p>
+                <p className="laporan-kop-alamat mt-1 text-[10pt] italic text-gray-600 leading-normal">
+                  {template.alamat}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <table className="w-full border-0 p-0 m-0 border-collapse table-fixed">
+              <colgroup>
+                <col className="w-[76px]" />
+                <col />
+                <col className="w-[76px]" />
+              </colgroup>
+              <tbody>
+                <tr>
+                  <td className="border-0 p-0 align-middle text-center">
+                    <Image
+                      src={template.logo}
+                      alt="Logo instansi"
+                      width={72}
+                      height={72}
+                      className="h-[72px] w-[72px] object-contain mx-auto block"
+                    />
+                  </td>
+                  <td className="border-0 px-2 py-0 align-middle text-center">
+                    <h1 className="laporan-kop-title text-[17pt] font-black uppercase tracking-wide leading-tight">
+                      KOMISI PEMILIHAN UMUM
+                    </h1>
+                    <p className="laporan-kop-title text-[17pt] font-black uppercase tracking-wide leading-tight">
+                      KABUPATEN GORONTALO
+                    </p>
+                    <p className="laporan-kop-alamat mt-1 text-[10pt] italic text-gray-600 leading-normal">
+                      {template.alamat}
+                    </p>
+                  </td>
+                  <td className="border-0 p-0" aria-hidden />
+                </tr>
+              </tbody>
+            </table>
+          )}
         </header>
 
         <div className="text-center my-4 laporan-judul-wrapper">
@@ -939,34 +969,51 @@ export function LaporanPreview({
             margin: ${template.margin}mm;
           }
 
-          body * {
-            visibility: hidden;
+          html,
+          body {
+            height: auto !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: white !important;
+            overflow: visible !important;
           }
 
-          .print-direct,
-          .print-direct * {
-            visibility: visible;
+          html body > *:not(.laporan-print-portal) {
+            display: none !important;
           }
 
-          .print-direct.print-direct {
+          html body > .laporan-print-portal.print-direct {
             position: static !important;
+            inset: auto !important;
             display: block !important;
+            visibility: visible !important;
             width: 100% !important;
             max-width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
             background: white !important;
             padding: 0 !important;
             margin: 0 !important;
             box-shadow: none !important;
             overflow: visible !important;
             float: none !important;
+            transform: none !important;
+            backdrop-filter: none !important;
           }
 
-          .laporan-print-sheet.print-container {
+          html body > .laporan-print-portal.print-direct * {
+            visibility: visible !important;
+          }
+
+          html body > .laporan-print-portal .laporan-print-sheet.print-container {
             box-sizing: border-box !important;
+            position: static !important;
             width: 100% !important;
             max-width: 100% !important;
             min-height: 0 !important;
             max-height: none !important;
+            height: auto !important;
             border: none !important;
             border-radius: 0 !important;
             box-shadow: none !important;
@@ -979,10 +1026,17 @@ export function LaporanPreview({
             display: block !important;
           }
 
-          .laporan-print-sheet > .pt-10 {
+          html body > .laporan-print-portal .laporan-print-sheet > .pt-10 {
             padding-top: 0 !important;
             margin: 0 !important;
             display: block !important;
+          }
+
+          .laporan-kop-header {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+            break-after: avoid !important;
+            page-break-after: avoid !important;
           }
 
           .laporan-document-content {

@@ -1,9 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PrintExportActions } from "@/components/ui/print-export-actions";
+
+const emptySubscribe = () => () => {};
 
 export type PrintPageSize =
   | "210mm 297mm"
@@ -16,6 +19,8 @@ interface PrintPreviewProps {
   onClose: () => void;
   title?: string;
   className?: string;
+  overlayClassName?: string;
+  portalToBody?: boolean;
   printPageSize?: PrintPageSize;
   children: React.ReactNode;
 }
@@ -116,14 +121,27 @@ export function PrintPreview({
   onClose,
   title = "Pratinjau Cetak Dokumen",
   className,
+  overlayClassName,
+  portalToBody = false,
   printPageSize,
   children,
 }: PrintPreviewProps) {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+
   if (!isOpen) return null;
 
-  return (
+  const content = (
     <>
-      <div className="fixed inset-0 z-50 flex justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto pointer-events-auto print-direct">
+      <div
+        className={cn(
+          "fixed inset-0 z-50 flex justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto pointer-events-auto print-direct",
+          overlayClassName,
+        )}
+      >
         <div
           className={cn(
             "relative my-auto flex min-h-[297mm] w-[210mm] flex-col rounded-xl bg-white p-[20mm] text-slate-900 shadow-2xl print-container print:min-h-0 print:w-full print:rounded-none print:border-none print:p-0 print:shadow-none",
@@ -187,4 +205,11 @@ export function PrintPreview({
       ) : null}
     </>
   );
+
+  if (portalToBody) {
+    if (!mounted) return null;
+    return createPortal(content, document.body);
+  }
+
+  return content;
 }
