@@ -144,27 +144,18 @@ function SectionBlock({
 }) {
   return (
     <section className={cn("laporan-section mb-3.5 print:mb-2.5", className)}>
-      <table className="w-full border-0 p-0 m-0 border-collapse table-fixed">
-        <colgroup>
-          <col className="w-7" />
-          <col />
-        </colgroup>
-        <tbody>
-          <tr>
-            <td className="align-top p-0 m-0 font-bold text-[12pt] leading-[1.35] border-0 select-none">
-              <span className="laporan-section-code block">{code}</span>
-            </td>
-            <td className="align-top p-0 m-0 border-0 min-w-0">
-              <h3 className="font-bold mb-1 text-[12pt] leading-[1.35] laporan-section-title">
-                {title}
-              </h3>
-              <div className="laporan-section-body min-w-0 text-[12pt] leading-[1.35]">
-                {children}
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div className="laporan-section-inner block pl-7">
+        <span className="laporan-section-code float-left -ml-7 w-7 font-bold text-[12pt] leading-[1.35] select-none">
+          {code}
+        </span>
+        <h3 className="font-bold mb-1 text-[12pt] leading-[1.35] laporan-section-title">
+          {title}
+        </h3>
+        <div className="laporan-section-body min-w-0 text-[12pt] leading-[1.35]">
+          {children}
+        </div>
+        <div className="clear-both" />
+      </div>
     </section>
   );
 }
@@ -1035,8 +1026,6 @@ export function LaporanPreview({
           .laporan-kop-header {
             break-inside: avoid !important;
             page-break-inside: avoid !important;
-            break-after: avoid !important;
-            page-break-after: avoid !important;
           }
 
           .laporan-document-content {
@@ -1045,6 +1034,8 @@ export function LaporanPreview({
             line-height: 1.35 !important;
             display: block !important;
             width: 100% !important;
+            orphans: 1 !important;
+            widows: 1 !important;
           }
 
           .laporan-kop-title {
@@ -1075,6 +1066,8 @@ export function LaporanPreview({
             font-family: "Bookman Old Style", Bookman, "URW Bookman", "TeX Gyre Bonum", Georgia, serif !important;
             font-size: 12pt !important;
             line-height: 1.35 !important;
+            orphans: 1 !important;
+            widows: 1 !important;
           }
 
           .laporan-section-code,
@@ -1083,6 +1076,8 @@ export function LaporanPreview({
             font-size: 12pt !important;
             font-weight: 700 !important;
             line-height: 1.35 !important;
+            break-after: auto !important;
+            page-break-after: auto !important;
           }
 
           .laporan-judul-wrapper,
@@ -1090,14 +1085,34 @@ export function LaporanPreview({
             font-family: "Bookman Old Style", Bookman, "URW Bookman", "TeX Gyre Bonum", Georgia, serif !important;
             font-size: 13pt !important;
             font-weight: 900 !important;
-            break-after: avoid !important;
-            page-break-after: avoid !important;
+            break-after: auto !important;
+            page-break-after: auto !important;
+            break-inside: auto !important;
+            page-break-inside: auto !important;
+          }
+
+          .laporan-sections-container {
+            display: block !important;
+            break-inside: auto !important;
+            page-break-inside: auto !important;
           }
 
           .laporan-section {
+            display: block !important;
             break-inside: auto !important;
             page-break-inside: auto !important;
+            break-before: auto !important;
+            page-break-before: auto !important;
+            break-after: auto !important;
+            page-break-after: auto !important;
             margin-bottom: 2.5mm !important;
+          }
+
+          .laporan-section-inner,
+          .laporan-section-body {
+            display: block !important;
+            break-inside: auto !important;
+            page-break-inside: auto !important;
           }
 
           .laporan-section table {
@@ -1105,10 +1120,9 @@ export function LaporanPreview({
             page-break-inside: auto !important;
           }
 
-          .laporan-section-code,
-          .laporan-section-title {
-            break-after: avoid !important;
-            page-break-after: avoid !important;
+          .laporan-section tr {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
           }
 
           .laporan-flow-list,
@@ -1123,22 +1137,27 @@ export function LaporanPreview({
           }
 
           .laporan-signature-section {
-            break-inside: avoid !important;
-            page-break-inside: avoid !important;
-            margin-top: 6mm !important;
-          }
-
-          .laporan-documentation-section {
-            break-before: page !important;
-            page-break-before: always !important;
+            display: block !important;
             break-inside: auto !important;
             page-break-inside: auto !important;
-            margin-top: 0 !important;
+            break-before: auto !important;
+            page-break-before: auto !important;
+            margin-top: 6mm !important;
           }
 
           .laporan-signature-row {
             break-inside: avoid !important;
             page-break-inside: avoid !important;
+          }
+
+          /* Hanya Bagian G. Dokumentasi yang dikunci selalu mulai di halaman baru */
+          .laporan-documentation-section {
+            display: block !important;
+            break-before: page !important;
+            page-break-before: always !important;
+            break-inside: auto !important;
+            page-break-inside: auto !important;
+            margin-top: 0 !important;
           }
 
           .laporan-print-sheet figure {
