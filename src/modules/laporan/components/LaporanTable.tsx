@@ -179,12 +179,14 @@ export function LaporanTable(props: Props) {
                       {props.canApprove &&
                         item.status === "Menunggu Verifikasi" && (
                           <Button
-                            variant="ghost"
-                            size="icon"
+                            variant="outline"
+                            size="sm"
                             onClick={() => props.onVerify(item)}
-                            title="Verifikasi"
+                            className="h-8 gap-1.5 border-success/40 bg-success/10 px-2.5 text-xs font-bold text-success hover:bg-success/20"
+                            title="Verifikasi Laporan"
                           >
-                            <CheckCircle className="w-4 h-4 text-success" />
+                            <CheckCircle className="w-3.5 h-3.5" />
+                            Verifikasi
                           </Button>
                         )}
                       {props.canEdit &&

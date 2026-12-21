@@ -447,7 +447,37 @@ export const buildTravelTasks = ({
         })
       : [];
 
-  if (!user.pegawaiId) return financeTasks;
+  const laporanVerificationTasks =
+    user.role === "Supervisor" || user.role === "Administrator"
+      ? reports.flatMap((report) => {
+          if (report.status !== "Menunggu Verifikasi") return [];
+          const sppd = sppds.find((item) => item.id === report.sppdId);
+          const spt = spts.find(
+            (item) => item.id === (report.sptId || sppd?.sptId),
+          );
+          const nota = notas.find((item) => item.id === spt?.notaDinasId);
+          if (!spt || !nota) return [];
+
+          return [
+            createTask(
+              nota,
+              `laporan-verify:${report.id ?? spt.id ?? spt.nomor}`,
+              {
+                stage: "LAPORAN_MENUNGGU_VERIFIKASI",
+                statusLabel: "Laporan Menunggu Verifikasi",
+                description: `Laporan perjalanan untuk SPT ${spt.nomor} telah dikirim dan menunggu verifikasi Anda.`,
+                tone: "warning",
+                actionLabel: "Verifikasi Laporan",
+                actionUrl: "/laporan",
+                notificationEventKey: `laporan-verify:${report.id ?? spt.id ?? spt.nomor}:Menunggu Verifikasi`,
+              },
+              spt,
+            ),
+          ];
+        })
+      : [];
+
+  if (!user.pegawaiId) return [...financeTasks, ...laporanVerificationTasks];
 
   const notaCreatorTasks = notas.flatMap((nota) => {
     if (getNotaDinasCreatorPegawaiId(nota) !== user.pegawaiId) return [];
@@ -556,6 +586,7 @@ export const buildTravelTasks = ({
         ...personalTasks,
         ...notaApprovalTasks,
         ...sptApprovalTasks,
+        ...laporanVerificationTasks,
         ...financeTasks,
       ].map((task) => [task.id, task]),
     ).values(),

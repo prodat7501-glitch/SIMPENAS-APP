@@ -25,13 +25,23 @@ export function useLaporan() {
         item,
       ]);
       await invalidate();
+      const isSubmitted = item.status === "Menunggu Verifikasi";
+      const reportRef = item.nomorSuratTugas || item.judulLaporan || item.id;
       useNotificationStore
         .getState()
-        .addNotification(
-          "Laporan Dibuat",
-          "Laporan perjalanan berhasil dibuat.",
-          "success",
-        );
+        .upsertNotification({
+          eventKey: isSubmitted
+            ? `laporan-status:${item.id}:Menunggu Verifikasi`
+            : `laporan-created:${item.id}`,
+          title: isSubmitted
+            ? "Laporan Menunggu Verifikasi"
+            : "Laporan Dibuat",
+          message: isSubmitted
+            ? `Laporan perjalanan (${reportRef}) telah dikirim dan menunggu verifikasi Supervisor.`
+            : `Laporan perjalanan (${reportRef}) berhasil dibuat.`,
+          type: isSubmitted ? "warning" : "success",
+          actionUrl: "/laporan",
+        });
       useActivityStore
         .getState()
         .add({
@@ -50,15 +60,21 @@ export function useLaporan() {
         current.map((entry) => (entry.id === item.id ? item : entry)),
       );
       await invalidate();
+      const isSubmitted = item.status === "Menunggu Verifikasi";
+      const reportRef = item.nomorSuratTugas || item.judulLaporan || item.id;
       useNotificationStore
         .getState()
-        .addNotification(
-          item.status === "Menunggu Verifikasi"
-            ? "Menunggu Verifikasi"
+        .upsertNotification({
+          eventKey: `laporan-status:${item.id}:${item.status}`,
+          title: isSubmitted
+            ? "Laporan Menunggu Verifikasi"
             : "Laporan Diperbarui",
-          `Status laporan: ${item.status}`,
-          "info",
-        );
+          message: isSubmitted
+            ? `Laporan perjalanan (${reportRef}) telah dikirim dan menunggu verifikasi Supervisor.`
+            : `Status laporan (${reportRef}): ${item.status}`,
+          type: isSubmitted ? "warning" : "info",
+          actionUrl: "/laporan",
+        });
       useActivityStore
         .getState()
         .add({
@@ -101,13 +117,16 @@ export function useLaporan() {
         current.map((entry) => (entry.id === item.id ? item : entry)),
       );
       await invalidate();
+      const reportRef = item.nomorSuratTugas || item.judulLaporan || item.id;
       useNotificationStore
         .getState()
-        .addNotification(
-          item.status,
-          `Laporan perjalanan ${item.status.toLowerCase()}.`,
-          item.status === "Terverifikasi" ? "success" : "warning",
-        );
+        .upsertNotification({
+          eventKey: `laporan-verify-result:${item.id}:${item.status}`,
+          title: item.status,
+          message: `Laporan perjalanan (${reportRef}) ${item.status.toLowerCase()}.`,
+          type: item.status === "Terverifikasi" ? "success" : "warning",
+          actionUrl: "/laporan",
+        });
       useActivityStore
         .getState()
         .add({
