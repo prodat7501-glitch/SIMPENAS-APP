@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Plus } from "lucide-react";
+import { generateNextJabatanKode } from "@/modules/jabatan/jabatan.service";
 import type { Jabatan } from "@/modules/jabatan/jabatan.schema";
 
 export default function JabatanPage() {
@@ -64,12 +65,14 @@ export default function JabatanPage() {
     }
   };
 
+  const nextKode = generateNextJabatanKode(items);
+
   const handleFormSubmit = async (data: Omit<Jabatan, "id">) => {
     if (editingItem) {
       await update(editingItem.id!, data);
       addToast("Data jabatan berhasil diperbarui", "success");
     } else {
-      await add(data);
+      await add({ ...data, kode: data.kode?.trim() || nextKode });
       addToast("Data jabatan berhasil ditambahkan", "success");
     }
     setModalOpen(false);
@@ -116,6 +119,7 @@ export default function JabatanPage() {
       >
         <JabatanForm
           initialValues={editingItem}
+          nextKode={nextKode}
           onSubmit={handleFormSubmit}
           onCancel={handleCancel}
         />

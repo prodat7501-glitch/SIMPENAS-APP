@@ -25,6 +25,15 @@ export const normalizeJabatan = (raw: unknown): Jabatan => {
   return { id, kode, nama };
 };
 
+export const generateNextJabatanKode = (items: Jabatan[]): string => {
+  const maxNumber = items.reduce((max, item) => {
+    const match = (item.kode || "").match(/(\d+)$/);
+    const num = match ? Number(match[1]) : 0;
+    return Number.isFinite(num) && num > max ? num : max;
+  }, 0);
+  return `JAB${String(maxNumber + 1).padStart(3, "0")}`;
+};
+
 const sortJabatan = (list: Jabatan[]): Jabatan[] => {
   return [...list].sort((a, b) => {
     const codeA = a.kode || "";
@@ -101,9 +110,11 @@ export const jabatanService = {
     );
   },
   apiCreate: async (data: Partial<Jabatan>): Promise<Jabatan> => {
+    const items = jabatanService.getAll();
+    const kode = data.kode?.trim() || generateNextJabatanKode(items);
+    const payload = { id: data.id || `j-${Date.now()}`, ...data, kode };
     return withApiFallback(
       async () => {
-        const payload = { id: data.id || `j-${Date.now()}`, ...data };
         const res = await apiClient.post<Jabatan | { data?: Jabatan }>(
           "/api/v1/jabatan",
           payload,
@@ -111,8 +122,7 @@ export const jabatanService = {
         return (res as { data?: Jabatan }).data || (res as Jabatan);
       },
       async () => {
-        const items = jabatanService.getAll();
-        const newItem = { ...data, id: data.id || `j${Date.now()}` } as Jabatan;
+        const newItem = { ...payload } as Jabatan;
         jabatanService.saveAll([...items, newItem]);
         return newItem;
       },

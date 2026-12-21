@@ -9,12 +9,14 @@ import { UnitKerja, unitKerjaSchema } from "../unit-kerja.schema";
 
 interface UnitKerjaFormProps {
   initialValues?: UnitKerja | null;
+  nextKode?: string;
   onSubmit: (data: Omit<UnitKerja, "id">) => void;
   onCancel: () => void;
 }
 
 export function UnitKerjaForm({
   initialValues,
+  nextKode = "",
   onSubmit,
   onCancel,
 }: UnitKerjaFormProps) {
@@ -23,11 +25,11 @@ export function UnitKerjaForm({
     handleSubmit,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<Omit<UnitKerja, "id">>({
+  } = useForm<Pick<UnitKerja, "nama"> & { kode?: string }>({
     resolver: zodResolver(unitKerjaSchema),
     defaultValues: {
-      kode: "",
-      nama: "",
+      kode: initialValues?.kode ?? nextKode,
+      nama: initialValues?.nama ?? "",
     },
   });
 
@@ -35,24 +37,36 @@ export function UnitKerjaForm({
     if (initialValues) {
       setValue("kode", initialValues.kode);
       setValue("nama", initialValues.nama);
+    } else {
+      setValue("kode", nextKode);
+      setValue("nama", "");
     }
-  }, [initialValues, setValue]);
+  }, [initialValues, nextKode, setValue]);
+
+  const handleFormSubmit = (
+    data: Pick<UnitKerja, "nama"> & { kode?: string },
+  ) => {
+    onSubmit({
+      kode: initialValues ? initialValues.kode : (data.kode?.trim() || nextKode),
+      nama: data.nama,
+    });
+  };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
       <div>
         <label className="block text-xs font-bold text-muted-foreground uppercase mb-2">
           Kode Unit Kerja
         </label>
         <Input
-          placeholder="Contoh: UN006"
-          {...register("kode")}
-          error={!!errors.kode}
-          disabled={!!initialValues}
+          value={initialValues ? initialValues.kode : nextKode}
+          readOnly
+          disabled
+          className="bg-muted font-mono font-bold text-foreground cursor-not-allowed"
         />
-        {errors.kode && (
-          <p className="text-[10px] text-danger font-bold mt-1">
-            {errors.kode.message}
+        {!initialValues && (
+          <p className="text-[11px] text-muted-foreground mt-1">
+            Dibuat otomatis oleh sistem sesuai urutan saat disimpan.
           </p>
         )}
       </div>

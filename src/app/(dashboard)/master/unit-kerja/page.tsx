@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Plus } from "lucide-react";
+import { generateNextUnitKerjaKode } from "@/modules/unit-kerja/unit-kerja.service";
 import type { UnitKerja } from "@/modules/unit-kerja/unit-kerja.schema";
 
 export default function UnitKerjaPage() {
@@ -65,12 +66,14 @@ export default function UnitKerjaPage() {
     }
   };
 
+  const nextKode = generateNextUnitKerjaKode(items);
+
   const handleFormSubmit = (data: Omit<UnitKerja, "id">) => {
     if (editingItem) {
       update(editingItem.id!, data);
       addToast("Data unit kerja berhasil diperbarui", "success");
     } else {
-      add(data);
+      add({ ...data, kode: data.kode?.trim() || nextKode });
       addToast("Data unit kerja berhasil ditambahkan", "success");
     }
     setModalOpen(false);
@@ -117,6 +120,7 @@ export default function UnitKerjaPage() {
       >
         <UnitKerjaForm
           initialValues={editingItem}
+          nextKode={nextKode}
           onSubmit={handleFormSubmit}
           onCancel={handleCancel}
         />

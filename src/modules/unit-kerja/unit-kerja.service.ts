@@ -11,6 +11,15 @@ const defaultUnitKerja: UnitKerja[] = [
   { id: "u5", kode: "UN005", nama: "Sub Bagian Hukum & SDM" },
 ];
 
+export const generateNextUnitKerjaKode = (items: UnitKerja[]): string => {
+  const maxNumber = items.reduce((max, item) => {
+    const match = (item.kode || "").match(/(\d+)$/);
+    const num = match ? Number(match[1]) : 0;
+    return Number.isFinite(num) && num > max ? num : max;
+  }, 0);
+  return `UN${String(maxNumber + 1).padStart(3, "0")}`;
+};
+
 export const unitKerjaService = {
   getAll: (): UnitKerja[] => {
     if (typeof window === "undefined") return defaultUnitKerja;
@@ -57,9 +66,11 @@ export const unitKerjaService = {
     );
   },
   apiCreate: async (data: Partial<UnitKerja>): Promise<UnitKerja> => {
+    const items = unitKerjaService.getAll();
+    const kode = data.kode?.trim() || generateNextUnitKerjaKode(items);
+    const payload = { id: data.id || `u-${Date.now()}`, ...data, kode };
     return withApiFallback(
       async () => {
-        const payload = { id: data.id || `u-${Date.now()}`, ...data };
         const res = await apiClient.post<UnitKerja | { data?: UnitKerja }>(
           "/api/v1/unit-kerja",
           payload,
@@ -67,11 +78,7 @@ export const unitKerjaService = {
         return (res as { data?: UnitKerja }).data || (res as UnitKerja);
       },
       async () => {
-        const items = unitKerjaService.getAll();
-        const newItem = {
-          ...data,
-          id: data.id || `u${Date.now()}`,
-        } as UnitKerja;
+        const newItem = { ...payload } as UnitKerja;
         unitKerjaService.saveAll([...items, newItem]);
         return newItem;
       },
