@@ -1,6 +1,9 @@
 import type { Laporan } from "@/modules/laporan/laporan.schema";
 import type { NotaDinas } from "@/modules/nota-dinas/nota-dinas.schema";
-import { getLampiranCostBreakdown } from "@/modules/nota-dinas/nota-dinas-calculation";
+import {
+  getLampiranCostBreakdown,
+  getLampiranCostLines,
+} from "@/modules/nota-dinas/nota-dinas-calculation";
 import type { Sppd } from "@/modules/sppd/sppd.schema";
 import type { Spt } from "@/modules/spt/spt.schema";
 import type { DIPA } from "@/modules/dipa/dipa.schema";
@@ -8,7 +11,9 @@ import type {
   Spj,
   JenisDokumen,
   RincianKeuangan,
+  RincianDetailItem,
   RealisasiBiaya,
+  RealisasiLineItem,
   DokumenKeuangan,
   PaymentCompletionInput,
 } from "./keuangan.schema";
@@ -154,19 +159,223 @@ const toNonNegativeNumber = (value: unknown) => {
   return Number.isFinite(number) ? Math.max(0, number) : 0;
 };
 
+const normalizeLineItems = (
+  items: RealisasiLineItem[] | undefined,
+): RealisasiLineItem[] | undefined => {
+  if (!Array.isArray(items)) return undefined;
+  return items.map((item, idx) => ({
+    id: item.id || `item-${idx + 1}`,
+    label: String(item.label ?? "").trim(),
+    volume: toNonNegativeNumber(item.volume),
+    satuan: toNonNegativeNumber(item.satuan),
+  }));
+};
+
+const sumLineItems = (items: RealisasiLineItem[]) =>
+  items.reduce(
+    (sum, item) =>
+      sum + toNonNegativeNumber(item.volume) * toNonNegativeNumber(item.satuan),
+    0,
+  );
+
 const normalizeRealisasiBiaya = (
   row: Partial<RealisasiBiaya> & Pick<RealisasiBiaya, "pegawaiId">,
-): RealisasiBiaya => ({
-  pegawaiId: row.pegawaiId,
-  notaDinasId: row.notaDinasId ?? "",
-  lampiranIndex: row.lampiranIndex ?? -1,
-  uangTransportHarian: toNonNegativeNumber(row.uangTransportHarian),
-  penginapan: toNonNegativeNumber(row.penginapan),
-  tiketPesawat: toNonNegativeNumber(row.tiketPesawat),
-  transportBandaraAsal: toNonNegativeNumber(row.transportBandaraAsal),
-  transportBandaraTujuan: toNonNegativeNumber(row.transportBandaraTujuan),
-  diverifikasi: row.diverifikasi ?? false,
-});
+): RealisasiBiaya => {
+  const penginapanItems = normalizeLineItems(row.penginapanItems);
+  const tiketPesawatItems = normalizeLineItems(row.tiketPesawatItems);
+
+  const uangTransportHarianVolume =
+    row.uangTransportHarianVolume !== undefined
+      ? toNonNegativeNumber(row.uangTransportHarianVolume)
+      : undefined;
+  const uangTransportHarianSatuan =
+    row.uangTransportHarianSatuan !== undefined
+      ? toNonNegativeNumber(row.uangTransportHarianSatuan)
+      : undefined;
+  const transportBandaraAsalVolume =
+    row.transportBandaraAsalVolume !== undefined
+      ? toNonNegativeNumber(row.transportBandaraAsalVolume)
+      : undefined;
+  const transportBandaraAsalSatuan =
+    row.transportBandaraAsalSatuan !== undefined
+      ? toNonNegativeNumber(row.transportBandaraAsalSatuan)
+      : undefined;
+  const transportBandaraTujuanVolume =
+    row.transportBandaraTujuanVolume !== undefined
+      ? toNonNegativeNumber(row.transportBandaraTujuanVolume)
+      : undefined;
+  const transportBandaraTujuanSatuan =
+    row.transportBandaraTujuanSatuan !== undefined
+      ? toNonNegativeNumber(row.transportBandaraTujuanSatuan)
+      : undefined;
+
+  const penginapan =
+    penginapanItems && penginapanItems.length > 0
+      ? sumLineItems(penginapanItems)
+      : toNonNegativeNumber(row.penginapan);
+  const tiketPesawat =
+    tiketPesawatItems && tiketPesawatItems.length > 0
+      ? sumLineItems(tiketPesawatItems)
+      : toNonNegativeNumber(row.tiketPesawat);
+  const uangTransportHarian =
+    uangTransportHarianVolume !== undefined &&
+    uangTransportHarianSatuan !== undefined
+      ? uangTransportHarianVolume * uangTransportHarianSatuan
+      : toNonNegativeNumber(row.uangTransportHarian);
+  const transportBandaraAsal =
+    transportBandaraAsalVolume !== undefined &&
+    transportBandaraAsalSatuan !== undefined
+      ? transportBandaraAsalVolume * transportBandaraAsalSatuan
+      : toNonNegativeNumber(row.transportBandaraAsal);
+  const transportBandaraTujuan =
+    transportBandaraTujuanVolume !== undefined &&
+    transportBandaraTujuanSatuan !== undefined
+      ? transportBandaraTujuanVolume * transportBandaraTujuanSatuan
+      : toNonNegativeNumber(row.transportBandaraTujuan);
+
+  return {
+    pegawaiId: row.pegawaiId,
+    notaDinasId: row.notaDinasId ?? "",
+    lampiranIndex: row.lampiranIndex ?? -1,
+    uangTransportHarian,
+    penginapan,
+    tiketPesawat,
+    transportBandaraAsal,
+    transportBandaraTujuan,
+    penginapanItems,
+    tiketPesawatItems,
+    uangTransportHarianVolume,
+    uangTransportHarianSatuan,
+    transportBandaraAsalVolume,
+    transportBandaraAsalSatuan,
+    transportBandaraTujuanVolume,
+    transportBandaraTujuanSatuan,
+    diverifikasi: row.diverifikasi ?? false,
+  };
+};
+
+const buildDetailRealisasi = (
+  realisasi: RealisasiBiaya | undefined,
+  proposedLines: ReturnType<typeof getLampiranCostLines>,
+): RincianDetailItem[] => {
+  if (!realisasi) return [];
+  const items: RincianDetailItem[] = [];
+  const findProposedQty = (key: string) =>
+    proposedLines.find((line) => line.key === key)?.quantity ?? 1;
+
+  // Uang Transport Harian
+  if (realisasi.uangTransportHarian > 0) {
+    const qty =
+      realisasi.uangTransportHarianVolume ?? findProposedQty("uangTransport");
+    const safeQty = qty > 0 ? qty : 1;
+    const unitAmount =
+      realisasi.uangTransportHarianSatuan !== undefined &&
+      realisasi.uangTransportHarianSatuan > 0
+        ? realisasi.uangTransportHarianSatuan
+        : Math.round(realisasi.uangTransportHarian / safeQty);
+    items.push({
+      key: "uangTransportHarian",
+      label: "Uang Transport Harian",
+      quantity: safeQty,
+      unitAmount,
+      total: realisasi.uangTransportHarian,
+    });
+  }
+
+  // Penginapan (mendukung multi-baris / 2 lokasi hotel berbeda)
+  if (realisasi.penginapanItems && realisasi.penginapanItems.length > 0) {
+    realisasi.penginapanItems.forEach((line, idx) => {
+      const total = line.volume * line.satuan;
+      if (total > 0) {
+        items.push({
+          key: `penginapan-${line.id || idx}`,
+          label: line.label.trim() || "Penginapan",
+          quantity: line.volume,
+          unitAmount: line.satuan,
+          total,
+        });
+      }
+    });
+  } else if (realisasi.penginapan > 0) {
+    const qty = findProposedQty("penginapan");
+    const safeQty = qty > 0 ? qty : 1;
+    items.push({
+      key: "penginapan",
+      label: "Penginapan",
+      quantity: safeQty,
+      unitAmount: Math.round(realisasi.penginapan / safeQty),
+      total: realisasi.penginapan,
+    });
+  }
+
+  // Tiket Pesawat (mendukung Pergi & Pulang terpisah)
+  if (realisasi.tiketPesawatItems && realisasi.tiketPesawatItems.length > 0) {
+    realisasi.tiketPesawatItems.forEach((line, idx) => {
+      const total = line.volume * line.satuan;
+      if (total > 0) {
+        items.push({
+          key: `tiketPesawat-${line.id || idx}`,
+          label: line.label.trim() || "Tiket Pesawat",
+          quantity: line.volume,
+          unitAmount: line.satuan,
+          total,
+        });
+      }
+    });
+  } else if (realisasi.tiketPesawat > 0) {
+    const qty = findProposedQty("tiketPesawat");
+    const safeQty = qty > 0 ? qty : 1;
+    items.push({
+      key: "tiketPesawat",
+      label: "Tiket Pesawat",
+      quantity: safeQty,
+      unitAmount: Math.round(realisasi.tiketPesawat / safeQty),
+      total: realisasi.tiketPesawat,
+    });
+  }
+
+  // Transport Bandara Asal (biasanya 2x PP)
+  if (realisasi.transportBandaraAsal > 0) {
+    const qty =
+      realisasi.transportBandaraAsalVolume ??
+      findProposedQty("transportBandaraAsal");
+    const safeQty = qty > 0 ? qty : 1;
+    const unitAmount =
+      realisasi.transportBandaraAsalSatuan !== undefined &&
+      realisasi.transportBandaraAsalSatuan > 0
+        ? realisasi.transportBandaraAsalSatuan
+        : Math.round(realisasi.transportBandaraAsal / safeQty);
+    items.push({
+      key: "transportBandaraAsal",
+      label: "Transport Bandara Asal",
+      quantity: safeQty,
+      unitAmount,
+      total: realisasi.transportBandaraAsal,
+    });
+  }
+
+  // Transport Bandara Tujuan (biasanya 2x PP)
+  if (realisasi.transportBandaraTujuan > 0) {
+    const qty =
+      realisasi.transportBandaraTujuanVolume ??
+      findProposedQty("transportBandaraTujuan");
+    const safeQty = qty > 0 ? qty : 1;
+    const unitAmount =
+      realisasi.transportBandaraTujuanSatuan !== undefined &&
+      realisasi.transportBandaraTujuanSatuan > 0
+        ? realisasi.transportBandaraTujuanSatuan
+        : Math.round(realisasi.transportBandaraTujuan / safeQty);
+    items.push({
+      key: "transportBandaraTujuan",
+      label: "Transport Bandara Tujuan",
+      quantity: safeQty,
+      unitAmount,
+      total: realisasi.transportBandaraTujuan,
+    });
+  }
+
+  return items;
+};
 
 const buildRealisasiBiaya = (
   spj: Spj,
@@ -205,9 +414,11 @@ const toRincian = (
   nota.lampiran.flatMap((item, index) => {
     if (allowedPegawaiIds && !allowedPegawaiIds.has(item.pegawaiId)) return [];
     const breakdown = getLampiranCostBreakdown(item, nota.jenis);
+    const proposedLines = getLampiranCostLines(item, nota.jenis);
     const realisasi = realisasiBiaya.find(
       (row) => row.pegawaiId === item.pegawaiId,
     );
+    const detailRealisasi = buildDetailRealisasi(realisasi, proposedLines);
     const uangTransportHarian = realisasi?.uangTransportHarian ?? 0;
     const tiketPesawat = realisasi?.tiketPesawat ?? 0;
     const transportBandaraAsal = realisasi?.transportBandaraAsal ?? 0;
@@ -235,6 +446,7 @@ const toRincian = (
         tiketPesawat,
         transportBandaraAsal,
         transportBandaraTujuan,
+        detailRealisasi,
         jumlah: uangHarian + uangTransport + penginapan,
       },
     ];

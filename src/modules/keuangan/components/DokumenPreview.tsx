@@ -432,56 +432,77 @@ const buildTandaTerimaCosts = (
   fallback: DokumenKeuangan["rincian"][number] | undefined,
   jenis: NotaDinas["jenis"] = "Luar Kota",
 ): TandaTerimaCostItem[] => {
-  const uangHarian = lampiran
-    ? getLampiranCostLines(lampiran, jenis)
-        .filter(
-          (item) =>
-            (item.key === "uangHarian" || item.key === "uangHarianFull") &&
-            item.subtotal > 0,
-        )
-        .map((item) => ({
-          key: item.key,
-          label: item.label,
-          quantity: item.quantity,
-          unitAmount: item.rate,
-          total: item.subtotal,
-        }))
-    : [];
+  const proposedLines = lampiran ? getLampiranCostLines(lampiran, jenis) : [];
+  const uangHarian = proposedLines
+    .filter(
+      (item) =>
+        (item.key === "uangHarian" || item.key === "uangHarianFull") &&
+        item.subtotal > 0,
+    )
+    .map((item) => ({
+      key: item.key,
+      label: item.label,
+      quantity: item.quantity,
+      unitAmount: item.rate,
+      total: item.subtotal,
+    }));
+
+  // Prioritaskan rincian realisasi detail (multi-baris penginapan, tiket pergi/pulang, volume PP)
+  const detailedRealisasi = (fallback?.detailRealisasi ?? []).filter(
+    (item) => item.total > 0,
+  );
+  if (detailedRealisasi.length > 0) {
+    return [...uangHarian, ...detailedRealisasi];
+  }
+
+  // Fallback kompatibel untuk dokumen SPJ lama yang belum menyimpan detailRealisasi
+  const findProposedQty = (proposedKey: string) => {
+    const qty = proposedLines.find((line) => line.key === proposedKey)?.quantity;
+    return qty && qty > 0 ? qty : 1;
+  };
   const realisasi = [
     {
       key: "uangTransportHarian",
+      proposedKey: "uangTransport",
       label: "Uang Transport Harian",
       amount: fallback?.uangTransportHarian ?? 0,
     },
     {
       key: "penginapan",
+      proposedKey: "penginapan",
       label: "Penginapan",
       amount: fallback?.penginapan ?? 0,
     },
     {
       key: "tiketPesawat",
+      proposedKey: "tiketPesawat",
       label: "Tiket Pesawat",
       amount: fallback?.tiketPesawat ?? 0,
     },
     {
       key: "transportBandaraAsal",
+      proposedKey: "transportBandaraAsal",
       label: "Transport Bandara Asal",
       amount: fallback?.transportBandaraAsal ?? 0,
     },
     {
       key: "transportBandaraTujuan",
+      proposedKey: "transportBandaraTujuan",
       label: "Transport Bandara Tujuan",
       amount: fallback?.transportBandaraTujuan ?? 0,
     },
   ]
     .filter((item) => item.amount > 0)
-    .map((item) => ({
-      key: item.key,
-      label: item.label,
-      quantity: 1,
-      unitAmount: item.amount,
-      total: item.amount,
-    }));
+    .map((item) => {
+      const qty = findProposedQty(item.proposedKey);
+      return {
+        key: item.key,
+        label: item.label,
+        quantity: qty,
+        unitAmount: Math.round(item.amount / qty),
+        total: item.amount,
+      };
+    });
 
   if (uangHarian.length || realisasi.length) {
     return [...uangHarian, ...realisasi];

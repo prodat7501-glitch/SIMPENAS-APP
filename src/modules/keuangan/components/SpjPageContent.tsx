@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ClipboardCheck, Eye } from "lucide-react";
+import { ClipboardCheck, Eye, Plus, Trash2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,14 +28,21 @@ import {
 } from "@/lib/document-access";
 import { useLaporan } from "@/modules/laporan/useLaporan";
 import { useNotaDinas } from "@/modules/nota-dinas/useNotaDinas";
-import { getLampiranCostBreakdown } from "@/modules/nota-dinas/nota-dinas-calculation";
+import {
+  getLampiranCostBreakdown,
+  getLampiranCostLines,
+} from "@/modules/nota-dinas/nota-dinas-calculation";
 import { usePegawai } from "@/modules/pegawai/usePegawai";
 import { sortByPegawaiOrder } from "@/modules/pegawai/pegawai-order";
 import { useSppd } from "@/modules/sppd/useSppd";
 import { useSpt } from "@/modules/spt/useSpt";
 import { useUnitKerja } from "@/modules/unit-kerja/useUnitKerja";
 import { formatRupiah, formatTableDate } from "@/lib/formatters";
-import type { RealisasiBiaya, Spj } from "../keuangan.schema";
+import type {
+  RealisasiBiaya,
+  RealisasiLineItem,
+  Spj,
+} from "../keuangan.schema";
 import { useKeuangan } from "../useKeuangan";
 
 const steps = [
@@ -83,6 +90,183 @@ const REALISASI_COLUMNS: Array<{
   { field: "penginapan", label: "Penginapan" },
 ];
 
+const sumLineItems = (items: RealisasiLineItem[]) =>
+  items.reduce(
+    (sum, item) => sum + Math.max(0, item.volume || 0) * Math.max(0, item.satuan || 0),
+    0,
+  );
+
+const makeLineItemId = (prefix: string) =>
+  `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+const REALISASI_SIMPLE_FIELDS: Array<{
+  field: "transportBandaraAsal" | "transportBandaraTujuan" | "uangTransportHarian";
+  proposedKey: "transportBandaraAsal" | "transportBandaraTujuan" | "uangTransport";
+  volumeField:
+    | "transportBandaraAsalVolume"
+    | "transportBandaraTujuanVolume"
+    | "uangTransportHarianVolume";
+  satuanField:
+    | "transportBandaraAsalSatuan"
+    | "transportBandaraTujuanSatuan"
+    | "uangTransportHarianSatuan";
+  label: string;
+  unit: string;
+  defaultVolume: number;
+}> = [
+  {
+    field: "transportBandaraAsal",
+    proposedKey: "transportBandaraAsal",
+    volumeField: "transportBandaraAsalVolume",
+    satuanField: "transportBandaraAsalSatuan",
+    label: "Transport Bandara Asal",
+    unit: "kali",
+    defaultVolume: 2,
+  },
+  {
+    field: "transportBandaraTujuan",
+    proposedKey: "transportBandaraTujuan",
+    volumeField: "transportBandaraTujuanVolume",
+    satuanField: "transportBandaraTujuanSatuan",
+    label: "Transport Bandara Tujuan",
+    unit: "kali",
+    defaultVolume: 2,
+  },
+  {
+    field: "uangTransportHarian",
+    proposedKey: "uangTransport",
+    volumeField: "uangTransportHarianVolume",
+    satuanField: "uangTransportHarianSatuan",
+    label: "Uang Transport Harian",
+    unit: "hari",
+    defaultVolume: 1,
+  },
+];
+
+const hydrateRealisasiRowForModal = (
+  row: RealisasiBiaya,
+  nota?: ReturnType<typeof useNotaDinas>["items"][number],
+): RealisasiBiaya => {
+  const indexed = nota?.lampiran[row.lampiranIndex];
+  const lampiran =
+    indexed?.pegawaiId === row.pegawaiId
+      ? indexed
+      : nota?.lampiran.find((item) => item.pegawaiId === row.pegawaiId);
+  const lines = lampiran && nota ? getLampiranCostLines(lampiran, nota.jenis) : [];
+  const getProposed = (key: string) => lines.find((line) => line.key === key);
+
+  const proposedPenginapan = getProposed("penginapan");
+  const penginapanItems: RealisasiLineItem[] =
+    row.penginapanItems && row.penginapanItems.length > 0
+      ? row.penginapanItems
+      : [
+          {
+            id: "penginapan-1",
+            label: "Penginapan",
+            volume:
+              proposedPenginapan && proposedPenginapan.quantity > 0
+                ? proposedPenginapan.quantity
+                : 1,
+            satuan:
+              row.penginapan > 0
+                ? Math.round(
+                    row.penginapan /
+                      (proposedPenginapan && proposedPenginapan.quantity > 0
+                        ? proposedPenginapan.quantity
+                        : 1),
+                  )
+                : 0,
+          },
+        ];
+
+  const tiketPesawatItems: RealisasiLineItem[] =
+    row.tiketPesawatItems && row.tiketPesawatItems.length > 0
+      ? row.tiketPesawatItems
+      : row.tiketPesawat > 0
+        ? [
+            {
+              id: "tiket-1",
+              label: "Tiket Pesawat",
+              volume: 1,
+              satuan: row.tiketPesawat,
+            },
+          ]
+        : [
+            {
+              id: "tiket-pergi",
+              label: "Tiket Pesawat Pergi",
+              volume: 1,
+              satuan: 0,
+            },
+            {
+              id: "tiket-pulang",
+              label: "Tiket Pesawat Pulang",
+              volume: 1,
+              satuan: 0,
+            },
+          ];
+
+  const proposedAsal = getProposed("transportBandaraAsal");
+  const transportBandaraAsalVolume =
+    row.transportBandaraAsalVolume ??
+    (proposedAsal && proposedAsal.quantity > 0 ? proposedAsal.quantity : 2);
+  const transportBandaraAsalSatuan =
+    row.transportBandaraAsalSatuan ??
+    (row.transportBandaraAsal > 0
+      ? Math.round(row.transportBandaraAsal / Math.max(1, transportBandaraAsalVolume))
+      : 0);
+
+  const proposedTujuan = getProposed("transportBandaraTujuan");
+  const transportBandaraTujuanVolume =
+    row.transportBandaraTujuanVolume ??
+    (proposedTujuan && proposedTujuan.quantity > 0 ? proposedTujuan.quantity : 2);
+  const transportBandaraTujuanSatuan =
+    row.transportBandaraTujuanSatuan ??
+    (row.transportBandaraTujuan > 0
+      ? Math.round(row.transportBandaraTujuan / Math.max(1, transportBandaraTujuanVolume))
+      : 0);
+
+  const proposedTransport = getProposed("uangTransport");
+  const uangTransportHarianVolume =
+    row.uangTransportHarianVolume ??
+    (proposedTransport && proposedTransport.quantity > 0
+      ? proposedTransport.quantity
+      : 1);
+  const uangTransportHarianSatuan =
+    row.uangTransportHarianSatuan ??
+    (row.uangTransportHarian > 0
+      ? Math.round(row.uangTransportHarian / Math.max(1, uangTransportHarianVolume))
+      : 0);
+
+  return {
+    ...row,
+    penginapanItems,
+    tiketPesawatItems,
+    transportBandaraAsalVolume,
+    transportBandaraAsalSatuan,
+    transportBandaraTujuanVolume,
+    transportBandaraTujuanSatuan,
+    uangTransportHarianVolume,
+    uangTransportHarianSatuan,
+  };
+};
+
+const openValidationHelper = (
+  item: Spj,
+  reports: ReturnType<typeof useLaporan>["items"],
+  sppds: ReturnType<typeof useSppd>["items"],
+  spts: ReturnType<typeof useSpt>["items"],
+  notas: ReturnType<typeof useNotaDinas>["items"],
+) => {
+  const laporan = reports.find((r) => r.id === item.laporanId);
+  const sppd = sppds.find((s) => s.id === item.sppdId);
+  const spt = spts.find(
+    (s) => s.id === laporan?.sptId || s.id === sppd?.sptId,
+  );
+  const nota = notas.find((n) => n.id === spt?.notaDinasId);
+  return item.realisasiBiaya.map((row) => hydrateRealisasiRowForModal(row, nota));
+};
+
 export function SpjPageContent() {
   const { user, hasPermission } = useAuth();
   const { addToast } = useToast();
@@ -126,7 +310,7 @@ export function SpjPageContent() {
   const openValidation = (item: Spj) => {
     setSelected(item);
     setChecklist(item.checklist);
-    setRealisasiBiaya(item.realisasiBiaya);
+    setRealisasiBiaya(openValidationHelper(item, reports, sppds, spts, notas));
     setCatatan(item.catatan);
   };
   if (!hasPermission("Validasi SPJ dan Pembayaran", "R"))
@@ -166,17 +350,52 @@ export function SpjPageContent() {
     !canValidateSpj ||
     selected?.status === "Proses Pembayaran" ||
     selected?.status === "Pembayaran Selesai";
-  const updateRealisasiAmount = (
+  const updateSimpleComponent = (
     pegawaiId: string,
-    field: RealisasiAmountField,
-    value: number,
+    field: "transportBandaraAsal" | "transportBandaraTujuan" | "uangTransportHarian",
+    volumeField:
+      | "transportBandaraAsalVolume"
+      | "transportBandaraTujuanVolume"
+      | "uangTransportHarianVolume",
+    satuanField:
+      | "transportBandaraAsalSatuan"
+      | "transportBandaraTujuanSatuan"
+      | "uangTransportHarianSatuan",
+    volume: number,
+    satuan: number,
   ) => {
+    const safeVol = Math.max(0, volume || 0);
+    const safeSat = Math.max(0, satuan || 0);
     setRealisasiBiaya((rows) =>
       rows.map((row) =>
         row.pegawaiId === pegawaiId
-          ? { ...row, [field]: Math.max(0, value || 0) }
+          ? {
+              ...row,
+              [volumeField]: safeVol,
+              [satuanField]: safeSat,
+              [field]: safeVol * safeSat,
+            }
           : row,
       ),
+    );
+  };
+  const updateLineItems = (
+    pegawaiId: string,
+    itemsField: "penginapanItems" | "tiketPesawatItems",
+    totalField: "penginapan" | "tiketPesawat",
+    updater: (items: RealisasiLineItem[]) => RealisasiLineItem[],
+  ) => {
+    setRealisasiBiaya((rows) =>
+      rows.map((row) => {
+        if (row.pegawaiId !== pegawaiId) return row;
+        const current = row[itemsField] ?? [];
+        const updated = updater(current);
+        return {
+          ...row,
+          [itemsField]: updated,
+          [totalField]: sumLineItems(updated),
+        };
+      }),
     );
   };
   const setRealisasiVerified = (pegawaiId: string, diverifikasi: boolean) => {
@@ -198,6 +417,22 @@ export function SpjPageContent() {
       ? getLampiranCostBreakdown(lampiran, selectedNota.jenis)
       : null;
   };
+  const getProposalLinesForRow = (row: RealisasiBiaya) => {
+    const indexed = selectedNota?.lampiran[row.lampiranIndex];
+    const lampiran =
+      indexed?.pegawaiId === row.pegawaiId
+        ? indexed
+        : selectedNota?.lampiran.find(
+            (item) => item.pegawaiId === row.pegawaiId,
+          );
+    return lampiran && selectedNota
+      ? getLampiranCostLines(lampiran, selectedNota.jenis)
+      : [];
+  };
+  const getProposalLine = (row: RealisasiBiaya, field: RealisasiAmountField) => {
+    const key = field === "uangTransportHarian" ? "uangTransport" : field;
+    return getProposalLinesForRow(row).find((line) => line.key === key) ?? null;
+  };
   const getProposalAmount = (
     row: RealisasiBiaya,
     field: RealisasiAmountField,
@@ -214,11 +449,6 @@ export function SpjPageContent() {
     if (!selectedNota) return true;
     return getProposalAmount(row, field) > 0 || row[field] > 0;
   };
-  const visibleRealisasiColumns = selectedNota
-    ? REALISASI_COLUMNS.filter((column) =>
-        realisasiBiaya.some((row) => isColumnActiveForRow(row, column.field)),
-      )
-    : REALISASI_COLUMNS;
   const getDailyAllowance = (row: RealisasiBiaya) => {
     const breakdown = getProposalBreakdown(row);
     return breakdown
@@ -474,133 +704,490 @@ export function SpjPageContent() {
                 pertanggungjawaban yang diterima.
               </p>
             </div>
-            <Alert variant="info" title="Pemisahan Nilai Usulan dan Realisasi">
-              Nominal usulan Nota Dinas ditampilkan sebagai pembanding. Hanya
-              komponen biaya yang tercantum pada lampiran Nota Dinas yang
-              dimunculkan untuk diisi realisasinya. Dokumen keuangan akan
-              menggunakan nilai realisasi SPJ setelah setiap personel ditandai
-              sudah diperiksa.
+            <Alert variant="info" title="Rincian Volume & Harga Satuan">
+              Hanya komponen biaya yang tercantum pada lampiran Nota Dinas yang
+              dimunculkan. Gunakan <strong>+ Tambah Penginapan</strong> bila
+              menginap di lebih dari satu lokasi/hotel, serta rinci{" "}
+              <strong>Tiket Pesawat Pergi &amp; Pulang</strong> agar Tanda
+              Terima menampilkan volume dan harga satuan secara detail.
             </Alert>
-            <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full min-w-[680px] border-collapse text-[11px]">
-                <thead className="bg-muted/70">
-                  <tr>
-                    <th className="border-b border-border p-2 text-left">
-                      Personel
-                    </th>
-                    <th className="border-b border-border p-2 text-right">
-                      Uang Harian
-                      <span className="block text-[9px] font-normal">
-                        dari Nota Dinas
-                      </span>
-                    </th>
-                    {visibleRealisasiColumns.map((column) => (
-                      <th
-                        key={column.field}
-                        className="border-b border-border p-2 text-center"
-                      >
-                        {column.label}
-                      </th>
-                    ))}
-                    <th className="border-b border-border p-2 text-right">
-                      Total Dibayar
-                    </th>
-                    <th className="border-b border-border p-2 text-center">
-                      Diperiksa
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {realisasiBiaya.map((row) => (
-                    <tr key={row.pegawaiId}>
-                      <td className="border-b border-border p-2 font-bold text-foreground">
-                        {pegawais.find((item) => item.id === row.pegawaiId)
-                          ?.nama ?? "Pegawai tidak ditemukan"}
-                      </td>
-                      <td className="border-b border-border p-2 text-right font-bold text-primary">
-                        {formatRupiah(getDailyAllowance(row))}
-                      </td>
-                      {visibleRealisasiColumns.map((column) => {
-                        const showInput = isColumnActiveForRow(
-                          row,
-                          column.field,
-                        );
-                        return (
-                          <td
-                            key={column.field}
-                            className="border-b border-border p-2 align-top"
-                          >
-                            {showInput ? (
-                              <>
+            <div className="space-y-4">
+              {realisasiBiaya.map((row) => {
+                const pegawaiName =
+                  pegawais.find((item) => item.id === row.pegawaiId)?.nama ??
+                  "Pegawai tidak ditemukan";
+                const showPenginapan = isColumnActiveForRow(row, "penginapan");
+                const showTiket = isColumnActiveForRow(row, "tiketPesawat");
+                const proposedPenginapan = getProposalLine(row, "penginapan");
+                const proposedTiket = getProposalLine(row, "tiketPesawat");
+                const activeSimpleFields = REALISASI_SIMPLE_FIELDS.filter(
+                  (cfg) => isColumnActiveForRow(row, cfg.field),
+                );
+                const hasAnyComponent =
+                  showPenginapan || showTiket || activeSimpleFields.length > 0;
+
+                return (
+                  <div
+                    key={row.pegawaiId}
+                    className="rounded-2xl border border-border bg-card p-4 shadow-xs space-y-4"
+                  >
+                    {/* Header Personel */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+                      <div>
+                        <p className="text-sm font-extrabold text-foreground">
+                          {pegawaiName}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Uang Harian (dari Nota Dinas):{" "}
+                          <span className="font-bold text-primary">
+                            {formatRupiah(getDailyAllowance(row))}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className="text-right">
+                          <span className="block text-[10px] font-semibold uppercase text-muted-foreground">
+                            Total Dibayar
+                          </span>
+                          <span className="text-sm font-black text-foreground tabular-nums">
+                            {formatRupiah(getRealisasiTotal(row))}
+                          </span>
+                        </div>
+                        <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs font-bold text-foreground">
+                          <input
+                            type="checkbox"
+                            checked={row.diverifikasi}
+                            disabled={validationLocked}
+                            aria-label={`Tandai realisasi ${row.pegawaiId} sudah diperiksa`}
+                            onChange={(event) =>
+                              setRealisasiVerified(
+                                row.pegawaiId,
+                                event.target.checked,
+                              )
+                            }
+                            className="h-4 w-4 rounded border-input text-primary"
+                          />
+                          <span>Sudah Diperiksa</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    {!hasAnyComponent && (
+                      <p className="text-xs text-muted-foreground italic">
+                        Tidak ada komponen biaya tambahan (tiket pesawat,
+                        transport bandara, transport harian, atau penginapan)
+                        pada lampiran Nota Dinas personel ini.
+                      </p>
+                    )}
+
+                    {/* Bagian Tiket Pesawat (Pergi & Pulang / Multi-rute) */}
+                    {showTiket && (
+                      <div className="space-y-2 rounded-xl border border-border/80 bg-muted/20 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h4 className="text-xs font-extrabold uppercase text-foreground">
+                              Tiket Pesawat (Pergi &amp; Pulang)
+                            </h4>
+                            {proposedTiket && (
+                              <p className="text-[10px] text-muted-foreground">
+                                Usulan Nota Dinas: {proposedTiket.quantity}{" "}
+                                {proposedTiket.unit} ×{" "}
+                                {formatRupiah(proposedTiket.rate)} ={" "}
+                                {formatRupiah(proposedTiket.subtotal)}
+                              </p>
+                            )}
+                          </div>
+                          {!validationLocked && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 gap-1 px-2.5 text-[11px]"
+                              onClick={() =>
+                                updateLineItems(
+                                  row.pegawaiId,
+                                  "tiketPesawatItems",
+                                  "tiketPesawat",
+                                  (items) => [
+                                    ...items,
+                                    {
+                                      id: makeLineItemId("tiket"),
+                                      label: "Tiket Pesawat Tambahan",
+                                      volume: 1,
+                                      satuan: 0,
+                                    },
+                                  ],
+                                )
+                              }
+                            >
+                              <Plus className="h-3 w-3" /> Tambah Tiket
+                            </Button>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          {(row.tiketPesawatItems ?? []).map((item, idx, arr) => (
+                            <div
+                              key={item.id}
+                              className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_92px_180px_130px_auto] sm:items-center"
+                            >
+                              <Input
+                                value={item.label}
+                                disabled={validationLocked}
+                                placeholder="Contoh: Tiket Pesawat Pergi"
+                                onChange={(e) =>
+                                  updateLineItems(
+                                    row.pegawaiId,
+                                    "tiketPesawatItems",
+                                    "tiketPesawat",
+                                    (items) =>
+                                      items.map((entry) =>
+                                        entry.id === item.id
+                                          ? { ...entry, label: e.target.value }
+                                          : entry,
+                                      ),
+                                  )
+                                }
+                                className="h-9 text-xs bg-card"
+                              />
+                              <div className="relative">
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  value={item.volume}
+                                  disabled={validationLocked}
+                                  onChange={(e) =>
+                                    updateLineItems(
+                                      row.pegawaiId,
+                                      "tiketPesawatItems",
+                                      "tiketPesawat",
+                                      (items) =>
+                                        items.map((entry) =>
+                                          entry.id === item.id
+                                            ? {
+                                                ...entry,
+                                                volume: Math.max(
+                                                  0,
+                                                  Number(e.target.value) || 0,
+                                                ),
+                                              }
+                                            : entry,
+                                        ),
+                                    )
+                                  }
+                                  className="h-9 pr-9 text-right text-xs font-bold bg-card"
+                                />
+                                <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[10px] text-muted-foreground">
+                                  x
+                                </span>
+                              </div>
+                              <CurrencyInput
+                                value={item.satuan}
+                                hideZero={!validationLocked}
+                                placeholder="Harga tiket"
+                                disabled={validationLocked}
+                                onValueChange={(val) =>
+                                  updateLineItems(
+                                    row.pegawaiId,
+                                    "tiketPesawatItems",
+                                    "tiketPesawat",
+                                    (items) =>
+                                      items.map((entry) =>
+                                        entry.id === item.id
+                                          ? { ...entry, satuan: val }
+                                          : entry,
+                                      ),
+                                  )
+                                }
+                                className="h-9 text-right font-mono text-xs tabular-nums bg-card"
+                              />
+                              <div className="text-right text-xs font-bold text-foreground tabular-nums">
+                                = {formatRupiah(item.volume * item.satuan)}
+                              </div>
+                              {!validationLocked && arr.length > 1 ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-danger hover:bg-danger/10"
+                                  title={`Hapus baris tiket ${idx + 1}`}
+                                  onClick={() =>
+                                    updateLineItems(
+                                      row.pegawaiId,
+                                      "tiketPesawatItems",
+                                      "tiketPesawat",
+                                      (items) =>
+                                        items.filter(
+                                          (entry) => entry.id !== item.id,
+                                        ),
+                                    )
+                                  }
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              ) : (
+                                <span className="hidden sm:block w-8" />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="text-right text-[11px] font-bold text-primary tabular-nums">
+                          Subtotal Tiket Pesawat: {formatRupiah(row.tiketPesawat)}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Bagian Penginapan (Multi-lokasi / Multi-baris) */}
+                    {showPenginapan && (
+                      <div className="space-y-2 rounded-xl border border-border/80 bg-muted/20 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h4 className="text-xs font-extrabold uppercase text-foreground">
+                              Penginapan / Hotel
+                            </h4>
+                            {proposedPenginapan && (
+                              <p className="text-[10px] text-muted-foreground">
+                                Usulan Nota Dinas: {proposedPenginapan.quantity}{" "}
+                                {proposedPenginapan.unit} ×{" "}
+                                {formatRupiah(proposedPenginapan.rate)} ={" "}
+                                {formatRupiah(proposedPenginapan.subtotal)}
+                              </p>
+                            )}
+                          </div>
+                          {!validationLocked && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 gap-1 px-2.5 text-[11px]"
+                              onClick={() =>
+                                updateLineItems(
+                                  row.pegawaiId,
+                                  "penginapanItems",
+                                  "penginapan",
+                                  (items) => [
+                                    ...items,
+                                    {
+                                      id: makeLineItemId("penginapan"),
+                                      label: `Penginapan ${items.length + 1}`,
+                                      volume: 1,
+                                      satuan: 0,
+                                    },
+                                  ],
+                                )
+                              }
+                            >
+                              <Plus className="h-3 w-3" /> Tambah Penginapan
+                            </Button>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          {(row.penginapanItems ?? []).map((item, idx, arr) => (
+                            <div
+                              key={item.id}
+                              className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_92px_180px_130px_auto] sm:items-center"
+                            >
+                              <Input
+                                value={item.label}
+                                disabled={validationLocked}
+                                placeholder="Contoh: Penginapan Hotel A"
+                                onChange={(e) =>
+                                  updateLineItems(
+                                    row.pegawaiId,
+                                    "penginapanItems",
+                                    "penginapan",
+                                    (items) =>
+                                      items.map((entry) =>
+                                        entry.id === item.id
+                                          ? { ...entry, label: e.target.value }
+                                          : entry,
+                                      ),
+                                  )
+                                }
+                                className="h-9 text-xs bg-card"
+                              />
+                              <div className="relative">
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  value={item.volume}
+                                  disabled={validationLocked}
+                                  onChange={(e) =>
+                                    updateLineItems(
+                                      row.pegawaiId,
+                                      "penginapanItems",
+                                      "penginapan",
+                                      (items) =>
+                                        items.map((entry) =>
+                                          entry.id === item.id
+                                            ? {
+                                                ...entry,
+                                                volume: Math.max(
+                                                  0,
+                                                  Number(e.target.value) || 0,
+                                                ),
+                                              }
+                                            : entry,
+                                        ),
+                                    )
+                                  }
+                                  className="h-9 pr-11 text-right text-xs font-bold bg-card"
+                                />
+                                <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[10px] text-muted-foreground">
+                                  mlm
+                                </span>
+                              </div>
+                              <CurrencyInput
+                                value={item.satuan}
+                                hideZero={!validationLocked}
+                                placeholder="Tarif per malam"
+                                disabled={validationLocked}
+                                onValueChange={(val) =>
+                                  updateLineItems(
+                                    row.pegawaiId,
+                                    "penginapanItems",
+                                    "penginapan",
+                                    (items) =>
+                                      items.map((entry) =>
+                                        entry.id === item.id
+                                          ? { ...entry, satuan: val }
+                                          : entry,
+                                      ),
+                                  )
+                                }
+                                className="h-9 text-right font-mono text-xs tabular-nums bg-card"
+                              />
+                              <div className="text-right text-xs font-bold text-foreground tabular-nums">
+                                = {formatRupiah(item.volume * item.satuan)}
+                              </div>
+                              {!validationLocked && arr.length > 1 ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-danger hover:bg-danger/10"
+                                  title={`Hapus baris penginapan ${idx + 1}`}
+                                  onClick={() =>
+                                    updateLineItems(
+                                      row.pegawaiId,
+                                      "penginapanItems",
+                                      "penginapan",
+                                      (items) =>
+                                        items.filter(
+                                          (entry) => entry.id !== item.id,
+                                        ),
+                                    )
+                                  }
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              ) : (
+                                <span className="hidden sm:block w-8" />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="text-right text-[11px] font-bold text-primary tabular-nums">
+                          Subtotal Penginapan: {formatRupiah(row.penginapan)}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Bagian Transport Bandara Asal, Tujuan, dan Transport Harian */}
+                    {activeSimpleFields.length > 0 && (
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        {activeSimpleFields.map((cfg) => {
+                          const proposed = getProposalLine(row, cfg.field);
+                          const volume =
+                            row[cfg.volumeField] ??
+                            (proposed && proposed.quantity > 0
+                              ? proposed.quantity
+                              : cfg.defaultVolume);
+                          const satuan =
+                            row[cfg.satuanField] ??
+                            (row[cfg.field] > 0
+                              ? Math.round(
+                                  row[cfg.field] / Math.max(1, volume),
+                                )
+                              : 0);
+                          return (
+                            <div
+                              key={cfg.field}
+                              className="space-y-2 rounded-xl border border-border/80 bg-muted/20 p-3"
+                            >
+                              <div>
+                                <h4 className="text-xs font-extrabold uppercase text-foreground">
+                                  {cfg.label}
+                                </h4>
+                                {proposed && (
+                                  <p className="text-[10px] text-muted-foreground">
+                                    Usulan Nota Dinas: {proposed.quantity}{" "}
+                                    {proposed.unit} ×{" "}
+                                    {formatRupiah(proposed.rate)} ={" "}
+                                    {formatRupiah(proposed.subtotal)}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-[88px_1fr] gap-2">
+                                <div className="relative">
+                                  <Input
+                                    type="number"
+                                    min={0}
+                                    value={volume}
+                                    disabled={validationLocked}
+                                    onChange={(e) =>
+                                      updateSimpleComponent(
+                                        row.pegawaiId,
+                                        cfg.field,
+                                        cfg.volumeField,
+                                        cfg.satuanField,
+                                        Math.max(
+                                          0,
+                                          Number(e.target.value) || 0,
+                                        ),
+                                        satuan,
+                                      )
+                                    }
+                                    className="h-9 pr-9 text-right text-xs font-bold bg-card"
+                                  />
+                                  <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[10px] text-muted-foreground">
+                                    {cfg.unit === "hari" ? "hr" : "x"}
+                                  </span>
+                                </div>
                                 <CurrencyInput
-                                  value={row[column.field]}
+                                  value={satuan}
                                   hideZero={!validationLocked}
-                                  placeholder="0"
+                                  placeholder="Tarif satuan"
                                   disabled={validationLocked}
                                   onValueChange={(val) =>
-                                    updateRealisasiAmount(
+                                    updateSimpleComponent(
                                       row.pegawaiId,
-                                      column.field,
+                                      cfg.field,
+                                      cfg.volumeField,
+                                      cfg.satuanField,
+                                      volume,
                                       val,
                                     )
                                   }
-                                  className="min-w-32 text-right font-mono tabular-nums"
+                                  className="h-9 text-right font-mono text-xs tabular-nums bg-card"
                                 />
-                                <p className="mt-1 whitespace-nowrap text-[9px] text-muted-foreground">
-                                  Usulan:{" "}
-                                  {formatRupiah(
-                                    getProposalAmount(row, column.field),
-                                  )}
-                                </p>
-                              </>
-                            ) : (
-                              <div className="flex h-10 items-center justify-center text-xs text-muted-foreground" title="Tidak tercantum pada lampiran Nota Dinas">
-                                —
                               </div>
-                            )}
-                          </td>
-                        );
-                      })}
-                      <td className="border-b border-border p-2 text-right font-black text-foreground">
-                        {formatRupiah(getRealisasiTotal(row))}
-                      </td>
-                      <td className="border-b border-border p-2 text-center">
-                        <input
-                          type="checkbox"
-                          checked={row.diverifikasi}
-                          disabled={validationLocked}
-                          aria-label={`Tandai realisasi ${row.pegawaiId} sudah diperiksa`}
-                          onChange={(event) =>
-                            setRealisasiVerified(
-                              row.pegawaiId,
-                              event.target.checked,
-                            )
-                          }
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                  {realisasiBiaya.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={visibleRealisasiColumns.length + 4}
-                        className="p-4 text-center text-muted-foreground"
-                      >
-                        Personel dan referensi Nota Dinas belum tersedia.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            {realisasiBiaya.length > 0 &&
-              visibleRealisasiColumns.length === 0 && (
-                <p className="text-[11px] text-muted-foreground">
-                  Tidak ada komponen biaya tambahan (tiket pesawat, transport
-                  bandara, transport harian, atau penginapan) yang tercantum
-                  pada lampiran Nota Dinas ini.
-                </p>
+                              <div className="text-right text-[11px] font-bold text-primary tabular-nums">
+                                Subtotal: {formatRupiah(volume * satuan)}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {realisasiBiaya.length === 0 && (
+                <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                  Personel dan referensi Nota Dinas belum tersedia.
+                </div>
               )}
+            </div>
           </section>
           <label className="block space-y-1">
             <span className="font-bold text-foreground">
