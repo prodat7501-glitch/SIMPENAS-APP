@@ -410,62 +410,62 @@ export default function PengaturanPage() {
         {configs.map((item) => {
           const isCardEditing = editing?.documentType === item.documentType;
           return (
-          <Card
-            key={item.documentType}
-            className={
-              isCardEditing
-                ? "border-primary ring-2 ring-primary/25 transition-all"
-                : "transition-all"
-            }
-          >
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <Hash className="h-4 w-4" />
-                {item.documentType}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-xs">
-              <p>
-                <span className="text-muted-foreground">Format</span>
-                <br />
-                <code className="break-all">{item.format}</code>
-              </p>
-              <div className="grid grid-cols-2 gap-2">
+            <Card
+              key={item.documentType}
+              className={
+                isCardEditing
+                  ? "border-primary ring-2 ring-primary/25 transition-all"
+                  : "transition-all"
+              }
+            >
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-sm">
+                  <Hash className="h-4 w-4" />
+                  {item.documentType}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-xs">
                 <p>
+                  <span className="text-muted-foreground">Format</span>
+                  <br />
+                  <code className="break-all">{item.format}</code>
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <p>
+                    <span className="text-muted-foreground">
+                      Nomor Berikutnya
+                    </span>
+                    <br />
+                    <b>{item.runningNumber}</b>
+                  </p>
+                  <p>
+                    <span className="text-muted-foreground">Tahun</span>
+                    <br />
+                    <b>{item.year}</b>
+                  </p>
+                </div>
+                <p className="rounded bg-muted p-2">
                   <span className="text-muted-foreground">
-                    Nomor Berikutnya
+                    Nomor yang akan diterbitkan
                   </span>
                   <br />
-                  <b>{item.runningNumber}</b>
+                  <b>{previewNext(item)}</b>
                 </p>
-                <p>
-                  <span className="text-muted-foreground">Tahun</span>
-                  <br />
-                  <b>{item.year}</b>
-                </p>
-              </div>
-              <p className="rounded bg-muted p-2">
-                <span className="text-muted-foreground">
-                  Nomor yang akan diterbitkan
-                </span>
-                <br />
-                <b>{previewNext(item)}</b>
-              </p>
-              {canUpdate && (
-                <Button
-                  variant={isCardEditing ? "default" : "outline"}
-                  className="w-full"
-                  onClick={() => {
-                    setEditing({ ...item });
-                    setEditScrollTrigger((count) => count + 1);
-                  }}
-                >
-                  <Edit3 className="h-4 w-4" />{" "}
-                  {isCardEditing ? "Sedang Diubah" : "Ubah"}
-                </Button>
-              )}
-            </CardContent>
-          </Card>
+                {canUpdate && (
+                  <Button
+                    variant={isCardEditing ? "default" : "outline"}
+                    className="w-full"
+                    onClick={() => {
+                      setEditing({ ...item });
+                      setEditScrollTrigger((count) => count + 1);
+                    }}
+                  >
+                    <Edit3 className="h-4 w-4" />{" "}
+                    {isCardEditing ? "Sedang Diubah" : "Ubah"}
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
           );
         })}
       </div>
@@ -569,10 +569,9 @@ export default function PengaturanPage() {
                       setEditing(null);
                       void penomoranService.apiSyncConfigs([result.config]);
                       addToast(
-                        `Pengaturan disimpan. Nomor berikutnya: ${actualNumber}.${
-                          result.reconciledCount
-                            ? ` ${result.reconciledCount} riwayat Terpakai tanpa dokumen dibatalkan.`
-                            : ""
+                        `Pengaturan disimpan. Nomor berikutnya: ${actualNumber}.${result.reconciledCount
+                          ? ` ${result.reconciledCount} riwayat Terpakai tanpa dokumen dibatalkan.`
+                          : ""
                         }`,
                         "success",
                       );
@@ -826,77 +825,77 @@ export default function PengaturanPage() {
           <CardHeader>
             <CardTitle className="text-sm">Riwayat dan Status Nomor</CardTitle>
           </CardHeader>
-        <CardContent>
-          {!history.length ? (
-            <EmptyState
-              title="Belum ada riwayat"
-              description="Riwayat akan muncul setelah tombol Ambil Nomor atau Booking Nomor digunakan."
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b">
-                    <th className="p-3">Dokumen</th>
-                    <th className="p-3">Nomor</th>
-                    <th className="p-3">Urut</th>
-                    <th className="p-3">Tgl Target / Dok</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Peruntukan</th>
-                    <th className="p-3">Catatan / Alasan</th>
-                    <th className="p-3">Waktu</th>
-                    {canUpdate && <th className="p-3 text-right">Aksi</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {managedHistory.map((row) => (
-                    <tr className="border-b" key={row.id}>
-                      <td className="p-3">{row.documentType}</td>
-                      <td className="p-3 font-medium">{row.number}</td>
-                      <td className="p-3">
-                        {row.subSequence
-                          ? `${row.sequence}.${row.subSequence}`
-                          : row.sequence}
-                      </td>
-                      <td className="p-3">
-                        {row.bookingDate
-                          ? formatDateDisplay(row.bookingDate)
-                          : "-"}
-                      </td>
-                      <td className="p-3">
-                        <Badge variant={getStatusVariant(row.status)}>
-                          {row.status ?? "Terpakai"}
-                        </Badge>
-                      </td>
-                      <td className="p-3">{row.bookedFor ?? "-"}</td>
-                      <td className="p-3">{row.note ?? "-"}</td>
-                      <td className="p-3">
-                        {formatTableDateTime(row.updatedAt ?? row.createdAt)}
-                      </td>
-                      {canUpdate && (
-                        <td className="p-3 text-right">
-                          {row.status === "Booking" ||
-                          row.status === "Sisipan" ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleCancelBooking(row)}
-                            >
-                              Batalkan
-                            </Button>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
-                        </td>
-                      )}
+          <CardContent>
+            {!history.length ? (
+              <EmptyState
+                title="Belum ada riwayat"
+                description="Riwayat akan muncul setelah tombol Ambil Nomor atau Booking Nomor digunakan."
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b">
+                      <th className="p-3">Dokumen</th>
+                      <th className="p-3">Nomor</th>
+                      <th className="p-3">Urut</th>
+                      <th className="p-3">Tgl Target / Dok</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Peruntukan</th>
+                      <th className="p-3">Catatan / Alasan</th>
+                      <th className="p-3">Waktu</th>
+                      {canUpdate && <th className="p-3 text-right">Aksi</th>}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  </thead>
+                  <tbody>
+                    {managedHistory.map((row) => (
+                      <tr className="border-b" key={row.id}>
+                        <td className="p-3">{row.documentType}</td>
+                        <td className="p-3 font-medium">{row.number}</td>
+                        <td className="p-3">
+                          {row.subSequence
+                            ? `${row.sequence}.${row.subSequence}`
+                            : row.sequence}
+                        </td>
+                        <td className="p-3">
+                          {row.bookingDate
+                            ? formatDateDisplay(row.bookingDate)
+                            : "-"}
+                        </td>
+                        <td className="p-3">
+                          <Badge variant={getStatusVariant(row.status)}>
+                            {row.status ?? "Terpakai"}
+                          </Badge>
+                        </td>
+                        <td className="p-3">{row.bookedFor ?? "-"}</td>
+                        <td className="p-3">{row.note ?? "-"}</td>
+                        <td className="p-3">
+                          {formatTableDateTime(row.updatedAt ?? row.createdAt)}
+                        </td>
+                        {canUpdate && (
+                          <td className="p-3 text-right">
+                            {row.status === "Booking" ||
+                              row.status === "Sisipan" ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleCancelBooking(row)}
+                              >
+                                Batalkan
+                              </Button>
+                            ) : (
+                              <span className="text-muted-foreground">-</span>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
