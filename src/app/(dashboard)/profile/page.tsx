@@ -431,7 +431,7 @@ export default function ProfilePage() {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept=".jpg,.jpeg,.JPG,.JPEG,.png,.PNG,.webp,.WEBP,.jfif,.JFIF,image/jpeg,image/jpg,image/pjpeg,image/png,image/webp"
                   onChange={handleAvatarChange}
                   className="hidden"
                 />
@@ -465,7 +465,7 @@ export default function ProfilePage() {
                   )}
                 </div>
                 <span className="text-[10px] text-muted-foreground">
-                  JPG, PNG, atau WebP (maks. 500 KB &bull; tersinkron cloud)
+                  JPG, JPEG, PNG, atau WebP (maks. 500 KB &bull; tersinkron cloud)
                 </span>
               </div>
 

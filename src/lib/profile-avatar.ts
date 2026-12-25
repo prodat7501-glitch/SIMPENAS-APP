@@ -3,8 +3,18 @@ const AVATAR_STORAGE_KEY = "espinas_profile_avatars";
 export const MAX_AVATAR_BYTES = 500 * 1024; // 500 KB
 export const ALLOWED_AVATAR_TYPES = new Set([
   "image/jpeg",
+  "image/jpg",
+  "image/pjpeg",
   "image/png",
   "image/webp",
+]);
+
+const ALLOWED_AVATAR_EXTENSIONS = new Set([
+  "jpg",
+  "jpeg",
+  "jfif",
+  "png",
+  "webp",
 ]);
 
 type AvatarMap = Record<string, string>;
@@ -63,8 +73,13 @@ export const removeStoredAvatar = (userId: string, pegawaiId?: string) => {
 };
 
 export const validateAvatarFile = (file: File): string | null => {
-  if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
-    return "Format foto harus JPG, PNG, atau WebP.";
+  const mime = (file.type || "").toLowerCase().trim();
+  const ext = (file.name.split(".").pop() || "").toLowerCase().trim();
+  const isAllowedType =
+    (mime && ALLOWED_AVATAR_TYPES.has(mime)) ||
+    ALLOWED_AVATAR_EXTENSIONS.has(ext);
+  if (!isAllowedType) {
+    return "Format foto harus JPG, JPEG, PNG, atau WebP.";
   }
   if (file.size > MAX_AVATAR_BYTES) {
     return "Ukuran foto maksimal 500 KB. Silakan kompres atau pilih foto lain.";
