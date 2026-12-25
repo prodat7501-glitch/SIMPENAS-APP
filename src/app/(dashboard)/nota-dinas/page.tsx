@@ -381,6 +381,29 @@ export default function NotaDinasPage() {
   };
 
   const handleFormSubmit = (data: Omit<NotaDinas, "id">) => {
+    // Hard guard: blokir simpan (termasuk status Draft) bila ada personel bentrok dengan ND yang sudah disetujui
+    const submitConflicts = (data.lampiran || []).flatMap((item) =>
+      findTravelConflicts({
+        pegawaiId: item.pegawaiId,
+        tanggalBerangkat: data.tanggalBerangkat,
+        tanggalKembali: data.tanggalKembali,
+        excludeNotaDinasId: editingItem?.id,
+        spts,
+        sppds,
+      }),
+    );
+    if (submitConflicts.length > 0) {
+      handleTravelConflictsDetected(submitConflicts);
+      const first = submitConflicts[0];
+      const conflictPegawai =
+        pegawais.find((p) => p.id === first.pegawaiId)?.nama || "Personel";
+      addToast(
+        `Tidak dapat menyimpan: ${conflictPegawai} sudah ditugaskan pada Nota Dinas ${first.nomorNotaDinas} (${formatTanggal(first.tanggalBerangkat)} s.d. ${formatTanggal(first.tanggalKembali)}).`,
+        "error",
+      );
+      return;
+    }
+
     const authoritativePenandatanganId =
       data.penandatanganId ||
       editingItem?.penandatanganId ||

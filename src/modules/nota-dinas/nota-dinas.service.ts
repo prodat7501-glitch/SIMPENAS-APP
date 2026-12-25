@@ -354,8 +354,9 @@ const normalizeNotaDinas = (raw: unknown): NotaDinas => {
 };
 
 const isValidDate = (value: string) => {
-  if (!value) return false;
-  return !Number.isNaN(new Date(value).getTime());
+  const cleaned = cleanDateString(value);
+  if (!cleaned) return false;
+  return !Number.isNaN(new Date(`${cleaned}T00:00:00`).getTime());
 };
 
 const rangesOverlap = (
@@ -363,9 +364,14 @@ const rangesOverlap = (
   endA: string,
   startB: string,
   endB: string,
-) =>
-  new Date(startA).getTime() <= new Date(endB).getTime() &&
-  new Date(endA).getTime() >= new Date(startB).getTime();
+) => {
+  const a1 = cleanDateString(startA);
+  const a2 = cleanDateString(endA);
+  const b1 = cleanDateString(startB);
+  const b2 = cleanDateString(endB);
+  if (!a1 || !a2 || !b1 || !b2) return false;
+  return a1 <= b2 && a2 >= b1;
+};
 
 const getTravelPeriods = (
   nota: NotaDinas,

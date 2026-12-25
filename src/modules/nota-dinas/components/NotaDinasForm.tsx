@@ -573,6 +573,18 @@ export function NotaDinasForm({
 
         if (detectedConflicts.length > 0) {
           onTravelConflictsDetected(detectedConflicts);
+          detectedConflicts.forEach((conflict) => {
+            const idx = (rest.lampiran || []).findIndex(
+              (item) => item.pegawaiId === conflict.pegawaiId,
+            );
+            if (idx !== -1) {
+              setError(`lampiran.${idx}.pegawaiId`, {
+                type: "manual",
+                message: `Bentrok jadwal dengan Nota Dinas ${conflict.nomorNotaDinas} (${formatTanggal(conflict.tanggalBerangkat)} s.d. ${formatTanggal(conflict.tanggalKembali)}).`,
+              });
+            }
+          });
+          return;
         }
 
         const normalizedJenis = rest.jenis || "Luar Kota";
@@ -988,7 +1000,7 @@ export function NotaDinasForm({
                       {conflictsByLampiran[index]?.length > 0 && (
                         <Alert
                           variant="error"
-                          title="Potensi perjalanan dinas ganda"
+                          title="Jadwal bentrok — tidak dapat disimpan"
                           className="mt-2 border-danger/50 bg-danger/10 p-3 [&_div]:text-danger [&_p]:text-danger"
                           role="alert"
                         >
@@ -997,12 +1009,13 @@ export function NotaDinasForm({
                               <li
                                 key={`${conflict.notaDinasId}-${conflict.tanggalBerangkat}-${conflict.tanggalKembali}`}
                               >
-                                Personel sudah tercantum pada Nota Dinas Nomor{" "}
+                                Personel sudah ditugaskan pada Nota Dinas Nomor{" "}
                                 <strong>{conflict.nomorNotaDinas}</strong>,
                                 perjalanan{" "}
                                 {formatTanggal(conflict.tanggalBerangkat)} s.d.{" "}
                                 {formatTanggal(conflict.tanggalKembali)} ke{" "}
-                                <strong>{conflict.lokasiTujuan}</strong>.
+                                <strong>{conflict.lokasiTujuan}</strong>. Ganti
+                                personel atau ubah tanggal perjalanan.
                               </li>
                             ))}
                           </ul>
@@ -1319,6 +1332,18 @@ export function NotaDinasForm({
           </div>
         </div>
       </div>
+
+      {conflictsByLampiran.some((list) => list.length > 0) && (
+        <Alert
+          variant="error"
+          title="Penyimpanan Diblokir: Terdapat Benturan Jadwal Personel"
+        >
+          Satu atau lebih personel sudah ditugaskan pada Nota Dinas lain yang
+          telah disetujui pada rentang tanggal yang sama (berlaku juga untuk
+          status Draft). Silakan ganti personel atau sesuaikan tanggal
+          perjalanan terlebih dahulu.
+        </Alert>
+      )}
 
       <div className="flex justify-end gap-2 pt-4 border-t border-border">
         <Button
