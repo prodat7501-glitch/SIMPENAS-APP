@@ -17,9 +17,15 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "ESPINAS — KPU Kabupaten Gorontalo",
+  applicationName: "ESPINAS",
   description:
     "Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik Komisi Pemilihan Umum Kabupaten Gorontalo",
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: "ESPINAS",
+    statusBarStyle: "default",
+  },
   icons: {
     icon: "/images/logo-espinas.png",
     shortcut: "/images/logo-espinas.png",
