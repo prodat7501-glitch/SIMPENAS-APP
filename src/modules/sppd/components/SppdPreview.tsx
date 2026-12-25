@@ -187,7 +187,6 @@ export function SppdPreview({
       {nip ? `NIP. ${nip}` : "NIP."}
     </p>
   );
-  const page2MinimumManualRowHeightMm = 52;
   const tempatKedudukan = "Komisi Pemilihan Umum Kabupaten Gorontalo";
   const tempatKedudukanHalaman2 =
     manualPage2Signers.reduce(
@@ -647,93 +646,84 @@ export function SppdPreview({
                     className="sppd-page2-keep-block"
                   >
                     <tr className="sppd-page2-manual-row">
-                      <td className="border border-black p-[2mm] align-top">
-                        <div
-                          className="sppd-page2-signature-cell"
-                          style={{
-                            minHeight: `${page2MinimumManualRowHeightMm}mm`,
-                          }}
-                        >
-                          <div className="min-h-[26mm]">
-                            {renderPage2Fields(
-                              [
-                                {
-                                  roman: roman(index + 2),
-                                  label: "Tiba di",
-                                  value: route.tibaDi,
-                                },
-                                {
-                                  label: "Pada Tanggal",
-                                  value: formatPage2Date(route.tanggalTiba),
-                                },
-                                {
-                                  label: "Kepala",
-                                  value: manual?.jabatan ?? "",
-                                },
-                              ],
-                              { tightRoman: true },
-                            )}
-                          </div>
-                          <div
-                            className="ml-[8mm] w-[86mm]"
-                            style={{
-                              marginTop: `${getManualSignatureMarginTopMm(spasiTtd)}mm`,
-                            }}
-                            title={manual?.nama ?? ""}
-                          >
-                            {renderPage2SignatureName(manual?.nama)}
-                            {renderPage2Nip(
-                              manual?.nip,
-                              !!manual?.nama || !!manual?.nip,
-                            )}
-                          </div>
+                      <td className="border border-b-0 border-black px-[2mm] pt-[2mm] pb-0 align-top">
+                        <div className="min-h-[26mm]">
+                          {renderPage2Fields(
+                            [
+                              {
+                                roman: roman(index + 2),
+                                label: "Tiba di",
+                                value: route.tibaDi,
+                              },
+                              {
+                                label: "Pada Tanggal",
+                                value: formatPage2Date(route.tanggalTiba),
+                              },
+                              {
+                                label: "Kepala",
+                                value: manual?.jabatan ?? "",
+                              },
+                            ],
+                            { tightRoman: true },
+                          )}
                         </div>
                       </td>
-                      <td className="border border-black p-[2mm] align-top">
+                      <td className="border border-b-0 border-black px-[2mm] pt-[2mm] pb-0 align-top">
+                        <div className="min-h-[26mm]">
+                          {renderPage2Fields(
+                            [
+                              {
+                                label: "Berangkat dari",
+                                value: route.berangkatDari,
+                              },
+                              {
+                                label: "Ke",
+                                value: route.ke,
+                              },
+                              {
+                                label: "Pada Tanggal",
+                                value: formatPage2Date(route.tanggalBerangkat),
+                              },
+                              {
+                                label: "Kepala",
+                                value: manual?.jabatan ?? "",
+                              },
+                            ],
+                            { compact: true },
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                    <tr className="sppd-page2-manual-signature-row">
+                      <td
+                        className="border border-t-0 border-black px-[2mm] pb-[2mm] align-bottom"
+                        style={{
+                          paddingTop: `${getManualSignatureMarginTopMm(spasiTtd)}mm`,
+                        }}
+                      >
                         <div
-                          className="sppd-page2-signature-cell"
-                          style={{
-                            minHeight: `${page2MinimumManualRowHeightMm}mm`,
-                          }}
+                          className="ml-[8mm] w-[86mm]"
+                          title={manual?.nama ?? ""}
                         >
-                          <div className="min-h-[26mm]">
-                            {renderPage2Fields(
-                              [
-                                {
-                                  label: "Berangkat dari",
-                                  value: route.berangkatDari,
-                                },
-                                {
-                                  label: "Ke",
-                                  value: route.ke,
-                                },
-                                {
-                                  label: "Pada Tanggal",
-                                  value: formatPage2Date(
-                                    route.tanggalBerangkat,
-                                  ),
-                                },
-                                {
-                                  label: "Kepala",
-                                  value: manual?.jabatan ?? "",
-                                },
-                              ],
-                              { compact: true },
-                            )}
-                          </div>
-                          <div
-                            className="w-[86mm]"
-                            style={{
-                              marginTop: `${getManualSignatureMarginTopMm(spasiTtd)}mm`,
-                            }}
-                            title={manual?.nama ?? ""}
-                          >
-                            {renderPage2SignatureName(manual?.nama)}
-                            {renderPage2Nip(
-                              manual?.nip,
-                              !!manual?.nama || !!manual?.nip,
-                            )}
-                          </div>
+                          {renderPage2SignatureName(manual?.nama)}
+                          {renderPage2Nip(
+                            manual?.nip,
+                            !!manual?.nama || !!manual?.nip,
+                          )}
+                        </div>
+                      </td>
+                      <td
+                        className="border border-t-0 border-black px-[2mm] pb-[2mm] align-bottom"
+                        style={{
+                          paddingTop: `${getManualSignatureMarginTopMm(spasiTtd)}mm`,
+                        }}
+                      >
+                        <div className="w-[86mm]" title={manual?.nama ?? ""}>
+                          {renderPage2SignatureName(manual?.nama)}
+                          {renderPage2Nip(
+                            manual?.nip,
+                            !!manual?.nama || !!manual?.nip,
+                          )}
                         </div>
                       </td>
                     </tr>
