@@ -23,6 +23,7 @@ import {
   getLampiranCostLines,
   type LampiranCostKey,
 } from "../nota-dinas-calculation";
+import { InsertNumberPicker } from "@/components/document/InsertNumberPicker";
 import type { NotaDinasTravelConflict } from "../nota-dinas.service";
 import { Pegawai } from "@/modules/pegawai/pegawai.schema";
 import { Penandatangan } from "@/modules/penandatangan/penandatangan.schema";
@@ -800,6 +801,20 @@ export function NotaDinasForm({
                 <Hash className="w-3.5 h-3.5" /> Ambil
               </Button>
             </div>
+            {!initialValues && (
+              <InsertNumberPicker
+                documentType="Nota Dinas"
+                currentNumber={watchNomor}
+                onSelect={(num, bookingDate) => {
+                  setValue("nomor", num, { shouldValidate: true });
+                  setValue("status", "Nomor Diambil");
+                  if (bookingDate) {
+                    setValue("tanggal", bookingDate, { shouldValidate: true });
+                  }
+                  setNumberError("");
+                }}
+              />
+            )}
             {errors.nomor && (
               <p className="text-[10px] text-danger font-bold mt-1">
                 {errors.nomor.message}

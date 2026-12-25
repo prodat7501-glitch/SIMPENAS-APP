@@ -13,6 +13,7 @@ import {
   isPegawaiKomisioner as checkIsPegawaiKomisioner,
   sortByPegawaiOrder,
 } from "@/modules/pegawai/pegawai-order";
+import { InsertNumberPicker } from "@/components/document/InsertNumberPicker";
 import { Penandatangan } from "@/modules/penandatangan/penandatangan.schema";
 import { Trash2, FileText, User, Hash, PlusCircle, FileCheck } from "lucide-react";
 import { z } from "zod";
@@ -618,6 +619,22 @@ export function SptForm({
                 <Hash className="w-3.5 h-3.5" /> Ambil
               </Button>
             </div>
+            {!initialValues && (
+              <InsertNumberPicker
+                documentType="SPT"
+                currentNumber={watchNomor}
+                onSelect={(num, bookingDate) => {
+                  setValue("nomor", num, { shouldValidate: true });
+                  setValue("status", "Nomor Diambil");
+                  if (bookingDate) {
+                    setValue("tanggalMulai", bookingDate, {
+                      shouldValidate: true,
+                    });
+                  }
+                  setNumberError("");
+                }}
+              />
+            )}
             {!watchNomor && (
               <p className="text-[10px] text-muted-foreground mt-1 font-medium">
                 Setiap SPT wajib memiliki nomor unik. Klik tombol <strong>Ambil</strong> untuk mendapatkan nomor berurutan.

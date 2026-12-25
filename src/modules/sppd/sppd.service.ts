@@ -187,19 +187,6 @@ const normalizeSinglePersonilSppd = (raw: RawSppdApi): Sppd => {
   };
 };
 
-const getSequenceFromNumber = (number: string) => {
-  const sequence = Number(number.trim().split("/")[0]);
-  return Number.isInteger(sequence) && sequence > 0 ? sequence : 0;
-};
-
-const getHighestSequenceForYear = (items: Sppd[], year: number) =>
-  items
-    .filter((item) => new Date(item.tanggalBerangkat).getFullYear() === year)
-    .reduce(
-      (highest, item) => Math.max(highest, getSequenceFromNumber(item.nomor)),
-      0,
-    );
-
 const applySeriesLifecycle = (items: Sppd[]): Sppd[] => {
   const sptById = new Map(
     sptService
@@ -398,11 +385,33 @@ export const sppdService = {
         if (Number.isNaN(documentDate.getTime())) {
           throw new Error("Tanggal berangkat SPPD tidak valid.");
         }
-        const number = penomoranService.requestNumber(
+        const storedSppdNumbers = items.map((item) => item.nomor);
+        const insertCandidates = penomoranService.getAvailableInsertNumbers(
           "SPPD",
-          payload.tanggalBerangkat,
-          getHighestSequenceForYear(items, documentDate.getFullYear()),
+          storedSppdNumbers,
         );
+        const selectedInsert = payload.nomor
+          ? insertCandidates.find(
+              (candidate) => candidate.number === payload.nomor.trim(),
+            )
+          : undefined;
+        const number = selectedInsert
+          ? selectedInsert.number
+          : penomoranService.requestNumber(
+              "SPPD",
+              payload.tanggalBerangkat,
+              0,
+              storedSppdNumbers,
+            );
+        if (selectedInsert) {
+          const usedEntry = penomoranService.markInsertNumberUsed(
+            "SPPD",
+            selectedInsert.number,
+          );
+          if (usedEntry) {
+            void penomoranService.apiSyncHistoryEntries([usedEntry]);
+          }
+        }
 
         try {
           const numberedPayload: SppdMutationPayload = {

@@ -1,6 +1,6 @@
 # IMPLEMENTATION PLAN
 
-# Sistem Informasi Manajemen Perjalanan Dinas (SIMPENAS)
+# Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik (ESPINAS)
 
 ## Engineering Source of Truth (Engineering SOT)
 
@@ -12,7 +12,7 @@ Versi : 1.41 - Flexible SPPD Page 2 Print Pagination
 
 ## Tujuan
 
-Dokumen ini menjadi pedoman implementasi seluruh Frontend Application SIMPENAS.
+Dokumen ini menjadi pedoman implementasi seluruh Frontend Application ESPINAS.
 
 Seluruh pengembangan wajib mengacu kepada:
 
@@ -3240,7 +3240,7 @@ Implementasi sementara sebelum Backend API dan database terpusat tersedia:
 - RBAC: komponen transfer hanya dirender untuk role `Administrator`.
 - Modul: `src/modules/demo-data` memisahkan schema, service, dan komponen UI.
 - Format paket: JSON berversi dengan identitas `SIMPENAS_DEMO_DATA`.
-- Sumber paket: seluruh key localStorage SIMPENAS selain `simpenas-auth-storage`, Laporan beserta dokumentasi pada IndexedDB, serta file PDF Arsip SPJ pada IndexedDB.
+- Sumber paket: seluruh key localStorage ESPINAS selain `simpenas-auth-storage`, Laporan beserta dokumentasi pada IndexedDB, serta file PDF Arsip SPJ pada IndexedDB.
 - Import: parse dan validasi seluruh paket lebih dahulu, buat snapshot data lama, ganti localStorage dan kedua kelompok data IndexedDB, lalu rollback apabila salah satu operasi gagal.
 - Keamanan sesi: sesi aktif dan cookie tidak diekspor; import yang berhasil menghapus sesi aktif dan mengarahkan pengguna ke login.
 - Batas arsitektur: transfer menghasilkan salinan lokal dan tidak menyediakan sinkronisasi multiuser secara real time.
@@ -3263,3 +3263,32 @@ Apabila terjadi konflik antar dokumen:
 3. Implementation Plan menjadi acuan implementasi teknis.
 
 Perubahan hanya dapat dilakukan melalui proses revisi resmi terhadap dokumen terkait.
+
+---
+
+## G. Pembaruan Arsitektur & Fitur ESPINAS (Desember 2026)
+
+Ringkasan implementasi terbaru di atas baseline awal:
+
+1. **Integrasi Google Apps Script & Google Sheets (`google-apps-script/Code.gs`):**
+   - REST proxy dengan `LockService` atomik untuk operasi tulis/penomoran.
+   - Kolom dinamis via `ensureSheetHeaders` (termasuk `avatar_url` di `user_accounts` serta `sequence`, `sub_sequence`, `year`, `booking_date`, `booked_for`, `note` di `riwayat_penomoran`).
+   - Penyimpanan foto profil cloud ke folder Google Drive `ESPINAS_AVATAR`.
+   - Upsert `bulk` dengan kunci deduplikasi untuk `pengaturan_penomoran` dan `riwayat_penomoran`.
+2. **Penomoran Dokumen, Booking & Nomor Sisipan Desimal:**
+   - `src/modules/pengaturan/penomoran.schema.ts` & `penomoran.service.ts`:
+     - Helper zona waktu lokal WITA (`getLocalTodayIso`).
+     - Validasi booking tanggal **>= hari ini** (frontend & backend).
+     - Pengisian celah nomor kosong secara berurutan (_gap-filling_ tanpa meloncat ke `highestStoredSequence + 1`) pada Nota Dinas, SPT, dan SPPD.
+     - Pembatalan otomatis booking lewat tanggal (`expireOverdueBookings`) yang mengembalikan `runningNumber` ke nomor terkecil yang kedaluwarsa.
+     - Sinkronisasi langsung ke Google Sheet saat Booking, Sisipan, Batal, maupun muat ulang halaman (`apiPullAndMerge` + `apiSyncHistoryEntries`).
+     - **Nomor Sisipan Desimal (Khusus Admin)**: `insertDecimalNumber`, `previewInsertNumber`, `getAvailableInsertNumbers`, `markInsertNumberUsed`, status `Sisipan`, tidak menggeser urutan utama dan tidak kedaluwarsa otomatis.
+   - `src/components/document/InsertNumberPicker.tsx`: picker klaim nomor sisipan pada `NotaDinasForm`, `SptForm`, dan `SppdForm`.
+3. **Addendum Nota Dinas & Kontrol Benturan Jadwal:**
+   - Riwayat versi (`versiRevisi`, `alasanRevisiTerakhir`, `riwayatRevisi`) dengan tombol **Lihat / Cetak Versi Ini**.
+   - Kontrol benturan 2 tingkat (warning `Menunggu Approval`, blokir keras `Disetujui`/`Selesai`).
+4. **Profil Mandiri, Stabilitas UI & Cetak:**
+   - Edit mandiri profil (Nama UPPER, NIP 18 digit, Jabatan Proper Case) dengan crop/zoom foto (`AvatarCropDialog`).
+   - `SafeChartContainer` debounced pengganti `ResponsiveContainer` untuk mencegah _React error #185_.
+   - Redirect `/master` -> submenu aktif dan error boundary `src/app/(dashboard)/error.tsx`.
+   - Penghapusan otomatis footer cetak bawaan lama pada `template.store.ts`, `DocumentTemplate.tsx`, dan `document-pdf.ts`.

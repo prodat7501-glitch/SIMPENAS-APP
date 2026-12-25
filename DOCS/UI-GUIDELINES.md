@@ -1,6 +1,6 @@
 # UI GUIDELINE
 
-# Sistem Informasi Manajemen Perjalanan Dinas (SIMPENAS)
+# Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik (ESPINAS)
 
 **Versi:** 1.27
 **Status:** Design Source of Truth (Design SOT)
@@ -9,7 +9,7 @@
 
 # 1. Design Philosophy
 
-SIMPENAS dirancang sebagai aplikasi pemerintahan modern dengan pendekatan **Enterprise SaaS**, mengutamakan efisiensi kerja, kemudahan penggunaan, konsistensi visual, dan keterbacaan informasi.
+ESPINAS dirancang sebagai aplikasi pemerintahan modern dengan pendekatan **Enterprise SaaS**, mengutamakan efisiensi kerja, kemudahan penggunaan, konsistensi visual, dan keterbacaan informasi.
 
 Prinsip utama desain:
 
@@ -411,7 +411,7 @@ Ketentuan data Dashboard:
 - Dashboard Administrator menampilkan tabel rekap seluruh pegawai setelah ringkasan utama dengan kolom No Urut, Nama, NIP, Jumlah Hari SPPD, dan Jumlah Yang Dibayarkan; nilai uang rata kanan dan data tanpa NIP menggunakan tanda `-`.
 - Dashboard akun non-Administrator yang terhubung ke Master Pegawai menampilkan tabel rekap personal dengan struktur kolom yang sama dan hanya satu baris milik akun aktif. Judul menggunakan **Rekap Perjalanan dan Pembayaran Saya** dan tidak boleh membuka data pegawai lain.
 - Tombol lonceng menampilkan badge jumlah belum dibaca dan efek pulse/ring berbasis design token selama masih ada notifikasi baru; status tetap memiliki `aria-label` yang deskriptif.
-- Brand Sidebar menampilkan tiga baris identitas: SIMPENAS, nama lengkap sistem, dan KPU Kabupaten Gorontalo, dengan ukuran teks bertingkat agar tetap terbaca pada lebar Sidebar.
+- Brand Sidebar menampilkan logo ganda **KPU** dan **ESPINAS** beserta identitas sistem, tombol minimize sidebar ke mode ikon (`PanelLeftClose`/`PanelLeftOpen`), dan kartu profil persegi besar kiri bawah (foto `object-cover object-top`, Nama, NIP, Jabatan, Pangkat/Golongan).
 
 ---
 
@@ -1173,6 +1173,20 @@ Seluruh UI wajib memenuhi prinsip berikut:
 
 ---
 
+---
+
+# 31. Pembaruan Standar UI ESPINAS (Desember 2026)
+
+1. **Branding & Navigasi Sidebar:** Logo ganda KPU + ESPINAS pada header sidebar, tombol collapse/minimize sidebar ke mode ikon (tersimpan di `localStorage`), serta kartu profil persegi besar kiri bawah.
+2. **Grafik Responsif Aman:** Seluruh grafik Recharts wajib dibungkus komponen `SafeChartContainer` (ter-debounce) agar perubahan lebar sidebar tidak memicu _React error #185_.
+3. **Kontrol Benturan Jadwal 2 Tingkat:** Peringatan kuning tebal (_amber_) untuk benturan dengan Nota Dinas `Menunggu Approval` (tetap dapat disimpan) dan blokir keras merah untuk benturan dengan Nota Dinas `Disetujui`/`Selesai`.
+4. **Halaman Pengaturan Penomoran (`/pengaturan`):**
+   - Form **Booking Nomor**: batas `min` tanggal hari ini (WITA), peringatan visual jelas bila tanggal mundur, tombol nonaktif bila tidak valid, kolom **Tgl Target / Dok**, dan tombol **Sinkron Google Sheet**.
+   - Panel **Sisipkan Nomor Dokumen (Format Desimal — Khusus Admin)**: bertema aksen violet, menampilkan pratinjau live (`020.1/...`, `020.2/...`), wajib mengisi alasan sisipan, dan badge status `Sisipan`.
+5. **Pemilih Nomor Sisipan di Form Dokumen (`InsertNumberPicker`):** Muncul otomatis pada form pembuatan **Nota Dinas**, **SPT**, dan **SPPD** hanya ketika terdapat nomor `Sisipan` yang belum terpakai.
+6. **Cetak Dokumen Tanpa Footer Bawaan:** Garis dan teks footer bawaan lama tidak lagi dicetak pada pratinjau maupun ekspor PDF; header dokumen resmi tetap menggunakan logo KPU Kabupaten Gorontalo.
+7. **Error Boundary Ramah Pengguna:** Kegagalan render atau cache chunk menampilkan pesan berbahasa Indonesia dengan tombol **Muat Ulang Bersih** untuk membersihkan cache Service Worker.
+
 # Penutup
 
-Dokumen UI Guideline ini merupakan **Design Source of Truth (Design SOT)** untuk SIMPENAS. Seluruh desain antarmuka, komponen, pola interaksi, dan implementasi frontend wajib mengacu pada dokumen ini. Setiap perubahan terhadap desain harus dilakukan melalui proses revisi resmi agar konsistensi sistem tetap terjaga sepanjang siklus pengembangan.
+Dokumen UI Guideline ini merupakan **Design Source of Truth (Design SOT)** untuk ESPINAS. Seluruh desain antarmuka, komponen, pola interaksi, dan implementasi frontend wajib mengacu pada dokumen ini. Setiap perubahan terhadap desain harus dilakukan melalui proses revisi resmi agar konsistensi sistem tetap terjaga sepanjang siklus pengembangan.

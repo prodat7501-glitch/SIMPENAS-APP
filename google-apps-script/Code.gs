@@ -38,7 +38,7 @@ var SCHEMA_DEFINITIONS = {
     "id", "document_type", "format", "prefix", "suffix", "year", "running_number", "padding", "created_at", "updated_at"
   ],
   riwayat_penomoran: [
-    "id", "document_type", "document_id", "number", "sequence", "year", "booking_date", "date", "status", "booked_for", "note", "notes", "created_at", "updated_at"
+    "id", "document_type", "document_id", "number", "sequence", "sub_sequence", "year", "booking_date", "date", "status", "booked_for", "note", "notes", "created_at", "updated_at"
   ],
   pengaturan_template: [
     "id", "template_key", "name", "html_content", "is_default", "created_at", "updated_at"
@@ -879,10 +879,16 @@ function handleAmbilNomor(payload) {
     for (var h = 0; h < histories.length; h++) {
       var hItem = histories[h];
       var hType = String(hItem.document_type || "").toLowerCase();
+      var hSubSeq = Number(hItem.sub_sequence || hItem.subSequence || 0);
       var hSeq = Number(hItem.sequence || 0) || parseSeqFromNumberGas(hItem.number);
       var hYear = Number(hItem.year || 0) || docYear;
       var hStatus = String(hItem.status || "Terpakai");
       var hBookingDate = normalizeDateOnlyGas(hItem.booking_date || hItem.bookingDate || "");
+      
+      // Nomor sisipan desimal (mis. 020.1) tidak memblokir atau menggeser urutan utama & tidak kedaluwarsa otomatis
+      if (hSubSeq > 0 || hStatus === "Sisipan") {
+        continue;
+      }
       
       if (hStatus === "Booking" && hBookingDate && hBookingDate < todayWita) {
         var rowNum = h + 2;
@@ -1974,6 +1980,7 @@ function rowValuesToObject(rowValues, headers) {
   if (obj.document_type !== undefined && !obj.documentType) obj.documentType = obj.document_type;
   if (obj.running_number !== undefined && obj.runningNumber === undefined) obj.runningNumber = Number(obj.running_number);
   if (obj.booking_date !== undefined && !obj.bookingDate) obj.bookingDate = obj.booking_date;
+  if (obj.sub_sequence !== undefined && obj.subSequence === undefined) obj.subSequence = Number(obj.sub_sequence);
   if (obj.booked_for !== undefined && !obj.bookedFor) obj.bookedFor = obj.booked_for;
   if (obj.notes !== undefined && !obj.note) obj.note = obj.notes;
   if (obj.note !== undefined && !obj.notes) obj.notes = obj.note;
@@ -2099,6 +2106,7 @@ function objectToRowValues(obj, headers) {
   if (obj.documentType && !obj.document_type) obj.document_type = obj.documentType;
   if (obj.runningNumber !== undefined && obj.running_number === undefined) obj.running_number = obj.runningNumber;
   if (obj.bookingDate !== undefined && !obj.booking_date) obj.booking_date = obj.bookingDate;
+  if (obj.subSequence !== undefined && obj.sub_sequence === undefined) obj.sub_sequence = Number(obj.subSequence);
   if (obj.bookedFor !== undefined && !obj.booked_for) obj.booked_for = obj.bookedFor;
   if (obj.note !== undefined && !obj.notes) obj.notes = obj.note;
   if (obj.notes !== undefined && !obj.note) obj.note = obj.notes;

@@ -24,6 +24,7 @@ import { Plus, X } from "lucide-react";
 import { Spt } from "@/modules/spt/spt.schema";
 import { useNotificationStore } from "@/stores/notification.store";
 import { useActivityStore } from "@/stores/activity.store";
+import { penomoranService } from "@/modules/pengaturan/penomoran.service";
 import { useNotaDinas } from "@/modules/nota-dinas/useNotaDinas";
 import {
   canAccessSptByNotaDinas,
@@ -389,6 +390,15 @@ export default function SptPage() {
       addToast("SPT berhasil diperbarui", "success");
     } else {
       add(securedData);
+      if (securedData.nomor) {
+        const usedInsert = penomoranService.markInsertNumberUsed(
+          "SPT",
+          securedData.nomor,
+        );
+        if (usedInsert) {
+          void penomoranService.apiSyncHistoryEntries([usedInsert]);
+        }
+      }
       addToast("SPT berhasil disimpan", "success");
     }
     if (securedData.status === "Menunggu Approval") {

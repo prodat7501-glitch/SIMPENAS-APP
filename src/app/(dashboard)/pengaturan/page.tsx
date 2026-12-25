@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Edit3, Hash, RefreshCw, Save, X } from "lucide-react";
+import { CornerDownRight, Edit3, Hash, RefreshCw, Save, X } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,9 @@ import {
   penomoranService,
 } from "@/modules/pengaturan/penomoran.service";
 import { usePenomoran } from "@/modules/pengaturan/usePenomoran";
+import { notaDinasService } from "@/modules/nota-dinas/nota-dinas.service";
+import { sptService } from "@/modules/spt/spt.service";
+import { sppdService } from "@/modules/sppd/sppd.service";
 import { SPPD_QUERY_KEY } from "@/modules/sppd/sppd.constants";
 import { formatTableDateTime } from "@/lib/formatters";
 
@@ -39,17 +42,41 @@ type BookingForm = {
   note: string;
 };
 
+type InsertForm = {
+  documentType: DocumentType;
+  date: string;
+  baseSequence: string;
+  bookedFor: string;
+  note: string;
+};
+
 const managedNumberTypes: DocumentType[] = [...documentTypes];
+const insertDocumentTypes: DocumentType[] = ["Nota Dinas", "SPT", "SPPD"];
 const today = () => getLocalTodayIso();
 
 const getStatusVariant = (status?: NumberStatus) => {
   if (status === "Booking") return "warning";
-  if (status === "Dibatalkan") return "info";
+  if (status === "Sisipan") return "info";
+  if (status === "Dibatalkan") return "default";
   return "success";
 };
 
+const getStoredNumbersForType = (type: DocumentType): string[] => {
+  if (type === "Nota Dinas") {
+    return notaDinasService.getAll().map((item) => item.nomor);
+  }
+  if (type === "SPT") {
+    return sptService.getAll().map((item) => item.nomor);
+  }
+  if (type === "SPPD") {
+    return sppdService.getAllSync().map((item) => item.nomor);
+  }
+  return [];
+};
+
 export default function PengaturanPage() {
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const isAdmin = user?.role === "Administrator";
   const {
     configs,
     history,
@@ -63,6 +90,7 @@ export default function PengaturanPage() {
   } = usePenomoran();
   const [editing, setEditing] = useState<NumberingConfig | null>(null);
   const [bookingSaving, setBookingSaving] = useState(false);
+  const [insertSaving, setInsertSaving] = useState(false);
   const [booking, setBooking] = useState<BookingForm>({
     documentType: "SPT",
     date: today(),
@@ -70,8 +98,32 @@ export default function PengaturanPage() {
     bookedFor: "",
     note: "",
   });
+  const [insertForm, setInsertForm] = useState<InsertForm>({
+    documentType: "Nota Dinas",
+    date: today(),
+    baseSequence: "",
+    bookedFor: "",
+    note: "",
+  });
   const todayIso = today();
   const isBookingDateBackdated = Boolean(booking.date && booking.date < todayIso);
+  const insertPreview = useMemo(() => {
+    const seq = Number(insertForm.baseSequence);
+    if (!insertForm.baseSequence || !Number.isInteger(seq) || seq <= 0) {
+      return null;
+    }
+    return penomoranService.previewInsertNumber({
+      documentType: insertForm.documentType,
+      date: insertForm.date || todayIso,
+      baseSequence: seq,
+      persistedNumbers: getStoredNumbersForType(insertForm.documentType),
+    });
+  }, [
+    insertForm.baseSequence,
+    insertForm.date,
+    insertForm.documentType,
+    todayIso,
+  ]);
   const { addToast } = useToast();
   const { confirm } = useConfirm();
   const queryClient = useQueryClient();
@@ -156,11 +208,55 @@ export default function PengaturanPage() {
     }
   };
 
+  const handleInsertNumber = async () => {
+    if (!isAdmin || insertSaving) return;
+    setInsertSaving(true);
+    try {
+      const entry = penomoranService.insertDecimalNumber({
+        documentType: insertForm.documentType,
+        date: insertForm.date,
+        baseSequence: Number(insertForm.baseSequence),
+        bookedFor: insertForm.bookedFor,
+        note: insertForm.note,
+        isAdmin,
+        persistedNumbers: getStoredNumbersForType(insertForm.documentType),
+      });
+      refresh();
+      const syncResult = await penomoranService.apiSyncHistoryEntries([entry]);
+      if (syncResult.synced) {
+        addToast(
+          `Nomor sisipan ${entry.number} diterbitkan & langsung tersinkron ke Google Sheet.`,
+          "success",
+        );
+      } else {
+        addToast(
+          `Nomor sisipan ${entry.number} diterbitkan lokal, namun gagal sinkron ke Google Sheet: ${syncResult.error || "Periksa koneksi."}`,
+          "warning",
+        );
+      }
+      setInsertForm((current) => ({
+        ...current,
+        baseSequence: "",
+        bookedFor: "",
+        note: "",
+      }));
+      refresh();
+    } catch (e) {
+      addToast(
+        e instanceof Error ? e.message : "Gagal menerbitkan nomor sisipan",
+        "error",
+      );
+    } finally {
+      setInsertSaving(false);
+    }
+  };
+
   const handleCancelBooking = async (item: NumberHistory) => {
     if (!canUpdate) return;
+    const label = item.status === "Sisipan" ? "Nomor Sisipan" : "Booking Nomor";
     const ok = await confirm({
-      title: "Batalkan Booking Nomor",
-      message: `Batalkan booking nomor ${item.number}? Nomor ini akan tersedia kembali untuk penomoran.`,
+      title: `Batalkan ${label}`,
+      message: `Batalkan ${label.toLowerCase()} ${item.number}?`,
       variant: "warning",
       confirmText: "Ya, Batalkan",
     });
@@ -168,7 +264,7 @@ export default function PengaturanPage() {
     try {
       const cancelled = penomoranService.cancelBooking(
         item.id,
-        "Booking dibatalkan oleh Administrator.",
+        `${label} dibatalkan oleh Administrator.`,
       );
       refresh();
       const syncResult = await penomoranService.apiSyncHistoryEntries([
@@ -176,18 +272,18 @@ export default function PengaturanPage() {
       ]);
       if (syncResult.synced) {
         addToast(
-          `Booking nomor ${item.number} dibatalkan & tersinkron ke Google Sheet.`,
+          `${label} ${item.number} dibatalkan & tersinkron ke Google Sheet.`,
           "success",
         );
       } else {
         addToast(
-          `Booking nomor ${item.number} dibatalkan lokal, namun gagal sinkron ke Google Sheet.`,
+          `${label} ${item.number} dibatalkan lokal, namun gagal sinkron ke Google Sheet.`,
           "warning",
         );
       }
     } catch (e) {
       addToast(
-        e instanceof Error ? e.message : "Gagal membatalkan booking",
+        e instanceof Error ? e.message : `Gagal membatalkan ${label.toLowerCase()}`,
         "error",
       );
     }
@@ -411,6 +507,118 @@ export default function PengaturanPage() {
         </Card>
       )}
 
+      {isAdmin && (
+        <Card className="border-violet-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-sm text-violet-900">
+              <CornerDownRight className="h-4 w-4 text-violet-700" />
+              Sisipkan Nomor Dokumen (Format Desimal — Khusus Admin)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 md:grid-cols-5">
+              <Field label="Jenis Dokumen">
+                <Select
+                  value={insertForm.documentType}
+                  onChange={(e) =>
+                    setInsertForm({
+                      ...insertForm,
+                      documentType: e.target.value as DocumentType,
+                    })
+                  }
+                >
+                  {insertDocumentTypes.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Tanggal Dokumen">
+                <Input
+                  type="date"
+                  value={insertForm.date}
+                  onChange={(e) =>
+                    setInsertForm({ ...insertForm, date: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="Nomor Induk (Dasar)">
+                <Input
+                  type="number"
+                  min={1}
+                  placeholder="Contoh: 20"
+                  value={insertForm.baseSequence}
+                  onChange={(e) =>
+                    setInsertForm({
+                      ...insertForm,
+                      baseSequence: e.target.value,
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Untuk Pegawai / Kasubbag">
+                <Input
+                  placeholder="Opsional: nama penerima"
+                  value={insertForm.bookedFor}
+                  onChange={(e) =>
+                    setInsertForm({ ...insertForm, bookedFor: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="Alasan Sisipan (Wajib)">
+                <Input
+                  placeholder="Mis. Perjalanan dinas mendadak"
+                  value={insertForm.note}
+                  onChange={(e) =>
+                    setInsertForm({ ...insertForm, note: e.target.value })
+                  }
+                />
+              </Field>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3 text-xs text-violet-950">
+              <div className="space-y-1">
+                <p>
+                  {insertPreview ? (
+                    <>
+                      Nomor sisipan yang akan diterbitkan:{" "}
+                      <b className="font-mono text-sm text-violet-900">
+                        {insertPreview.number}
+                      </b>
+                    </>
+                  ) : (
+                    <>
+                      Isi <b>Nomor Induk</b> (contoh: <b>20</b>) untuk melihat
+                      pratinjau format desimal otomatis (<b>020.1</b>,{" "}
+                      <b>020.2</b>, dst.).
+                    </>
+                  )}
+                </p>
+                <p className="text-[11px] text-violet-800">
+                  Khusus perjalanan dinas mendadak/susulan. Tidak menggeser
+                  nomor yang sudah terbit dan tidak mengubah <b>Nomor Berikutnya</b>.
+                  Tidak kedaluwarsa otomatis dan langsung tersinkron ke{" "}
+                  <b>Google Sheet</b>.
+                </p>
+              </div>
+              <Button
+                disabled={
+                  insertSaving ||
+                  !insertPreview ||
+                  insertForm.note.trim().length < 5
+                }
+                onClick={() => void handleInsertNumber()}
+              >
+                <CornerDownRight className="h-4 w-4" />{" "}
+                {insertSaving
+                  ? "Menyimpan & Sinkron..."
+                  : "Sisipkan Nomor"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {editing && (
         <Card>
           <CardHeader>
@@ -545,10 +753,10 @@ export default function PengaturanPage() {
                     <th className="p-3">Dokumen</th>
                     <th className="p-3">Nomor</th>
                     <th className="p-3">Urut</th>
-                    <th className="p-3">Tgl Booking</th>
+                    <th className="p-3">Tgl Target / Dok</th>
                     <th className="p-3">Status</th>
-                    <th className="p-3">Booking Untuk</th>
-                    <th className="p-3">Catatan</th>
+                    <th className="p-3">Peruntukan</th>
+                    <th className="p-3">Catatan / Alasan</th>
                     <th className="p-3">Waktu</th>
                     {canUpdate && <th className="p-3 text-right">Aksi</th>}
                   </tr>
@@ -558,7 +766,11 @@ export default function PengaturanPage() {
                     <tr className="border-b" key={row.id}>
                       <td className="p-3">{row.documentType}</td>
                       <td className="p-3 font-medium">{row.number}</td>
-                      <td className="p-3">{row.sequence}</td>
+                      <td className="p-3">
+                        {row.subSequence
+                          ? `${row.sequence}.${row.subSequence}`
+                          : row.sequence}
+                      </td>
                       <td className="p-3">
                         {row.bookingDate
                           ? formatDateDisplay(row.bookingDate)
@@ -576,7 +788,8 @@ export default function PengaturanPage() {
                       </td>
                       {canUpdate && (
                         <td className="p-3 text-right">
-                          {row.status === "Booking" ? (
+                          {row.status === "Booking" ||
+                          row.status === "Sisipan" ? (
                             <Button
                               size="sm"
                               variant="outline"

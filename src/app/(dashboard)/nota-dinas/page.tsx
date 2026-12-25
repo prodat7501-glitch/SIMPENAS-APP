@@ -22,6 +22,7 @@ import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Plus, X, FileDiff, History, Printer } from "lucide-react";
+import { penomoranService } from "@/modules/pengaturan/penomoran.service";
 import {
   NotaDinas,
   type NotaDinasRevision,
@@ -422,25 +423,25 @@ export default function NotaDinasPage() {
     }
     const isAddendum = Boolean(
       pendingAddendum &&
-        editingItem?.id &&
-        pendingAddendum.source.id === editingItem.id,
+      editingItem?.id &&
+      pendingAddendum.source.id === editingItem.id,
     );
     const prevRevisionList = editingItem?.riwayatRevisi ?? [];
     const nextRevisionVersion =
       (editingItem?.versiRevisi ?? prevRevisionList.length) + 1;
     const revisionEntry: NotaDinasRevision | null = isAddendum && pendingAddendum
       ? {
-          versi: nextRevisionVersion,
-          alasan: pendingAddendum.reason,
-          diajukanOleh: user?.name || "Pengguna aktif",
-          diajukanPada: new Date().toISOString(),
-          tanggalBerangkatSebelumnya: pendingAddendum.source.tanggalBerangkat,
-          tanggalKembaliSebelumnya: pendingAddendum.source.tanggalKembali,
-          totalBiayaSebelumnya: pendingAddendum.source.totalBiaya,
-          statusSebelumnya: pendingAddendum.source.status,
-          catatanApprovalSebelumnya: pendingAddendum.source.catatanRevisi || "",
-          lampiranSebelumnya: pendingAddendum.source.lampiran,
-        }
+        versi: nextRevisionVersion,
+        alasan: pendingAddendum.reason,
+        diajukanOleh: user?.name || "Pengguna aktif",
+        diajukanPada: new Date().toISOString(),
+        tanggalBerangkatSebelumnya: pendingAddendum.source.tanggalBerangkat,
+        tanggalKembaliSebelumnya: pendingAddendum.source.tanggalKembali,
+        totalBiayaSebelumnya: pendingAddendum.source.totalBiaya,
+        statusSebelumnya: pendingAddendum.source.status,
+        catatanApprovalSebelumnya: pendingAddendum.source.catatanRevisi || "",
+        lampiranSebelumnya: pendingAddendum.source.lampiran,
+      }
       : null;
 
     const securedData: Omit<NotaDinas, "id"> = {
@@ -507,6 +508,15 @@ export default function NotaDinasPage() {
       }
     } else {
       add(securedData);
+      if (securedData.nomor) {
+        const usedInsert = penomoranService.markInsertNumberUsed(
+          "Nota Dinas",
+          securedData.nomor,
+        );
+        if (usedInsert) {
+          void penomoranService.apiSyncHistoryEntries([usedInsert]);
+        }
+      }
       addToast("Nota Dinas berhasil disimpan", "success");
     }
     if (securedData.status === "Menunggu Approval") {
@@ -639,9 +649,9 @@ export default function NotaDinasPage() {
                   (Array.isArray(item.lampiran) ? item.lampiran : [])
                     .map(
                       (row) =>
-                        (row && row.pegawaiId
-                          ? pegawais.find((pegawai) => pegawai.id === row.pegawaiId)?.nama ?? row.pegawaiId
-                          : "-"),
+                      (row && row.pegawaiId
+                        ? pegawais.find((pegawai) => pegawai.id === row.pegawaiId)?.nama ?? row.pegawaiId
+                        : "-"),
                     )
                     .join(", "),
                 width: 240,

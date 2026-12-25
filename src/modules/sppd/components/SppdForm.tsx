@@ -20,6 +20,7 @@ import type { NotaDinas } from "@/modules/nota-dinas/nota-dinas.schema";
 import type { Pegawai } from "@/modules/pegawai/pegawai.schema";
 import { sortByPegawaiOrder } from "@/modules/pegawai/pegawai-order";
 import { penomoranService } from "@/modules/pengaturan/penomoran.service";
+import { InsertNumberPicker } from "@/components/document/InsertNumberPicker";
 import type { Penandatangan } from "@/modules/penandatangan/penandatangan.schema";
 import { isPenandatanganAvailable } from "@/modules/penandatangan/penandatangan.service";
 import type { Spt } from "@/modules/spt/spt.schema";
@@ -123,6 +124,7 @@ export function SppdForm({
     });
 
   const selectedSptId = useWatch({ control, name: "sptId" });
+  const watchNomor = useWatch({ control, name: "nomor" });
   const tanggalBerangkat = useWatch({ control, name: "tanggalBerangkat" });
   const tanggalKembali = useWatch({ control, name: "tanggalKembali" });
   const personil = useWatch({ control, name: "personil" }) ?? [];
@@ -374,6 +376,15 @@ export function SppdForm({
                 className="font-mono text-xs font-bold bg-muted"
               />
             </div>
+            {!initialValues && (
+              <InsertNumberPicker
+                documentType="SPPD"
+                currentNumber={watchNomor}
+                onSelect={(num) => {
+                  setValue("nomor", num, { shouldValidate: true });
+                }}
+              />
+            )}
             <p className="text-[10px] text-muted-foreground font-semibold mt-1">
               Setiap personel memperoleh nomor SPPD unik. Nomor di atas adalah
               preview dan baru diterbitkan ketika SPPD berhasil disimpan.

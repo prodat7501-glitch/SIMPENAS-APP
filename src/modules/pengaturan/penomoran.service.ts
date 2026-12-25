@@ -157,6 +157,41 @@ const render = (config: NumberingConfig, sequence: number, date: Date) =>
     .replaceAll("{MONTH_ROMAN}", months[date.getMonth()])
     .replaceAll("{YEAR}", String(date.getFullYear()));
 
+const renderDecimalInsert = (
+  config: NumberingConfig,
+  baseSequence: number,
+  subSequence: number,
+  date: Date,
+) =>
+  config.format
+    .replaceAll(
+      "{RUNNING}",
+      `${String(baseSequence).padStart(config.padding, "0")}.${subSequence}`,
+    )
+    .replaceAll("{PREFIX}", config.prefix)
+    .replaceAll("{SUFFIX}", config.suffix)
+    .replaceAll("{MONTH_ROMAN}", months[date.getMonth()])
+    .replaceAll("{YEAR}", String(date.getFullYear()));
+
+const parseSubSequenceFromNumber = (
+  number?: unknown,
+): { baseSequence: number; subSequence: number } | null => {
+  const head = String(number ?? "").trim().split("/")[0];
+  const match = /^(\d+)\.(\d+)$/.exec(head);
+  if (!match) return null;
+  const baseSequence = Number(match[1]);
+  const subSequence = Number(match[2]);
+  if (
+    !Number.isInteger(baseSequence) ||
+    baseSequence <= 0 ||
+    !Number.isInteger(subSequence) ||
+    subSequence <= 0
+  ) {
+    return null;
+  }
+  return { baseSequence, subSequence };
+};
+
 const normalizeHistoryItem = (raw: unknown): NumberHistory | null => {
   if (!raw || typeof raw !== "object") return null;
   const item = raw as Record<string, unknown>;
@@ -166,11 +201,17 @@ const normalizeHistoryItem = (raw: unknown): NumberHistory | null => {
   if (!documentTypes.includes(docType)) return null;
   const number = String(item.number ?? "").trim();
   if (!number) return null;
+  const parsedDecimal = parseSubSequenceFromNumber(number);
   const seqRaw = Number(item.sequence);
   const sequence =
     Number.isInteger(seqRaw) && seqRaw > 0
       ? seqRaw
-      : parseSequenceFromNumber(number);
+      : parsedDecimal?.baseSequence || parseSequenceFromNumber(number);
+  const subRaw = Number(item.subSequence ?? item.sub_sequence);
+  const subSequence =
+    Number.isInteger(subRaw) && subRaw > 0
+      ? subRaw
+      : parsedDecimal?.subSequence;
   const yearRaw = Number(item.year);
   const dateSource =
     item.bookingDate ?? item.booking_date ?? item.date ?? undefined;
@@ -188,18 +229,30 @@ const normalizeHistoryItem = (raw: unknown): NumberHistory | null => {
   const status: NumberStatus =
     rawStatus === "Booking"
       ? "Booking"
-      : rawStatus === "Dibatalkan"
-        ? "Dibatalkan"
-        : "Terpakai";
+      : rawStatus === "Sisipan"
+        ? "Sisipan"
+        : rawStatus === "Dibatalkan"
+          ? "Dibatalkan"
+          : "Terpakai";
   const noteVal = String(item.note ?? item.notes ?? "").trim();
   const bookedForVal = String(item.bookedFor ?? item.booked_for ?? "").trim();
   return {
-    id: String(item.id ?? `hist-${docType}-${sequence}-${parsedYear}`),
+    id: String(
+      item.id ??
+        `hist-${docType}-${sequence}${subSequence ? `-${subSequence}` : ""}-${parsedYear}`,
+    ),
     documentType: docType,
     number,
     sequence,
+    subSequence,
     year: parsedYear,
-    bookingDate: status === "Booking" || item.bookingDate || item.booking_date ? bookingDate : undefined,
+    bookingDate:
+      status === "Booking" ||
+      status === "Sisipan" ||
+      item.bookingDate ||
+      item.booking_date
+        ? bookingDate
+        : undefined,
     createdAt,
     updatedAt: String(item.updatedAt ?? item.updated_at ?? createdAt),
     status,
@@ -241,6 +294,7 @@ const toServerHistoryPayload = (entry: NumberHistory) => ({
   documentId: "",
   number: entry.number,
   sequence: entry.sequence,
+  subSequence: entry.subSequence ?? 0,
   year: entry.year,
   bookingDate: entry.bookingDate ?? "",
   date: entry.bookingDate ?? entry.createdAt.slice(0, 10),
@@ -272,7 +326,7 @@ const saveHistory = (items: NumberHistory[]) => {
 };
 
 const isActiveStatus = (status?: NumberStatus) =>
-  status === "Terpakai" || status === "Booking";
+  status === "Terpakai" || status === "Booking" || status === "Sisipan";
 
 const readRawConfigs = (): NumberingConfig[] => {
   const stored = read<NumberingConfig[]>(CONFIG_KEY, []);
@@ -327,6 +381,7 @@ const findNextSequence = (
       (item) =>
         item.documentType === config.documentType &&
         item.year === date.getFullYear() &&
+        !item.subSequence &&
         item.sequence === sequence &&
         isActiveStatus(item.status),
     )
@@ -694,8 +749,8 @@ export const penomoranService = {
     const history = getHistory();
     const target = history.find((item) => item.id === id);
     if (!target) throw new Error("Data nomor tidak ditemukan.");
-    if (target.status !== "Booking")
-      throw new Error("Hanya nomor booking yang dapat dibatalkan.");
+    if (target.status !== "Booking" && target.status !== "Sisipan")
+      throw new Error("Hanya nomor booking atau sisipan yang dapat dibatalkan.");
 
     const updated: NumberHistory = {
       ...target,
@@ -707,8 +762,175 @@ export const penomoranService = {
     useActivityStore.getState().add({
       action: "Update",
       module: "Pengaturan Penomoran",
-      description: `Booking dibatalkan: ${target.number}`,
+      description: `${target.status} dibatalkan: ${target.number}`,
       user: "Administrator",
+    });
+    return updated;
+  },
+  previewInsertNumber: (input: {
+    documentType: DocumentType;
+    date: string;
+    baseSequence: number;
+    persistedNumbers?: string[];
+  }) => {
+    assertDocumentType(input.documentType);
+    const baseSequence = Math.floor(Number(input.baseSequence));
+    if (!Number.isInteger(baseSequence) || baseSequence <= 0) return null;
+    const docDate = normalizeDateOnly(input.date) ?? getLocalTodayIso();
+    const [yearPart, monthPart, dayPart] = docDate.split("-").map(Number);
+    const date = new Date(yearPart, monthPart - 1, dayPart);
+    if (Number.isNaN(date.getTime())) return null;
+    const { config } = getConfigForType(input.documentType);
+    const history = getHistory();
+    const usedSubs = new Set<number>();
+    history.forEach((item) => {
+      if (
+        item.documentType === input.documentType &&
+        item.year === date.getFullYear() &&
+        item.sequence === baseSequence &&
+        item.subSequence &&
+        item.subSequence > 0 &&
+        isActiveStatus(item.status)
+      ) {
+        usedSubs.add(item.subSequence);
+      }
+    });
+    if (input.persistedNumbers) {
+      const yearToken = String(date.getFullYear());
+      input.persistedNumbers.forEach((raw) => {
+        if (!raw.includes(yearToken) && /20\d{2}/.test(raw)) return;
+        const parsed = parseSubSequenceFromNumber(raw);
+        if (parsed && parsed.baseSequence === baseSequence) {
+          usedSubs.add(parsed.subSequence);
+        }
+      });
+    }
+    let subSequence = 1;
+    while (usedSubs.has(subSequence)) {
+      subSequence += 1;
+    }
+    return {
+      number: renderDecimalInsert(config, baseSequence, subSequence, date),
+      subSequence,
+      bookingDate: docDate,
+      year: date.getFullYear(),
+    };
+  },
+  insertDecimalNumber: (input: {
+    documentType: DocumentType;
+    date: string;
+    baseSequence: number;
+    bookedFor?: string;
+    note: string;
+    isAdmin: boolean;
+    persistedNumbers?: string[];
+  }) => {
+    if (!input.isAdmin) {
+      throw new Error(
+        "Hanya Administrator yang berwenang menerbitkan Nomor Sisipan.",
+      );
+    }
+    assertDocumentType(input.documentType);
+    const baseSequence = Math.floor(Number(input.baseSequence));
+    if (!Number.isInteger(baseSequence) || baseSequence <= 0) {
+      throw new Error("Nomor induk (dasar) harus berupa angka bulat minimal 1.");
+    }
+    const reason = input.note.trim();
+    if (reason.length < 5) {
+      throw new Error(
+        "Alasan sisipan wajib diisi minimal 5 karakter (contoh: Perjalanan dinas mendadak).",
+      );
+    }
+    const docDate = normalizeDateOnly(input.date);
+    if (!docDate) {
+      throw new Error("Tanggal dokumen sisipan tidak valid.");
+    }
+    const preview = penomoranService.previewInsertNumber({
+      documentType: input.documentType,
+      date: docDate,
+      baseSequence,
+      persistedNumbers: input.persistedNumbers,
+    });
+    if (!preview) {
+      throw new Error("Gagal menghitung nomor sisipan desimal berikutnya.");
+    }
+    const history = getHistory();
+    const reusable = history.find(
+      (item) =>
+        item.documentType === input.documentType &&
+        item.year === preview.year &&
+        item.sequence === baseSequence &&
+        item.subSequence === preview.subSequence &&
+        item.status === "Dibatalkan",
+    );
+    const nowIso = new Date().toISOString();
+    const entry: NumberHistory = {
+      id: reusable?.id ?? `sisipan-${Date.now()}-${baseSequence}-${preview.subSequence}`,
+      documentType: input.documentType,
+      number: preview.number,
+      sequence: baseSequence,
+      subSequence: preview.subSequence,
+      year: preview.year,
+      bookingDate: docDate,
+      createdAt: reusable?.createdAt ?? nowIso,
+      updatedAt: nowIso,
+      status: "Sisipan",
+      bookedFor: input.bookedFor?.trim() || undefined,
+      note: reason,
+    };
+    saveHistory(updateOrCreateHistoryEntry(history, entry));
+    useActivityStore.getState().add({
+      action: "Create",
+      module: "Pengaturan Penomoran",
+      description: `Nomor Sisipan ${input.documentType}: ${entry.number} (tgl ${formatDateDisplay(docDate)}) — ${reason}`,
+      user: "Administrator",
+    });
+    return entry;
+  },
+  getAvailableInsertNumbers: (
+    type: DocumentType,
+    persistedNumbers: string[] = [],
+  ): NumberHistory[] => {
+    const usedSet = new Set(
+      persistedNumbers.map((n) => n.trim()).filter(Boolean),
+    );
+    return getHistory()
+      .filter(
+        (item) =>
+          item.documentType === type &&
+          item.status === "Sisipan" &&
+          !usedSet.has(item.number.trim()),
+      )
+      .sort((a, b) => {
+        if (a.sequence !== b.sequence) return a.sequence - b.sequence;
+        return (a.subSequence ?? 0) - (b.subSequence ?? 0);
+      });
+  },
+  markInsertNumberUsed: (
+    type: DocumentType,
+    number: string,
+  ): NumberHistory | null => {
+    const trimmed = number.trim();
+    if (!trimmed) return null;
+    const history = getHistory();
+    const target = history.find(
+      (item) =>
+        item.documentType === type &&
+        item.number.trim() === trimmed &&
+        item.status === "Sisipan",
+    );
+    if (!target) return null;
+    const updated: NumberHistory = {
+      ...target,
+      status: "Terpakai",
+      updatedAt: new Date().toISOString(),
+    };
+    saveHistory(updateOrCreateHistoryEntry(history, updated));
+    useActivityStore.getState().add({
+      action: "Update",
+      module: "Pengaturan Penomoran",
+      description: `Nomor Sisipan ${type} digunakan: ${target.number}`,
+      user: "Pengguna aktif",
     });
     return updated;
   },

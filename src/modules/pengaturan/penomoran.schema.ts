@@ -10,7 +10,12 @@ export const documentTypes = [
   "Kuitansi",
 ] as const;
 export type DocumentType = (typeof documentTypes)[number];
-export const numberStatuses = ["Terpakai", "Booking", "Dibatalkan"] as const;
+export const numberStatuses = [
+  "Terpakai",
+  "Booking",
+  "Sisipan",
+  "Dibatalkan",
+] as const;
 export type NumberStatus = (typeof numberStatuses)[number];
 
 export const penomoranSchema = z.object({
@@ -37,8 +42,10 @@ export interface NumberHistory {
   documentType: DocumentType;
   number: string;
   sequence: number;
+  /** Sub-urutan desimal untuk nomor sisipan (mis. 1 untuk 020.1, 2 untuk 020.2) */
+  subSequence?: number;
   year: number;
-  /** Tanggal target booking (YYYY-MM-DD, waktu lokal) */
+  /** Tanggal target booking atau tanggal dokumen sisipan (YYYY-MM-DD, waktu lokal) */
   bookingDate?: string;
   createdAt: string;
   status?: NumberStatus;
