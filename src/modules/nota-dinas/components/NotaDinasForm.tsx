@@ -1041,7 +1041,7 @@ export function NotaDinasForm({
                               <Alert
                                 variant="warning"
                                 title="Perhatian: Sedang diajukan pada Nota Dinas lain"
-                                className="mt-2 p-3"
+                                className="mt-2 border-2 border-amber-500 border-l-4 border-l-amber-600 bg-amber-100 p-3 text-amber-950 shadow-xs [&_div]:text-amber-950 [&_h5]:font-extrabold [&_h5]:text-amber-900 [&_p]:text-amber-950 [&_svg]:text-amber-600 dark:border-amber-400 dark:border-l-amber-400 dark:bg-amber-950/75 dark:[&_div]:text-amber-100 dark:[&_h5]:text-amber-200 dark:[&_p]:text-amber-100 dark:[&_svg]:text-amber-300"
                                 role="status"
                               >
                                 <ul className="space-y-1">
@@ -1398,6 +1398,7 @@ export function NotaDinasForm({
           <Alert
             variant="warning"
             title="Peringatan: Terdapat Jadwal yang Sedang Menunggu Approval"
+            className="border-2 border-amber-500 border-l-4 border-l-amber-600 bg-amber-100 text-amber-950 shadow-xs [&_div]:text-amber-950 [&_h5]:font-extrabold [&_h5]:text-amber-900 [&_p]:text-amber-950 [&_svg]:text-amber-600 dark:border-amber-400 dark:border-l-amber-400 dark:bg-amber-950/75 dark:[&_div]:text-amber-100 dark:[&_h5]:text-amber-200 dark:[&_p]:text-amber-100 dark:[&_svg]:text-amber-300"
           >
             Salah satu personel sedang diajukan pada Nota Dinas lain yang
             berstatus <strong>Menunggu Approval</strong> di tanggal yang sama.

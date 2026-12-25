@@ -56,12 +56,24 @@ export function NotaDinasTable({
 }: NotaDinasTableProps) {
   const [search, setSearch] = useState("");
 
-  const filtered = items.filter(
-    (item) =>
-      (item.perihal || "").toLowerCase().includes(search.toLowerCase()) ||
-      (item.nomor || "").toLowerCase().includes(search.toLowerCase()) ||
-      (item.dari || "").toLowerCase().includes(search.toLowerCase()),
-  );
+  const getPersonilNames = (item: NotaDinas) =>
+    Array.from(
+      new Set(
+        (item.lampiran || [])
+          .map((row) => getPegawaiName(row.pegawaiId))
+          .filter((name) => Boolean(name && name !== "-")),
+      ),
+    );
+
+  const filtered = items.filter((item) => {
+    const q = search.toLowerCase();
+    return (
+      (item.perihal || "").toLowerCase().includes(q) ||
+      (item.nomor || "").toLowerCase().includes(q) ||
+      (item.dari || "").toLowerCase().includes(q) ||
+      getPersonilNames(item).some((name) => name.toLowerCase().includes(q))
+    );
+  });
 
   const formatRupiah = (val: number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -95,7 +107,7 @@ export function NotaDinasTable({
       {/* Search Input */}
       <div className="flex items-center w-full max-w-sm">
         <Input
-          placeholder="Cari perihal atau nomor nota dinas..."
+          placeholder="Cari perihal, nomor, atau nama personil..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           leftIcon={<Search className="w-4 h-4" />}
@@ -124,6 +136,7 @@ export function NotaDinasTable({
                 <TableHead>Pengirim (Dari)</TableHead>
                 <TableHead className="w-32">Tipe Dinas</TableHead>
                 <TableHead className="w-24 text-center">Personil</TableHead>
+                <TableHead className="min-w-56">Nama Personil</TableHead>
                 <TableHead className="w-32">Total Biaya</TableHead>
                 <TableHead className="w-32">Status</TableHead>
                 <TableHead className="w-36 text-right">Aksi</TableHead>
@@ -194,6 +207,25 @@ export function NotaDinasTable({
                   </TableCell>
                   <TableCell className="text-center font-bold">
                     {(item.lampiran || []).length}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    {(() => {
+                      const names = getPersonilNames(item);
+                      if (names.length === 0) return "-";
+                      return (
+                        <ul className="space-y-0.5 leading-snug">
+                          {names.map((name, idx) => (
+                            <li
+                              key={`${item.id}-p-${idx}`}
+                              className="font-semibold text-foreground"
+                            >
+                              {names.length > 1 ? `${idx + 1}. ` : ""}
+                              {name}
+                            </li>
+                          ))}
+                        </ul>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell className="font-bold text-primary text-xs">
                     {formatRupiah(item.totalBiaya || 0)}

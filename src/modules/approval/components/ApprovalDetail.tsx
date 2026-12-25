@@ -185,6 +185,7 @@ export function ApprovalDetail({
                   <Alert
                     variant="warning"
                     title="Peringatan: Personel Juga Diajukan pada Nota Dinas Lain (Menunggu Approval)"
+                    className="border-2 border-amber-500 border-l-4 border-l-amber-600 bg-amber-100 text-amber-950 shadow-xs [&_div]:text-amber-950 [&_h5]:font-extrabold [&_h5]:text-amber-900 [&_p]:text-amber-950 [&_svg]:text-amber-600 dark:border-amber-400 dark:border-l-amber-400 dark:bg-amber-950/75 dark:[&_div]:text-amber-100 dark:[&_h5]:text-amber-200 dark:[&_p]:text-amber-100 dark:[&_svg]:text-amber-300"
                   >
                     <ul className="space-y-1 text-xs">
                       {warnings.map((c) => (
