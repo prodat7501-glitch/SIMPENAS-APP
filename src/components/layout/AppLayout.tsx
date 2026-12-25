@@ -460,6 +460,11 @@ export function AppLayout({ children }: AppLayoutProps) {
                 onClick={() => {
                   if (sidebarCollapsed) {
                     setSidebarCollapsed(false);
+                    try {
+                      localStorage.setItem("espinas_sidebar_collapsed", "false");
+                    } catch {
+                      // ignore storage errors
+                    }
                     setMasterMenuOpen(true);
                   } else {
                     setMasterMenuOpen(!masterMenuOpen);
@@ -493,6 +498,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                     <Link
                       key={sub.name}
                       href={sub.href}
+                      prefetch={false}
                       className={cn(
                         "flex items-center gap-3 px-4 py-2 rounded-lg text-xs font-medium transition-all",
                         isActive(sub.href)
@@ -516,6 +522,11 @@ export function AppLayout({ children }: AppLayoutProps) {
                 onClick={() => {
                   if (sidebarCollapsed) {
                     setSidebarCollapsed(false);
+                    try {
+                      localStorage.setItem("espinas_sidebar_collapsed", "false");
+                    } catch {
+                      // ignore storage errors
+                    }
                     setTransaksiMenuOpen(true);
                   } else {
                     setTransaksiMenuOpen(!transaksiMenuOpen);
@@ -549,6 +560,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                     <Link
                       key={sub.name}
                       href={sub.href}
+                      prefetch={false}
                       className={cn(
                         "flex items-center gap-3 px-4 py-2 rounded-lg text-xs font-medium transition-all",
                         isActive(sub.href)
@@ -572,6 +584,11 @@ export function AppLayout({ children }: AppLayoutProps) {
                 onClick={() => {
                   if (sidebarCollapsed) {
                     setSidebarCollapsed(false);
+                    try {
+                      localStorage.setItem("espinas_sidebar_collapsed", "false");
+                    } catch {
+                      // ignore storage errors
+                    }
                     setKeuanganMenuOpen(true);
                   } else {
                     setKeuanganMenuOpen(!keuanganMenuOpen);
@@ -605,6 +622,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                     <Link
                       key={sub.name}
                       href={sub.href}
+                      prefetch={false}
                       className={cn(
                         "flex items-center gap-3 px-4 py-2 rounded-lg text-xs font-medium transition-all",
                         isActive(sub.href)
@@ -971,7 +989,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    user?.name.charAt(0) || "U"
+                    user?.name?.charAt(0) || "U"
                   )}
                 </div>
                 <ChevronDown className="w-4 h-4 text-muted-foreground" />

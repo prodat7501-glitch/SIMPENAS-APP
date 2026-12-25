@@ -2,7 +2,10 @@ import type { Jabatan } from "@/modules/jabatan/jabatan.schema";
 import type { Pangkat } from "@/modules/pangkat/pangkat.schema";
 import type { Pegawai } from "./pegawai.schema";
 
-const normalize = (value: string) => value.trim().toLocaleLowerCase("id-ID");
+const normalize = (value: unknown) =>
+  String(value ?? "")
+    .trim()
+    .toLocaleLowerCase("id-ID");
 const PNS_GOLONGAN = new Set(["I", "II", "III", "IV"]);
 const PPPK_GOLONGAN = new Set([
   "I",
@@ -38,8 +41,10 @@ const romanValue = (value: string) => {
   return total;
 };
 
-export const getGolonganOrder = (golongan: string) => {
-  const normalized = golongan.toUpperCase().replace(/\s/g, "");
+export const getGolonganOrder = (golongan: unknown) => {
+  const normalized = String(golongan ?? "")
+    .toUpperCase()
+    .replace(/\s/g, "");
   const romanMatch = normalized.match(/^([IVX]+)(?:[/.\-]?([A-Z]))?$/);
   if (romanMatch) {
     const suffix = romanMatch[2]
@@ -59,8 +64,10 @@ export const getGolonganOrder = (golongan: string) => {
   return 0;
 };
 
-export const getKategoriGolongan = (golongan: string): KategoriGolongan => {
-  const normalized = golongan.toUpperCase().replace(/\s/g, "");
+export const getKategoriGolongan = (golongan: unknown): KategoriGolongan => {
+  const normalized = String(golongan ?? "")
+    .toUpperCase()
+    .replace(/\s/g, "");
   const pnsMatch = normalized.match(/^([IVX]+)[/.\-]?([A-D])$/);
   if (pnsMatch && PNS_GOLONGAN.has(pnsMatch[1])) return "PNS";
 
@@ -216,9 +223,13 @@ export const sortPegawais = (
     if (golonganDifference !== 0) return golonganDifference;
 
     // 4. Jika struktur, kategori, dan golongan sama: urutkan abjad Nama (A-Z)
-    return left.nama.localeCompare(right.nama, "id-ID", {
-      sensitivity: "base",
-    });
+    return String(left.nama ?? "").localeCompare(
+      String(right.nama ?? ""),
+      "id-ID",
+      {
+        sensitivity: "base",
+      },
+    );
   });
 };
 
