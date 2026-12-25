@@ -110,7 +110,8 @@ export const useAuthStore = create<AuthState>()(
         const resolvedUser = AuthService.resolvePersistedSession(currentUser);
         if (!resolvedUser) return;
 
-        const mergedAvatar = resolvedUser.avatar ?? currentUser.avatar;
+        const mergedAvatar =
+          resolvedUser.avatar || currentUser.avatar || undefined;
         const nextUser: UserSession = {
           ...resolvedUser,
           avatar: mergedAvatar,
@@ -122,7 +123,7 @@ export const useAuthStore = create<AuthState>()(
           nextUser.email === currentUser.email &&
           nextUser.role === currentUser.role &&
           nextUser.pegawaiId === currentUser.pegawaiId &&
-          nextUser.avatar === currentUser.avatar;
+          (nextUser.avatar || undefined) === (currentUser.avatar || undefined);
 
         if (!isUnchanged) set({ user: nextUser, isAuthenticated: true });
       },

@@ -9,11 +9,11 @@ import {
   Legend,
   Line,
   LineChart,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { SafeChartContainer } from "@/components/ui/safe-chart-container";
 import type { DashboardChartData } from "../dashboard.types";
 
 const formatRupiah = (value: number) =>
@@ -114,10 +114,10 @@ export function DashboardChart({ chart }: { chart: DashboardChartData }) {
         </div>
       )}
 
-      <div className="h-80 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          {chart.type === "bar" ? (
-            <BarChart data={chart.points}>
+      <SafeChartContainer height={320} className="w-full">
+        {(width, height) =>
+          chart.type === "bar" ? (
+            <BarChart width={width} height={height} data={chart.points}>
               {common}
               <Bar
                 dataKey="primary"
@@ -135,7 +135,7 @@ export function DashboardChart({ chart }: { chart: DashboardChartData }) {
               )}
             </BarChart>
           ) : chart.type === "line" ? (
-            <LineChart data={chart.points}>
+            <LineChart width={width} height={height} data={chart.points}>
               {common}
               <Line
                 type="monotone"
@@ -147,7 +147,7 @@ export function DashboardChart({ chart }: { chart: DashboardChartData }) {
               />
             </LineChart>
           ) : (
-            <AreaChart data={chart.points}>
+            <AreaChart width={width} height={height} data={chart.points}>
               {common}
               <Area
                 type="monotone"
@@ -168,9 +168,9 @@ export function DashboardChart({ chart }: { chart: DashboardChartData }) {
                 />
               )}
             </AreaChart>
-          )}
-        </ResponsiveContainer>
-      </div>
+          )
+        }
+      </SafeChartContainer>
     </section>
   );
 }

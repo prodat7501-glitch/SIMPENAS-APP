@@ -352,7 +352,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Sidebar Navigation */}
       <aside
         className={cn(
-          "fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-200 lg:static lg:translate-x-0",
+          "fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-sidebar border-r border-sidebar-border transition-[width,transform] duration-200 lg:static lg:translate-x-0",
           sidebarCollapsed ? "w-72 lg:w-20" : "w-72",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
         )}

@@ -14,11 +14,11 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { SafeChartContainer } from "@/components/ui/safe-chart-container";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -233,27 +233,29 @@ export default function RekapitulasiPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chart}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="label" fontSize={10} />
-                <YAxis fontSize={10} />
-                <Tooltip />
-                <Legend />
-                <Bar
-                  dataKey="perjalanan"
-                  name="Perjalanan"
-                  fill="var(--primary)"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="hari"
-                  name="Hari"
-                  fill="var(--chart-2)"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+            <SafeChartContainer height={260} className="w-full">
+              {(width, height) => (
+                <BarChart width={width} height={height} data={chart}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="label" fontSize={10} />
+                  <YAxis fontSize={10} />
+                  <Tooltip />
+                  <Legend />
+                  <Bar
+                    dataKey="perjalanan"
+                    name="Perjalanan"
+                    fill="var(--primary)"
+                    radius={[4, 4, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="hari"
+                    name="Hari"
+                    fill="var(--chart-2)"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              )}
+            </SafeChartContainer>
           </CardContent>
         </Card>
         <Card>
@@ -261,23 +263,25 @@ export default function RekapitulasiPage() {
             <CardTitle className="text-sm">Pembayaran per Bulan</CardTitle>
           </CardHeader>
           <CardContent className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chart}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="label" fontSize={10} />
-                <YAxis
-                  fontSize={10}
-                  tickFormatter={(v) => `${Number(v) / 1000000}jt`}
-                />
-                <Tooltip formatter={(v) => formatRupiah(Number(v))} />
-                <Bar
-                  dataKey="biaya"
-                  name="Pembayaran"
-                  fill="var(--chart-3)"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+            <SafeChartContainer height={260} className="w-full">
+              {(width, height) => (
+                <BarChart width={width} height={height} data={chart}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="label" fontSize={10} />
+                  <YAxis
+                    fontSize={10}
+                    tickFormatter={(v) => `${Number(v) / 1000000}jt`}
+                  />
+                  <Tooltip formatter={(v) => formatRupiah(Number(v))} />
+                  <Bar
+                    dataKey="biaya"
+                    name="Pembayaran"
+                    fill="var(--chart-3)"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              )}
+            </SafeChartContainer>
           </CardContent>
         </Card>
       </div>
