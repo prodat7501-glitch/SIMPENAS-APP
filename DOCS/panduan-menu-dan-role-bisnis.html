@@ -2,237 +2,288 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Panduan Seluruh Menu, Fungsi, dan Role Bisnis SIMPENAS - KPU Kab. Gorontalo</title>
+  <title>Panduan Menu, Fungsi, dan Role Bisnis ESPINAS - KPU Kab. Gorontalo</title>
   <style>
     @page {
       size: A4;
-      margin: 14mm 14mm 14mm 14mm;
+      margin: 13mm 14mm 14mm 14mm;
     }
-    
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
-    
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       color: #1e293b;
-      line-height: 1.5;
-      font-size: 10pt;
+      line-height: 1.46;
+      font-size: 9.2pt;
       background: #ffffff;
     }
-    
+
     .header {
-      border-bottom: 2.5px double #0f172a;
-      padding-bottom: 10px;
-      margin-bottom: 16px;
+      border-bottom: 3px solid #ea580c;
+      padding-bottom: 11px;
+      margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
     }
-    
-    .header-text {
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       flex: 1;
     }
-    
-    .header h1 {
-      font-size: 16pt;
+
+    .brand-logos {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand-logos img {
+      height: 42px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 34px;
+      background: #cbd5e1;
+    }
+
+    .header-text h1 {
+      font-size: 15pt;
       font-weight: 800;
       color: #0f172a;
       letter-spacing: -0.3px;
-      text-transform: uppercase;
+      line-height: 1.15;
     }
-    
-    .header h2 {
-      font-size: 11pt;
+
+    .header-text h2 {
+      font-size: 9.2pt;
       font-weight: 600;
-      color: #0369a1;
+      color: #ea580c;
       margin-top: 2px;
     }
-    
-    .header p {
-      font-size: 8.5pt;
+
+    .header-text p {
+      font-size: 8pt;
       color: #64748b;
-      margin-top: 3px;
+      margin-top: 2px;
+      text-align: left;
     }
-    
+
+    .header-meta {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .meta-date {
+      display: block;
+      font-size: 7.4pt;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
     .badge {
       display: inline-block;
-      padding: 2px 7px;
+      padding: 2px 6.5px;
       border-radius: 4px;
-      font-size: 7.5pt;
+      font-size: 7pt;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.3px;
+      white-space: nowrap;
     }
-    
-    .badge-primary { background: #e0f2fe; color: #0369a1; }
-    .badge-success { background: #dcfce7; color: #15803d; }
-    .badge-warning { background: #fef3c7; color: #b45309; }
-    .badge-danger  { background: #fee2e2; color: #b91c1c; }
-    .badge-purple  { background: #f3e8ff; color: #7e22ce; }
-    
+
+    .badge-orange  { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+    .badge-primary { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+    .badge-success { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+    .badge-warning { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .badge-danger  { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .badge-purple  { background: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+
     .section-title {
-      font-size: 12pt;
-      font-weight: 700;
+      font-size: 11.2pt;
+      font-weight: 800;
       color: #0f172a;
-      border-left: 4px solid #0284c7;
-      padding-left: 8px;
-      margin: 18px 0 10px 0;
+      border-left: 4px solid #ea580c;
+      padding-left: 9px;
+      margin: 15px 0 8px 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
       page-break-after: avoid;
     }
-    
+
     p {
       margin-bottom: 6px;
       text-align: justify;
     }
-    
-    /* Menu Cards */
-    .menu-group {
-      margin-bottom: 12px;
-    }
-    
-    .group-header {
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 7.7pt;
       background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      border-left: 4px solid #334155;
-      padding: 6px 10px;
-      font-size: 10pt;
-      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 3px;
       color: #0f172a;
-      border-radius: 4px 4px 0 0;
+    }
+
+    .menu-group {
+      margin-bottom: 10px;
+    }
+
+    .group-header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 5.5px 10px;
+      font-size: 9.2pt;
+      font-weight: 700;
+      border-radius: 5px 5px 0 0;
       page-break-after: avoid;
     }
-    
+
     .menu-item {
       border: 1px solid #e2e8f0;
       border-top: none;
-      padding: 8px 12px;
+      padding: 5.5px 10px;
       background: #ffffff;
       page-break-inside: avoid;
     }
-    
+
     .menu-item:last-child {
-      border-radius: 0 0 4px 4px;
+      border-radius: 0 0 5px 5px;
     }
-    
+
     .menu-item-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 4px;
+      gap: 8px;
+      margin-bottom: 3px;
     }
-    
+
     .menu-name {
-      font-size: 10pt;
+      font-size: 9.3pt;
       font-weight: 700;
-      color: #0284c7;
+      color: #c2410c;
     }
-    
+
     .menu-path {
-      font-size: 8pt;
-      font-family: monospace;
-      color: #64748b;
+      font-size: 7.4pt;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #475569;
       background: #f8fafc;
       padding: 1px 6px;
       border-radius: 3px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #cbd5e1;
+      white-space: nowrap;
     }
-    
+
     .menu-desc {
-      font-size: 9pt;
-      color: #334155;
-      margin-bottom: 4px;
-    }
-    
-    .menu-rules {
       font-size: 8.5pt;
-      color: #475569;
+      color: #334155;
+      margin-bottom: 3px;
+    }
+
+    .menu-rules {
+      font-size: 8.1pt;
+      color: #334155;
       background: #f8fafc;
-      border-left: 3px solid #94a3b8;
-      padding: 4px 8px;
-      margin-top: 4px;
+      border-left: 3px solid #ea580c;
+      padding: 3.5px 8px;
+      margin-top: 3px;
       border-radius: 0 3px 3px 0;
     }
-    
+
     /* Tables */
     table {
       width: 100%;
       border-collapse: collapse;
-      margin: 10px 0 14px 0;
-      font-size: 8.5pt;
+      margin: 8px 0 12px 0;
+      font-size: 8pt;
       page-break-inside: avoid;
     }
-    
+
     th, td {
       border: 1px solid #cbd5e1;
-      padding: 6px 8px;
+      padding: 5.5px 7px;
       text-align: left;
       vertical-align: top;
     }
-    
+
     th {
-      background: #f1f5f9;
+      background: #0f172a;
       font-weight: 700;
-      color: #0f172a;
+      color: #ffffff;
     }
-    
+
     tr:nth-child(even) td {
       background: #f8fafc;
     }
-    
+
     .text-center { text-align: center; }
-    
-    /* Box Flow */
+
+    /* Dependency Flow */
     .flow-box {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 10px;
-      margin: 10px 0;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 7px;
+      padding: 10px 12px;
+      margin: 8px 0 12px 0;
       page-break-inside: avoid;
     }
-    
+
     .flow-step {
       display: flex;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       align-items: flex-start;
     }
-    
+
+    .flow-step:last-child {
+      margin-bottom: 0;
+    }
+
     .step-number {
-      background: #0284c7;
-      color: white;
-      font-weight: bold;
-      width: 20px;
-      height: 20px;
+      background: #ea580c;
+      color: #ffffff;
+      font-weight: 800;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 8pt;
+      font-size: 7.5pt;
       flex-shrink: 0;
       margin-top: 1px;
     }
-    
+
     .step-content {
       flex: 1;
-      font-size: 9pt;
+      font-size: 8.4pt;
     }
-    
+
     .footer-note {
-      font-size: 8pt;
-      color: #94a3b8;
-      text-align: right;
-      margin-top: 20px;
-      border-top: 1px solid #e2e8f0;
+      font-size: 7.6pt;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+      margin-top: 16px;
+      border-top: 1px solid #cbd5e1;
       padding-top: 6px;
     }
-    
+
     .page-break {
       page-break-before: always;
     }
@@ -242,140 +293,147 @@
 
   <!-- HEADER -->
   <div class="header">
-    <div class="header-text">
-      <h1>Panduan Menu & Role Bisnis SIMPENAS</h1>
-      <h2>Sistem Informasi Manajemen Perjalanan Dinas</h2>
-      <p>Komisi Pemilihan Umum (KPU) Kabupaten Gorontalo &bull; Referensi: PRD v1.54 & Engineering SOT</p>
+    <div class="brand-group">
+      <div class="brand-logos">
+        <img src="../public/images/logo-kpu.png" alt="Logo KPU">
+        <div class="brand-divider"></div>
+        <img src="../public/images/logo-espinas.png" alt="Logo ESPINAS">
+      </div>
+      <div class="header-text">
+        <h1>PANDUAN MENU &amp; ROLE BISNIS ESPINAS</h1>
+        <h2>Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara Elektronik</h2>
+        <p>Komisi Pemilihan Umum (KPU) Kabupaten Gorontalo &bull; Referensi Presentasi Fitur &amp; Navigasi</p>
+      </div>
     </div>
-    <div>
-      <span class="badge badge-primary">Dokumen Resmi</span>
+    <div class="header-meta">
+      <span class="badge badge-orange">Dokumen Resmi</span>
+      <span class="meta-date">Diperbarui: 25 Desember 2026</span>
     </div>
   </div>
 
   <!-- SECTION 1 -->
   <div class="section-title">
-    <span>1. Struktur Seluruh Menu dan Fungsinya</span>
-    <span class="badge badge-success">Navigasi Terkonsolidasi</span>
+    <span>1. Struktur Seluruh Menu dan Aturan Bisnis</span>
+    <span class="badge badge-success">5 Kelompok Modul</span>
   </div>
-  
+
   <p>
-    Aplikasi SIMPENAS tersusun atas 5 kelompok navigasi utama yang mencakup seluruh siklus operasional administrasi perjalanan dinas, mulai dari manajemen data master, pengusulan perjalanan, verifikasi, hingga pertanggungjawaban keuangan dan audit.
+    Aplikasi <strong>ESPINAS</strong> terhubung langsung ke backend <strong>Google Apps Script &amp; Google Sheets</strong> serta tersusun atas 5 kelompok navigasi utama yang mencakup seluruh siklus administrasi perjalanan dinas &mdash; mulai dari master data, pengusulan dan addendum, verifikasi laporan, validasi SPJ berbasis volume &times; harga riil, hingga pengarsipan digital dan audit.
   </p>
 
-  <!-- GRUP 1: DASHBOARD -->
+  <!-- GRUP A -->
   <div class="menu-group">
-    <div class="group-header">A. Modul Dashboard Utama</div>
+    <div class="group-header">A. Modul Dashboard &amp; Autentikasi</div>
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">1. Dashboard Monitoring</span>
+        <span class="menu-name">1. Halaman Login (2FA Wajib)</span>
+        <span class="menu-path">/login</span>
+      </div>
+      <div class="menu-desc">
+        Antarmuka masuk modern split-screen dengan identitas resmi KPU &amp; ESPINAS, tombol lihat/sembunyikan kata sandi, pilihan tema terang/gelap, dan verifikasi wajib <em>Two-Factor Authentication (Google Authenticator)</em>.
+      </div>
+      <div class="menu-rules">
+        <strong>Aturan Bisnis:</strong> Role, unit kerja, dan jabatan dibaca otomatis dari database sesuai <code>pegawaiId</code>. Pengguna tidak memilih role secara manual saat login.
+      </div>
+    </div>
+    <div class="menu-item">
+      <div class="menu-item-header">
+        <span class="menu-name">2. Dashboard Monitoring &amp; Tugas Perjalanan Saya</span>
         <span class="menu-path">/dashboard</span>
       </div>
       <div class="menu-desc">
-        Pusat kendali visual dan pemantauan ringkas aktivitas perjalanan dinas. Menyajikan ringkasan kartu metrik (Total SPPD, Perjalanan Berlangsung, Menunggu Approval, dan Realisasi Biaya), grafik tren bulanan, kotak masuk tugas (Task Inbox), dan aktivitas terbaru.
+        Pusat kendali visual bersih tanpa banner notifikasi demo. Menyajikan kartu metrik aktual (Menunggu Approval, Personel Sedang Dinas, SPT Tahun Ini, Total Hari Dinas), grafik bulanan, dan panel <strong>Tugas Perjalanan Saya</strong>.
       </div>
       <div class="menu-rules">
-        <strong>Aturan Bisnis (Role Bisnis):</strong> Tampilan dashboard bersifat dinamis sesuai role. Administrator dan Keuangan melihat metrik anggaran realisasi DIPA lengkap; Supervisor melihat ringkasan tugas approval tanpa nominal belanja; Pegawai hanya melihat statistik perjalanan pribadi dan tugas pengisian laporan/perbaikan dokumen yang mencantumkan dirinya.
+        <strong>Aturan Bisnis:</strong> Antrean tugas otomatis menyesuaikan peran: Approval Nota Dinas/SPT &amp; <strong>Verifikasi Laporan (Supervisor &amp; Administrator)</strong>, pembuatan SPT/SPPD/Laporan (Pegawai), serta validasi SPJ &amp; pembayaran (Sub Bagian Keuangan).
       </div>
     </div>
   </div>
 
-  <!-- GRUP 2: MASTER DATA -->
+  <!-- GRUP B -->
   <div class="menu-group">
-    <div class="group-header">B. Modul Master Data (Pengaturan Induk Organisasi)</div>
-    
+    <div class="group-header">B. Modul Master Data (Induk Organisasi &amp; Referensi)</div>
+
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">2. Master Pegawai</span>
+        <span class="menu-name">3. Master Pegawai</span>
         <span class="menu-path">/master/pegawai</span>
       </div>
       <div class="menu-desc">
-        Mengelola data identitas seluruh aparatur (ASN/Sekretariat, Komisioner Ketua/Anggota, dan PPPK), meliputi Nama, NIP, Jabatan, Unit Kerja, Pangkat/Golongan, Status Aktif, dan Nomor Rekening.
+        Mengelola identitas seluruh aparatur (Komisioner Ketua/Anggota, ASN Sekretariat, PPPK): Nama, NIP, Jabatan, Unit Kerja, Pangkat/Golongan, Status Aktif, dan Nomor Rekening.
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis:</strong> Urutan tampilan pegawai pada seluruh sistem secara baku mengikuti hierarki: Ketua KPU &rarr; Anggota KPU &rarr; Sekretaris &rarr; Kasubbag &rarr; Staf (PNS I/a-IV/d lalu PPPK I-XI). NIP dan Golongan wajib bagi ASN, opsional bagi Komisioner.
+        <strong>Aturan Bisnis:</strong> Urutan kolom dan pengurutan default secara baku mengikuti <strong>Jabatan &rarr; Pangkat &rarr; Nama</strong>. NIP &amp; Golongan wajib bagi Sekretariat dan opsional bagi Komisioner.
       </div>
     </div>
 
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">3. Master Akun Pengguna</span>
+        <span class="menu-name">4. Master Akun Pengguna</span>
         <span class="menu-path">/master/akun-pengguna</span>
       </div>
       <div class="menu-desc">
-        Mengelola kredensial login (username, email, status akun aktif/nonaktif, dan reset password).
+        Mengelola akun login 1-to-1 per pegawai, status aktif/nonaktif, reset password, serta fitur <strong>Reset 2FA (Google Authenticator)</strong> saat perangkat pegawai berganti.
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis:</strong> Menu ini <em>khusus Administrator</em>. Setiap akun login terhubung 1-to-1 dengan <code>pegawaiId</code>. Role sistem (Admin, Supervisor, Pegawai, Sub Bagian Keuangan) dibaca otomatis saat login dan tidak dipilih manual di form login.
+        <strong>Aturan Bisnis:</strong> Khusus Administrator. Semua akun dummy telah dibersihkan; seluruh akun terikat ke data pegawai riil.
       </div>
     </div>
 
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">4. Master Jabatan & Unit Kerja</span>
-        <span class="menu-path">/master/jabatan &amp; /master/unit-kerja</span>
+        <span class="menu-name">5. Master Jabatan, Pangkat &amp; Unit Kerja</span>
+        <span class="menu-path">/master/jabatan &bull; /pangkat &bull; /unit-kerja</span>
       </div>
       <div class="menu-desc">
-        Mengelola nomenklatur jabatan kedinasan serta struktur unit bagian pada KPU Kabupaten Gorontalo (Sekretariat, Subbagian Teknis, Subbagian Keuangan, dll).
+        Mengelola daftar nomenklatur jabatan kedinasan, kepangkatan/golongan, dan struktur unit bagian KPU Kabupaten Gorontalo.
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis:</strong> Menjadi rujukan otomatis hak istimewa unit: role Sub Bagian Keuangan hanya operasional jika pegawai terdaftar pada Unit Sub Bagian Keuangan.
+        <strong>Pembaruan Terbaru:</strong> <strong>Kode Jabatan</strong> (<code>JAB001</code>, dst.) dan <strong>Kode Unit Kerja</strong> (<code>UN001</code>, dst.) dibuat <strong>otomatis oleh sistem</strong> secara berurutan saat disimpan &mdash; tidak perlu diketik manual.
       </div>
     </div>
 
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">5. Master Anggaran DIPA</span>
-        <span class="menu-path">/master/dipa</span>
+        <span class="menu-name">6. Master Anggaran DIPA &amp; Standar Biaya Masukan (SBM)</span>
+        <span class="menu-path">/master/dipa &amp; /master/sbm</span>
       </div>
       <div class="menu-desc">
-        Mengelola struktur mata anggaran (Program, Kegiatan, KRO, Akun MAK, Pagu, dan Realisasi).
+        Mengelola struktur pagu DIPA (Program, Kegiatan, KRO, Akun MAK, Pagu) serta plafon SBM perjalanan dinas (Uang Harian, Penginapan, Tiket, Transport Bandara &amp; Lokal).
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis:</strong> Menjadi sumber pembebanan anggaran wajib pada form SPPD dan dokumen keuangan. Pagu anggaran mengurangi ketersediaan saat SPJ terealisasi.
+        <strong>Aturan Bisnis:</strong> Seluruh input nominal pagu dan tarif otomatis diformat dengan <strong>pemisah ribuan titik (<code>.</code>)</strong>. Dilengkapi deduplikasi otomatis saat sinkronisasi database Google Sheets.
       </div>
     </div>
 
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">6. Master Pejabat Penandatangan</span>
+        <span class="menu-name">7. Master Pejabat Penandatangan</span>
         <span class="menu-path">/master/penandatangan</span>
       </div>
       <div class="menu-desc">
-        Mengelola penugasan peran penandatangan resmi (Ketua KPU, Sekretaris, PPK, Bendahara Pengeluaran, KPA).
+        Mengatur pejabat penandatangan resmi dokumen (Ketua KPU, Sekretaris KPU, Kasubbag, PPK, Bendahara Pengeluaran, KPA) beserta jenis dokumen yang digunakan.
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis:</strong> Mengunci secara sah pejabat yang berhak menandatangani dokumen cetak resmi tanpa bisa dimanipulasi secara manual pada form transaksi.
-      </div>
-    </div>
-
-    <div class="menu-item">
-      <div class="menu-item-header">
-        <span class="menu-name">7. Standar Biaya Masukan (SBM)</span>
-        <span class="menu-path">/master/sbm</span>
-      </div>
-      <div class="menu-desc">
-        Menyimpan plafon standar biaya perjalanan dinas resmi (Uang Harian Dalam Kota, Uang Harian Luar Kota/Daerah, Transport Bandara, Transport Lokal, dan Batas Hotel).
-      </div>
-      <div class="menu-rules">
-        <strong>Role Bisnis:</strong> Menjadi patokan dasar perhitungan estimasi biaya di Nota Dinas dan pagu maksimal Uang Harian saat Validasi SPJ.
+        <strong>Pembaruan Terbaru:</strong> Satu pegawai cukup diinput <strong>satu kali</strong> dengan pilihan <strong>multi-peran (checkbox)</strong> sekaligus dalam satu form, dan setiap peran ditampilkan sebagai badge terpisah pada tabel.
       </div>
     </div>
   </div>
 
-  <!-- GRUP 3: MODUL PERJALANAN DINAS -->
+  <!-- GRUP C -->
   <div class="menu-group">
-    <div class="group-header">C. Modul Perjalanan Dinas (Transaksi Dokumen)</div>
+    <div class="group-header">C. Modul Perjalanan Dinas (Transaksi Dokumen Utama)</div>
 
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">8. Nota Dinas</span>
+        <span class="menu-name">8. Nota Dinas (+ Fitur Addendum Berjejak)</span>
         <span class="menu-path">/nota-dinas</span>
       </div>
       <div class="menu-desc">
-        Penyusunan usulan perjalanan dinas awal beserta rincian personel dan estimasi biaya per komponen (tarif &times; volume).
+        Pengusulan perjalanan dinas awal beserta lampiran personel, estimasi komponen biaya (tarif &times; volume, pemisah ribuan titik), dan deteksi benturan jadwal.
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Menjadi dokumen induk teratas (Akar Rantai Dokumen). Nilai <code>Dari</code> terkunci otomatis sesuai jabatan login pembuat. Mendukung rombongan gabungan (Sekretariat + Komisioner). Dilengkapi sistem deteksi benturan tanggal kegiatan personel dengan agenda lain.
+        <strong>Pembaruan Terbaru:</strong> Nota Dinas berstatus <em>Disetujui/Selesai</em> kini menyediakan tombol <strong>Addendum</strong> (bukan edit biasa) untuk perpanjangan durasi/biaya tanpa menggandakan nomor. Wajib mengisi alasan perubahan, mengarsipkan snapshot lama ke modal <strong>Riwayat</strong>, menampilkan badge <code>Addendum v{N}</code>, dan otomatis mengajukan ulang ke <code>/approval</code>.
       </div>
     </div>
 
@@ -385,10 +443,10 @@
         <span class="menu-path">/spt</span>
       </div>
       <div class="menu-desc">
-        Penerbitan surat tugas resmi yang membagi rombongan pelaksana menjadi <strong>SPT Sekretariat</strong> (ASN) dan <strong>SPT Komisioner</strong> (Ketua/Anggota KPU).
+        Surat tugas resmi yang dipisah tegas antara <strong>SPT Sekretariat</strong> dan <strong>SPT Komisioner</strong> dengan penomoran masing-masing yang terpisah.
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Hanya dapat dibuat jika Nota Dinas berstatus <em>Disetujui</em>. Pegawai pertama yang menyimpan SPT menjadi <em>Single Owner</em> yang mengendalikan seluruh penerbitan SPPD dan Laporan untuk Nota Dinas tersebut.
+        <strong>Aturan Bisnis:</strong> Approval dibatasi kepada pejabat berwenang (Sekretaris/Ketua/Kasubbag pembuat Nota Dinas terkait). Setelah <em>Disetujui</em>, tombol edit terkunci. Standar cetak <strong>Tahoma 12pt</strong> (hanya kop bold) dengan jarak lega antara NIP dan Pangkat.
       </div>
     </div>
 
@@ -398,10 +456,10 @@
         <span class="menu-path">/sppd</span>
       </div>
       <div class="menu-desc">
-        Penerbitan surat jalan resmi individual (1 orang 1 SPPD) yang mencakup Halaman 1 (rincian keberangkatan & akun DIPA) dan Halaman 2 (blok visum perjalanan dinas).
+        Surat jalan individual (1 orang 1 SPPD) halaman 1 &amp; 2 (visum) bertanda tangan PPK. Mendukung textarea maksud perjalanan multiline dan pilihan <strong>jarak enter tanda tangan (1&ndash;5 enter)</strong>.
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Menggunakan running number mandiri. SPPD Halaman 1 & 2 wajib ditandatangani oleh PPK (Pejabat Pembuat Komitmen). Mengubah data bersama pada SPPD pertama otomatis menyinkronkan SPPD rekan lain dalam SPT yang sama.
+        <strong>Aturan Bisnis:</strong> Pembuat SPT maupun personel terkait dapat menyusun SPPD. Standar cetak <strong>Bookman Old Style 12pt</strong> (hanya kop &amp; judul bold) dengan kolom riwayat perjalanan &amp; visum halaman 2 yang luas.
       </div>
     </div>
 
@@ -411,30 +469,30 @@
         <span class="menu-path">/laporan</span>
       </div>
       <div class="menu-desc">
-        Pengisian laporan hasil pelaksanaan tugas (Dasar, Maksud, Tujuan, Hasil per poin) serta pengunggahan foto dokumentasi kegiatan lapangan.
+        Laporan kolektif per SPT dengan <strong>2 pilihan input</strong>: formulir terstruktur di aplikasi (judul multiline Enter) <strong>atau</strong> unggah berkas <strong>PDF/Word</strong> untuk pratinjau langsung, cetak, dan verifikasi.
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Hanya aktif jika seluruh SPPD personel dalam SPT telah berstatus <em>Selesai</em>. Tepat <strong>1 Laporan kolektif untuk 1 nomor SPT</strong>. Ketika Supervisor memverifikasi laporan ini, sistem secara otomatis men-generate draf berkas di menu <em>Validasi SPJ</em>.
+        <strong>Standar Cetak:</strong> Font <strong>Bookman Old Style 12pt</strong> (KOP <strong>17pt</strong>). Teks mengalir alami ke halaman berikutnya mengikuti batas margin; hanya <strong>G. Dokumentasi</strong> yang dimulai di halaman baru. Tanda tangan <strong>Ketua/Anggota KPU</strong> menampilkan jabatan (tanpa baris NIP).
       </div>
     </div>
 
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">12. Approval Nota Dinas & SPT</span>
+        <span class="menu-name">12. Approval Nota Dinas &amp; SPT</span>
         <span class="menu-path">/approval</span>
       </div>
       <div class="menu-desc">
-        Kotak masuk persetujuan pimpinan untuk meninjau, menyetujui, atau mengembalikan draf dokumen untuk direvisi dengan menyertakan catatan resmi.
+        Kotak masuk persetujuan pimpinan dengan tata letak detail yang jelas, penyimpanan catatan approver, serta <strong>banner perbandingan Addendum</strong> (periode &amp; total biaya lama &rarr; baru beserta selisih).
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Nota Dinas wajib disetujui Sekretaris KPU (atau PLT/PLH). SPT Sekretariat disetujui Sekretaris KPU / Kasubbag pembuat ND. SPT Komisioner disetujui Ketua KPU / Kasubbag pembuat ND.
+        <strong>Aturan Bisnis:</strong> Nota Dinas (termasuk Addendum) disetujui Sekretaris KPU. SPT Sekretariat/Komisioner disetujui pejabat sesuai kewenangan jabatan atau Kasubbag pembuat Nota Dinas.
       </div>
     </div>
   </div>
 
-  <!-- GRUP 4: MODUL ADMINISTRASI KEUANGAN -->
+  <!-- GRUP D -->
   <div class="menu-group">
-    <div class="group-header">D. Modul Administrasi Keuangan (SPJ & Pembayaran)</div>
+    <div class="group-header">D. Modul Administrasi Keuangan (SPJ &amp; Pembayaran)</div>
 
     <div class="menu-item">
       <div class="menu-item-header">
@@ -442,177 +500,117 @@
         <span class="menu-path">/spj</span>
       </div>
       <div class="menu-desc">
-        Pemeriksaan fisik bukti SPJ (Laporan, SPPD bertanda tangan/stempel visum, foto, invoice tiket pesawat, hotel, kuitansi riil) dan pengisian realisasi biaya sebenarnya.
+        Pemeriksaan kelengkapan bukti SPJ (dengan tampilan Nomor SPT &amp; daftar lengkap pelaksana) serta pengisian realisasi biaya berbasis bukti kuitansi/invoice asli.
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> <em>Khusus Role Sub Bagian Keuangan</em>. Uang harian dikunci dari Nota Dinas; biaya tiket, penginapan, dan transport diisi sesuai nilai riil fisik. Menjadi prasyarat mutlak (status <em>Validasi Selesai</em>) sebelum menu SPBY, Nominatif, Tanda Terima, dan Kuitansi dapat diproses.
+        <strong>Pembaruan Terbaru:</strong> Hanya menampilkan komponen biaya yang ada pada lampiran Nota Dinas. Mendukung <strong>volume &times; harga satuan</strong>, <strong>multi-baris Penginapan</strong> (dua hotel/lokasi berbeda), <strong>Tiket Pesawat Pergi &amp; Pulang</strong> terpisah, serta <strong>PP (2&times;)</strong> untuk Transport Bandara Asal/Tujuan.
       </div>
     </div>
 
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">14. SPBY (Surat Perintah Bayar)</span>
-        <span class="menu-path">/spby</span>
+        <span class="menu-name">14. SPBY, Daftar Nominatif, Tanda Terima &amp; Kuitansi</span>
+        <span class="menu-path">/spby &bull; /daftar-nominatif &bull; /tanda-terima &bull; /kuitansi</span>
       </div>
       <div class="menu-desc">
-        Penerbitan dokumen perintah bayar individual per personel kepada Bendahara Pengeluaran.
+        Empat dokumen keuangan resmi yang otomatis menggunakan nilai realisasi SPJ terverifikasi.
       </div>
       <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Dokumen keuangan tahap 1. Ditandatangani PPK. Menghitung otomatis total belanja riil setelah verifikasi SPJ.
+        <strong>Pembaruan Tanda Terima:</strong> Kolom <code>PERINCIAN BIAYA</code> diperlebar agar teks panjang melakukan <em>wrap</em> rapi (ukuran font normal) serta menampilkan <strong>volume &times; harga satuan</strong> sejajar per baris dengan kolom <code>JUMLAH</code>. Tombol <em>Tandai Pembayaran Selesai</em> pada Kuitansi melunasi status SPJ induk.
       </div>
     </div>
 
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">15. Daftar Nominatif</span>
-        <span class="menu-path">/daftar-nominatif</span>
-      </div>
-      <div class="menu-desc">
-        Penerbitan lembar rekapitulasi kolektif daftar nama personel penerima pembayaran dalam satu SPT beserta nomor rekening dan rincian belanja.
-      </div>
-      <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Dokumen keuangan tahap 2. Bersifat kolektif per SPT untuk melengkapi berkas pencairan kas.
-      </div>
-    </div>
-
-    <div class="menu-item">
-      <div class="menu-item-header">
-        <span class="menu-name">16. Tanda Terima & 17. Kuitansi</span>
-        <span class="menu-path">/tanda-terima &amp; /kuitansi</span>
-      </div>
-      <div class="menu-desc">
-        Penerbitan bukti tanda terima uang dan kuitansi resmi individual bertanda tangan pelaksana dan Bendahara Pengeluaran/PPK.
-      </div>
-      <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Dokumen keuangan tahap 3 & 4. Pada menu Kuitansi terdapat tombol <strong>"Tandai Pembayaran Selesai"</strong>. Saat seluruh kuitansi personel selesai ditandai, status induk pada menu <em>Validasi SPJ</em> otomatis berubah menjadi <code>Pembayaran Selesai</code>.
-      </div>
-    </div>
-
-    <div class="menu-item">
-      <div class="menu-item-header">
-        <span class="menu-name">18. Arsip SPJ</span>
+        <span class="menu-name">15. Arsip SPJ</span>
         <span class="menu-path">/arsip-spj</span>
       </div>
       <div class="menu-desc">
-        Penyimpanan arsip digital permanen berupa hasil scan PDF 1 berkas fisik SPJ lengkap yang sudah bertanda tangan basah.
-      </div>
-      <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Diunggah oleh staf Keuangan per Nota Dinas sumber. Mengubah status dokumen SPPD terkait dari <em>Selesai</em> menjadi <code>Diarsipkan</code>.
+        Penyimpanan digital scan PDF berkas fisik SPJ lengkap bertanda tangan basah per Nota Dinas sumber; otomatis mengubah status SPPD menjadi <code>Diarsipkan</code>.
       </div>
     </div>
   </div>
 
-  <!-- GRUP 5: MODUL PENDUKUNG -->
+  <!-- GRUP E -->
   <div class="menu-group">
-    <div class="group-header">E. Modul Pendukung, Pengaturan & Keamanan</div>
+    <div class="group-header">E. Modul Pendukung, Pengaturan &amp; Keamanan</div>
 
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">19. Rekapitulasi Laporan</span>
-        <span class="menu-path">/rekapitulasi</span>
+        <span class="menu-name">16. Rekapitulasi, Manajemen Dokumen, Pengaturan &amp; Template</span>
+        <span class="menu-path">/rekapitulasi &bull; /dokumen &bull; /pengaturan &bull; /pengaturan/template</span>
       </div>
       <div class="menu-desc">
-        Menyediakan rekapitulasi data perjalanan dinas, total hari tugas, frekuensi per pegawai, serta penyerapan anggaran per DIPA dengan dukungan fitur Export Excel dan PDF.
-      </div>
-      <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Data nominal anggaran hanya bersumber dari Kuitansi yang berstatus <em>Pembayaran Selesai</em>. Pegawai hanya melihat data rekapitulasi dirinya sendiri.
+        Rekap frekuensi/hari tugas &amp; serapan anggaran DIPA (Export Excel/PDF), repositori pencarian dokumen terpusat, pengaturan format/running number dokumen, dan konfigurasi template.
       </div>
     </div>
 
     <div class="menu-item">
       <div class="menu-item-header">
-        <span class="menu-name">20. Manajemen Dokumen</span>
-        <span class="menu-path">/dokumen</span>
-      </div>
-      <div class="menu-desc">
-        Pusat repositori pencarian dan pengunduhan seluruh dokumen PDF yang telah diterbitkan sistem berdasarkan nomor, tanggal, status, atau personel.
-      </div>
-      <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Menerapkan filter hak akses ketat (RBAC): Pegawai hanya dapat menemukan dokumen yang berasal dari Nota Dinas tempat dirinya terdaftar.
-      </div>
-    </div>
-
-    <div class="menu-item">
-      <div class="menu-item-header">
-        <span class="menu-name">21. Pengaturan Penomoran Dokumen</span>
-        <span class="menu-path">/pengaturan</span>
-      </div>
-      <div class="menu-desc">
-        Konfigurasi format penomoran, penentuan <em>Nomor Berikutnya (Running Number)</em> per tahun, booking nomor, dan monitoring riwayat nomor dokumen.
-      </div>
-      <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Mengendalikan generator nomor pada menu Nota Dinas, SPT, SPPD, dan Keuangan. Menjamin tidak terjadi nomor ganda dan memungkinkan pemakaian kembali nomor yang dibatalkan/dihapus.
-      </div>
-    </div>
-
-    <div class="menu-item">
-      <div class="menu-item-header">
-        <span class="menu-name">22. Log Aktivitas (Audit Trail) &amp; 23. Notifikasi</span>
+        <span class="menu-name">17. Log Aktivitas (Audit Trail) &amp; Notifikasi</span>
         <span class="menu-path">/log-aktivitas &amp; /notifikasi</span>
       </div>
       <div class="menu-desc">
-        Mencatat rekam jejak setiap aksi pengguna (siapa, kapan, aksi apa, nomor dokumen terkait) serta pusat pemberitahuan notifikasi persisten real-time.
-      </div>
-      <div class="menu-rules">
-        <strong>Role Bisnis Antar Menu:</strong> Setiap approval, pembuatan dokumen, penolakan revisi, dan pelunasan pembayaran otomatis mengirimkan notifikasi ke pihak terkait dan dicatat permanen di Audit Trail.
+        Rekam jejak seluruh aksi pengguna (termasuk pengajuan Addendum &amp; approval) serta notifikasi persisten yang mengarahkan langsung ke menu terkait (<code>/approval</code>, <code>/laporan</code>, <code>/spj</code>).
       </div>
     </div>
   </div>
 
-  <!-- SECTION 2: RANTAI KETERKAITAN ANTAR MENU -->
+  <!-- LANJUTAN: RANTAI KETERKAITAN -->
+
+  <!-- SECTION 2: RANTAI KETERKAITAN -->
   <div class="section-title">
-    <span>2. Rantai Ketergantungan Alur Antar Menu (Business Dependency Chain)</span>
+    <span>2. Rantai Ketergantungan Alur Antar Menu</span>
     <span class="badge badge-warning">Aturan Wajib</span>
   </div>
 
   <div class="flow-box">
     <div class="flow-step">
       <div class="step-number">1</div>
-      <div class="step-content"><strong>Menu Nota Dinas &rarr; Menu SPT:</strong> Menu SPT mengunci pemilihan sumber hanya dari Nota Dinas yang berstatus <em>Disetujui</em> di menu Approval. Personel pada SPT ditarik otomatis dari lampiran Nota Dinas dan tidak dapat ditambah di luar usulan.</div>
+      <div class="step-content"><strong>Nota Dinas &rarr; Approval (termasuk Addendum):</strong> Nota Dinas baru atau perubahan <em>Addendum v{N}</em> wajib melalui menu <code>/approval</code>. Banner perbandingan otomatis membantu pimpinan meninjau perubahan tanggal &amp; anggaran.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">2</div>
-      <div class="step-content"><strong>Menu SPT &rarr; Menu SPPD:</strong> Menu SPPD mewajibkan memilih SPT yang telah disetujui. Satu SPT dengan $N$ personel wajib menghasilkan $N$ berkas SPPD individual sebelum alur dapat berlanjut.</div>
+      <div class="step-content"><strong>Nota Dinas Disetujui &rarr; SPT Sekretariat / Komisioner:</strong> SPT menarik daftar personel dari Nota Dinas induk dan memisahkan nomor dokumen antara Sekretariat dan Komisioner.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">3</div>
-      <div class="step-content"><strong>Menu SPPD &rarr; Menu Laporan:</strong> Tombol buat laporan di menu Laporan Perjalanan diblokir selama masih ada personel SPT yang belum memiliki lembar SPPD resmi (status SPPD harus <em>Selesai</em>).</div>
+      <div class="step-content"><strong>SPT &rarr; SPPD Individual:</strong> Untuk <em>N</em> personel dalam satu SPT, diterbitkan <em>N</em> lembar SPPD individual bertanda tangan PPK.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">4</div>
-      <div class="step-content"><strong>Menu Laporan &rarr; Menu Validasi SPJ:</strong> Verifikasi Laporan oleh Supervisor menjadi pemicu otomatis terciptanya berkas draf di menu Validasi SPJ (status awal <code>SPJ Diterima</code>).</div>
+      <div class="step-content"><strong>SPPD &rarr; Laporan Perjalanan Dinas:</strong> Setelah SPPD lengkap, pelaksana menyusun 1 laporan kolektif per SPT (form aplikasi atau unggah PDF/Word). Saat dikirim, antrean langsung muncul di <strong>Tugas Perjalanan Saya</strong> milik <strong>Supervisor &amp; Administrator</strong>.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">5</div>
-      <div class="step-content"><strong>Menu Validasi SPJ &rarr; Menu Dokumen Keuangan:</strong> Menu SPBY, Daftar Nominatif, Tanda Terima, dan Kuitansi terkunci rapat dan menolak pembuatan dokumen selama status di Validasi SPJ belum <code>Validasi Selesai</code>.</div>
+      <div class="step-content"><strong>Laporan Terverifikasi &rarr; Validasi SPJ:</strong> Verifikasi laporan otomatis membentuk entri SPJ tanpa duplikasi. Form input biaya SPJ secara dinamis mengikuti item usulan Nota Dinas dan mendukung volume &times; harga satuan.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">6</div>
-      <div class="step-content"><strong>Menu Kuitansi &rarr; Menu Validasi SPJ &amp; Rekapitulasi:</strong> Eksekusi tombol "Tandai Pembayaran Selesai" pada menu Kuitansi mengubah status induk di menu Validasi SPJ menjadi <code>Pembayaran Selesai</code> dan memasukkan nilainya ke menu Rekapitulasi Realisasi.</div>
+      <div class="step-content"><strong>Validasi Selesai &rarr; SPBY, Nominatif, Tanda Terima &amp; Kuitansi:</strong> Nilai rincian volume &amp; harga dari SPJ langsung tercetak presisi pada Tanda Terima dan dokumen keuangan lainnya. Pelunasan Kuitansi memperbarui status induk SPJ &amp; Rekapitulasi DIPA.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">7</div>
-      <div class="step-content"><strong>Menu Arsip SPJ &rarr; Status Dokumen SPPD:</strong> Pengunggahan berkas scan fisik di menu Arsip SPJ menyelesaikan siklus hidup dokumen dan mengubah status SPPD terkait menjadi <code>Diarsipkan</code>.</div>
+      <div class="step-content"><strong>Arsip SPJ &rarr; Penutupan Siklus:</strong> Pengunggahan scan PDF berkas fisik lengkap menutup siklus perjalanan dan menandai SPPD sebagai <code>Diarsipkan</code>.</div>
     </div>
   </div>
 
+  <!-- SECTION 3: MATRIKS RBAC -->
   <div class="page-break"></div>
-
-  <!-- SECTION 3: MATRIKS HAK AKSES ANTAR ROLE & MENU -->
   <div class="section-title">
-    <span>3. Matriks Hak Akses Antar Menu Berdasarkan Role Pengguna</span>
+    <span>3. Matriks Hak Akses Antar Menu Berdasarkan Role</span>
     <span class="badge badge-purple">RBAC Matrix</span>
   </div>
 
-  <p style="font-size: 8.5pt; color: #64748b; margin-bottom: 6px;">
-    Keterangan Kode: <strong>C</strong> (Create), <strong>R</strong> (Read/Lihat), <strong>U</strong> (Update/Ubah), <strong>D</strong> (Delete/Hapus - <em>Khusus Administrator</em>), <strong>A</strong> (Approval/Verifikasi), <strong>P</strong> (Print/Cetak), <strong>N</strong> (Ambil Nomor), <strong>E</strong> (Export).
+  <p style="font-size: 8pt; color: #64748b; margin-bottom: 5px;">
+    Keterangan: <strong>C</strong> (Create), <strong>R</strong> (Read), <strong>U</strong> (Update), <strong>D</strong> (Delete &mdash; khusus Admin), <strong>A</strong> (Approve/Verifikasi), <strong>P</strong> (Print), <strong>N</strong> (Ambil Nomor), <strong>E</strong> (Export).
   </p>
 
   <table>
     <thead>
       <tr>
-        <th>Kelompok Menu</th>
-        <th>Nama Menu / Submenu</th>
+        <th style="width: 19%;">Kelompok</th>
+        <th style="width: 27%;">Nama Menu</th>
         <th class="text-center">Administrator</th>
         <th class="text-center">Supervisor</th>
         <th class="text-center">Pegawai</th>
@@ -622,125 +620,112 @@
     <tbody>
       <tr>
         <td rowspan="2"><strong>Dashboard &amp; Master</strong></td>
-        <td>Dashboard Monitoring</td>
-        <td class="text-center"><span class="badge badge-success">Full Akses</span></td>
-        <td class="text-center"><span class="badge badge-primary">R (Non-Biaya)</span></td>
-        <td class="text-center"><span class="badge badge-primary">R (Pribadi)</span></td>
-        <td class="text-center"><span class="badge badge-success">R (Keuangan)</span></td>
+        <td>Dashboard &amp; Tugas Saya</td>
+        <td class="text-center"><span class="badge badge-success">Full + Verif</span></td>
+        <td class="text-center"><span class="badge badge-primary">Approval &amp; Verif</span></td>
+        <td class="text-center"><span class="badge badge-primary">Pribadi</span></td>
+        <td class="text-center"><span class="badge badge-success">Keuangan</span></td>
       </tr>
       <tr>
-        <td>Master Data (Pegawai, DIPA, SBM, dll)</td>
+        <td>Master Data &amp; Akun (Reset 2FA)</td>
         <td class="text-center"><span class="badge badge-success">C, R, U, D</span></td>
-        <td class="text-center"><span class="badge badge-primary">R</span></td>
+        <td class="text-center"><span class="badge badge-primary">R (Non-Akun)</span></td>
         <td class="text-center"><span class="badge badge-primary">R (Terbatas)</span></td>
-        <td class="text-center"><span class="badge badge-primary">R</span></td>
+        <td class="text-center"><span class="badge badge-primary">R (Non-Akun)</span></td>
       </tr>
       <tr>
-        <td rowspan="5"><strong>Modul Perjalanan Dinas</strong></td>
-        <td>Nota Dinas</td>
-        <td class="text-center"><span class="badge badge-success">CRUDAGPN</span></td>
-        <td class="text-center"><span class="badge badge-success">CRUAGPN</span></td>
+        <td rowspan="5"><strong>Perjalanan Dinas</strong></td>
+        <td>Nota Dinas (+ Addendum)</td>
+        <td class="text-center"><span class="badge badge-success">CRUDAPNE</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUAPNE</span></td>
         <td class="text-center"><span class="badge badge-warning">R (Scope ND)</span></td>
         <td class="text-center"><span class="badge badge-primary">R</span></td>
       </tr>
       <tr>
         <td>Surat Perintah Tugas (SPT)</td>
-        <td class="text-center"><span class="badge badge-success">CRUDAGPN</span></td>
-        <td class="text-center"><span class="badge badge-success">CRUAGPN</span></td>
-        <td class="text-center"><span class="badge badge-success">CRUGPN (Scope)</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUDAPNE</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUAPNE</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUPN (Scope)</span></td>
         <td class="text-center"><span class="badge badge-primary">R</span></td>
       </tr>
       <tr>
         <td>SPPD Individual</td>
-        <td class="text-center"><span class="badge badge-success">CRUDGPN</span></td>
-        <td class="text-center"><span class="badge badge-success">CRUGPN</span></td>
-        <td class="text-center"><span class="badge badge-success">CRUGPN (Scope)</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUDPN</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUPN</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUPN (Scope)</span></td>
         <td class="text-center"><span class="badge badge-primary">R</span></td>
       </tr>
       <tr>
-        <td>Laporan Perjalanan Dinas</td>
-        <td class="text-center"><span class="badge badge-success">CRUDGP</span></td>
-        <td class="text-center"><span class="badge badge-success">RUAGP (Verif)</span></td>
-        <td class="text-center"><span class="badge badge-success">CRUGP (Scope)</span></td>
+        <td>Laporan Perjalanan (+ Upload)</td>
+        <td class="text-center"><span class="badge badge-success">CRUDAP</span></td>
+        <td class="text-center"><span class="badge badge-success">RUAP (Verif)</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUP (Scope)</span></td>
         <td class="text-center"><span class="badge badge-primary">R</span></td>
       </tr>
       <tr>
         <td>Approval Nota Dinas &amp; SPT</td>
-        <td class="text-center"><span class="badge badge-danger">R, A, D (Koreksi)</span></td>
+        <td class="text-center"><span class="badge badge-danger">R, A (Koreksi)</span></td>
         <td class="text-center"><span class="badge badge-success">R, A (Jabatan)</span></td>
-        <td class="text-center">-</td>
-        <td class="text-center">-</td>
+        <td class="text-center">&mdash;</td>
+        <td class="text-center">&mdash;</td>
       </tr>
       <tr>
-        <td rowspan="6"><strong>Modul Keuangan &amp; SPJ</strong></td>
-        <td>Validasi SPJ dan Pembayaran</td>
+        <td rowspan="5"><strong>Keuangan &amp; SPJ</strong></td>
+        <td>Validasi SPJ (Volume &times; Tarif)</td>
         <td class="text-center"><span class="badge badge-primary">R</span></td>
         <td class="text-center"><span class="badge badge-primary">R</span></td>
         <td class="text-center"><span class="badge badge-warning">R (Scope ND)</span></td>
-        <td class="text-center"><span class="badge badge-success">CRUDAGP</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUAP</span></td>
       </tr>
       <tr>
-        <td>SPBY (Surat Perintah Bayar)</td>
-        <td class="text-center"><span class="badge badge-success">CRUDGP</span></td>
+        <td>SPBY &amp; Daftar Nominatif</td>
+        <td class="text-center"><span class="badge badge-success">CRUDP</span></td>
         <td class="text-center"><span class="badge badge-primary">R</span></td>
         <td class="text-center"><span class="badge badge-warning">R (Scope ND)</span></td>
-        <td class="text-center"><span class="badge badge-success">CRUAGP</span></td>
-      </tr>
-      <tr>
-        <td>Daftar Nominatif</td>
-        <td class="text-center"><span class="badge badge-success">CRUDGP</span></td>
-        <td class="text-center"><span class="badge badge-primary">R</span></td>
-        <td class="text-center"><span class="badge badge-warning">R (Scope ND)</span></td>
-        <td class="text-center"><span class="badge badge-success">CRUAGP</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUP</span></td>
       </tr>
       <tr>
         <td>Tanda Terima &amp; Kuitansi</td>
-        <td class="text-center"><span class="badge badge-success">CRUDGP</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUDP</span></td>
         <td class="text-center"><span class="badge badge-primary">R</span></td>
         <td class="text-center"><span class="badge badge-warning">R (Scope ND)</span></td>
-        <td class="text-center"><span class="badge badge-success">CRUAGP (Pelunasan)</span></td>
+        <td class="text-center"><span class="badge badge-success">CRUAP (Lunas)</span></td>
       </tr>
       <tr>
         <td>Arsip SPJ (Upload PDF Scan)</td>
         <td class="text-center"><span class="badge badge-success">C, R, U</span></td>
-        <td class="text-center">-</td>
-        <td class="text-center">-</td>
+        <td class="text-center">&mdash;</td>
+        <td class="text-center">&mdash;</td>
         <td class="text-center"><span class="badge badge-success">C, R, U</span></td>
       </tr>
       <tr>
-        <td>Rekapitulasi Anggaran</td>
+        <td>Rekapitulasi Anggaran DIPA</td>
         <td class="text-center"><span class="badge badge-success">R, P, E (Full)</span></td>
-        <td class="text-center"><span class="badge badge-primary">R, P, E (Non-Nominal)</span></td>
+        <td class="text-center"><span class="badge badge-primary">R, P, E (Non-Rp)</span></td>
         <td class="text-center"><span class="badge badge-primary">R (Pribadi)</span></td>
         <td class="text-center"><span class="badge badge-success">R, P, E (Full)</span></td>
       </tr>
       <tr>
-        <td rowspan="3"><strong>Sistem &amp; Pengaturan</strong></td>
-        <td>Pengaturan Penomoran</td>
+        <td rowspan="2"><strong>Sistem</strong></td>
+        <td>Pengaturan Nomor &amp; Template</td>
         <td class="text-center"><span class="badge badge-success">CRUD</span></td>
         <td class="text-center"><span class="badge badge-primary">R</span></td>
-        <td class="text-center">-</td>
-        <td class="text-center">-</td>
+        <td class="text-center">&mdash;</td>
+        <td class="text-center">&mdash;</td>
       </tr>
       <tr>
-        <td>Log Aktivitas (Audit Log)</td>
-        <td class="text-center"><span class="badge badge-success">CRUD</span></td>
-        <td class="text-center"><span class="badge badge-primary">R</span></td>
-        <td class="text-center">-</td>
-        <td class="text-center"><span class="badge badge-primary">R</span></td>
-      </tr>
-      <tr>
-        <td>Notifikasi &amp; Manajemen Dokumen</td>
+        <td>Log Aktivitas &amp; Notifikasi</td>
         <td class="text-center"><span class="badge badge-success">Full Akses</span></td>
-        <td class="text-center"><span class="badge badge-primary">R, G, P</span></td>
-        <td class="text-center"><span class="badge badge-primary">R (Scope ND)</span></td>
-        <td class="text-center"><span class="badge badge-primary">R, G, P</span></td>
+        <td class="text-center"><span class="badge badge-primary">R</span></td>
+        <td class="text-center"><span class="badge badge-primary">Notif Pribadi</span></td>
+        <td class="text-center"><span class="badge badge-primary">R</span></td>
       </tr>
     </tbody>
   </table>
 
   <div class="footer-note">
-    Dokumen Panduan Menu, Fungsi, dan Role Bisnis &bull; Antigravity AI Engine &bull; SIMPENAS KPU Kabupaten Gorontalo
+    <span>ESPINAS &mdash; KPU Kabupaten Gorontalo</span>
+    <span>Panduan Menu &amp; Role Bisnis &bull; Sinkron dengan kode aplikasi terbaru (commit 42b0d51)</span>
   </div>
 
 </body>
