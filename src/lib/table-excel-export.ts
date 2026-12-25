@@ -1,6 +1,10 @@
 "use client";
 
-import { downloadBlobFile, requestDownloadFileName } from "./download-file";
+import {
+  downloadBlobFile,
+  requestDownloadFileName,
+  sanitizeFileName,
+} from "./download-file";
 import {
   buildExcelTableWorkbook,
   type BuildExcelTableWorkbookOptions,
@@ -9,9 +13,20 @@ import {
 export type { ExcelCellValue, ExcelTableColumn } from "./table-excel-workbook";
 
 export function exportTableToExcel<Row>(
-  options: BuildExcelTableWorkbookOptions<Row> & { defaultFileName: string },
+  options: BuildExcelTableWorkbookOptions<Row> & {
+    defaultFileName: string;
+    fileName?: string;
+  },
 ) {
-  const fileName = requestDownloadFileName(options.defaultFileName, "xls");
+  let fileName: string | null;
+  if (options.fileName !== undefined) {
+    const cleanBase = sanitizeFileName(
+      options.fileName || options.defaultFileName,
+    ).replace(/\.xls$/i, "");
+    fileName = `${cleanBase}.xls`;
+  } else {
+    fileName = requestDownloadFileName(options.defaultFileName, "xls");
+  }
   if (!fileName) return null;
   const workbook = buildExcelTableWorkbook(options);
   downloadBlobFile(
