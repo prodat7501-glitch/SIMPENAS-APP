@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -80,6 +80,46 @@ export function AppLayout({ children }: AppLayoutProps) {
   const activeAvatar =
     user?.avatar || getStoredAvatar(user?.id, user?.pegawaiId);
   const { notifications, markAllAsRead } = useNotificationStore();
+  const notifDropdownRef = useRef<HTMLDivElement>(null);
+  const userDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Tutup dropdown notifikasi & profil saat klik di luar atau menekan Escape
+  useEffect(() => {
+    if (!notifDropdownOpen && !userDropdownOpen) return;
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (
+        notifDropdownOpen &&
+        notifDropdownRef.current &&
+        target &&
+        !notifDropdownRef.current.contains(target)
+      ) {
+        setNotifDropdownOpen(false);
+      }
+      if (
+        userDropdownOpen &&
+        userDropdownRef.current &&
+        target &&
+        !userDropdownRef.current.contains(target)
+      ) {
+        setUserDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setNotifDropdownOpen(false);
+        setUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [notifDropdownOpen, userDropdownOpen]);
   const visibleNotifications = notifications.filter((notification) =>
     isNotificationVisibleFor(notification, user?.pegawaiId),
   );
@@ -884,7 +924,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             )}
 
             {/* Notifications Dropdown */}
-            <div className="relative">
+            <div ref={notifDropdownRef} className="relative">
               <button
                 onClick={() => {
                   setNotifDropdownOpen(!notifDropdownOpen);
@@ -972,8 +1012,11 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
 
             {/* Profile Dropdown */}
-            <div className="relative">
+            <div ref={userDropdownRef} className="relative">
               <button
+                type="button"
+                aria-expanded={userDropdownOpen}
+                aria-haspopup="menu"
                 onClick={() => {
                   setUserDropdownOpen(!userDropdownOpen);
                   setNotifDropdownOpen(false);
