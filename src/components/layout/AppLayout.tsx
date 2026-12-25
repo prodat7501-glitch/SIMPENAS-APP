@@ -182,7 +182,11 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       // Capitalize first letter
       name = name.charAt(0).toUpperCase() + name.slice(1);
-      breadcrumbs.push({ name, href: currentHref });
+      const breadcrumbHref =
+        currentHref === "/master"
+          ? masterSubmenu[0]?.href || "/master/pegawai"
+          : currentHref;
+      breadcrumbs.push({ name, href: breadcrumbHref });
     });
 
     // Remove redundant root if only dashboard is present
