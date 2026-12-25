@@ -1188,6 +1188,7 @@ Seluruh UI wajib memenuhi prinsip berikut:
 7. **Error Boundary Ramah Pengguna:** Kegagalan render atau cache chunk menampilkan pesan berbahasa Indonesia dengan tombol **Muat Ulang Bersih** untuk membersihkan cache Service Worker.
 8. **Modal Export Data ke Excel Modern (`ExportDataButton`):** Menggantikan dialog native browser (`window.prompt`) pada menu **Nota Dinas**, **SPT**, dan **SPPD** dengan modal modern (ringkasan modul/baris/kolom, input nama file dengan ekstensi `.xls`, pratinjau nama file final, tombol reset default, shortcut `Enter`/`Escape`, dan notifikasi toast sukses).
 9. **Auto-Fill Menimbang & Dasar SPT Terakhir (`SptForm`):** Saat pengguna membuka form **Buat SPT Baru**, sistem otomatis memuat kalimat **Menimbang** dan **Dasar** dari SPT terakhir yang selesai dibuat akun tersebut (lintas perangkat via Google Sheets), disertai banner info hijau dengan tombol **Pakai Terakhir** dan **Default**.
+10. **Auto-Scroll & Sorotan Panel Inline (`/pengaturan`):** Mengklik tombol **Ubah** pada kartu pengaturan nomor menampilkan panel **Ubah Format** tepat di bawah kartu, menandai kartu aktif (`Sedang Diubah`), menggulir layar secara halus (_smooth auto-scroll_), menyorot panel dengan _ring_ oranye sementara, dan memfokuskan input pertama; penyimpanan Booking/Sisipan juga menggulir otomatis ke tabel **Riwayat dan Status Nomor**.
 
 # Penutup
 

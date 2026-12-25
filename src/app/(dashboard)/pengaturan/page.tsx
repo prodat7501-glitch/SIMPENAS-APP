@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CornerDownRight, Edit3, Hash, RefreshCw, Save, X } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
@@ -89,6 +89,14 @@ export default function PengaturanPage() {
     previewNext,
   } = usePenomoran();
   const [editing, setEditing] = useState<NumberingConfig | null>(null);
+  const [editScrollTrigger, setEditScrollTrigger] = useState(0);
+  const [historyScrollTrigger, setHistoryScrollTrigger] = useState(0);
+  const [highlightedPanel, setHighlightedPanel] = useState<
+    "edit" | "history" | null
+  >(null);
+  const editPanelRef = useRef<HTMLDivElement>(null);
+  const editFirstInputRef = useRef<HTMLInputElement>(null);
+  const historyPanelRef = useRef<HTMLDivElement>(null);
   const [bookingSaving, setBookingSaving] = useState(false);
   const [insertSaving, setInsertSaving] = useState(false);
   const [booking, setBooking] = useState<BookingForm>({
@@ -128,6 +136,53 @@ export default function PengaturanPage() {
   const { confirm } = useConfirm();
   const queryClient = useQueryClient();
   const canUpdate = hasPermission("Pengaturan Penomoran", "U");
+
+  // Auto-scroll, fokus input pertama, dan sorot panel Ubah Format saat tombol Ubah diklik
+  useEffect(() => {
+    if (!editing || editScrollTrigger === 0) return;
+    let focusTimer: number | undefined;
+    let clearTimer: number | undefined;
+    const raf = window.requestAnimationFrame(() => {
+      editPanelRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+      setHighlightedPanel("edit");
+      focusTimer = window.setTimeout(() => {
+        editFirstInputRef.current?.focus({ preventScroll: true });
+      }, 280);
+      clearTimer = window.setTimeout(() => {
+        setHighlightedPanel((current) => (current === "edit" ? null : current));
+      }, 1800);
+    });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (focusTimer) window.clearTimeout(focusTimer);
+      if (clearTimer) window.clearTimeout(clearTimer);
+    };
+  }, [editing, editScrollTrigger]);
+
+  // Auto-scroll ke tabel Riwayat dan Status Nomor setelah Booking/Sisipan berhasil
+  useEffect(() => {
+    if (historyScrollTrigger === 0) return;
+    let clearTimer: number | undefined;
+    const raf = window.requestAnimationFrame(() => {
+      historyPanelRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      setHighlightedPanel("history");
+      clearTimer = window.setTimeout(() => {
+        setHighlightedPanel((current) =>
+          current === "history" ? null : current,
+        );
+      }, 1800);
+    });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (clearTimer) window.clearTimeout(clearTimer);
+    };
+  }, [historyScrollTrigger]);
   const preview = useMemo(
     () => (editing ? previewNext(editing) : ""),
     [editing, previewNext],
@@ -201,6 +256,7 @@ export default function PengaturanPage() {
         note: "",
       }));
       refresh();
+      setHistoryScrollTrigger((count) => count + 1);
     } catch (e) {
       addToast(e instanceof Error ? e.message : "Booking nomor gagal", "error");
     } finally {
@@ -241,6 +297,7 @@ export default function PengaturanPage() {
         note: "",
       }));
       refresh();
+      setHistoryScrollTrigger((count) => count + 1);
     } catch (e) {
       addToast(
         e instanceof Error ? e.message : "Gagal menerbitkan nomor sisipan",
@@ -350,8 +407,17 @@ export default function PengaturanPage() {
       )}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {configs.map((item) => (
-          <Card key={item.documentType}>
+        {configs.map((item) => {
+          const isCardEditing = editing?.documentType === item.documentType;
+          return (
+          <Card
+            key={item.documentType}
+            className={
+              isCardEditing
+                ? "border-primary ring-2 ring-primary/25 transition-all"
+                : "transition-all"
+            }
+          >
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
                 <Hash className="h-4 w-4" />
@@ -387,17 +453,147 @@ export default function PengaturanPage() {
               </p>
               {canUpdate && (
                 <Button
-                  variant="outline"
+                  variant={isCardEditing ? "default" : "outline"}
                   className="w-full"
-                  onClick={() => setEditing({ ...item })}
+                  onClick={() => {
+                    setEditing({ ...item });
+                    setEditScrollTrigger((count) => count + 1);
+                  }}
                 >
-                  <Edit3 className="h-4 w-4" /> Ubah
+                  <Edit3 className="h-4 w-4" />{" "}
+                  {isCardEditing ? "Sedang Diubah" : "Ubah"}
                 </Button>
               )}
             </CardContent>
           </Card>
-        ))}
+          );
+        })}
       </div>
+
+      {editing && (
+        <div ref={editPanelRef} className="scroll-mt-4">
+          <Card
+            className={
+              highlightedPanel === "edit"
+                ? "border-primary ring-4 ring-primary/20 shadow-lg transition-all duration-300"
+                : "border-primary/60 shadow-md transition-all duration-300"
+            }
+          >
+            <CardHeader>
+              <CardTitle className="text-sm text-primary">
+                Ubah Format {editing.documentType}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2">
+              <Field label="Format">
+                <Input
+                  ref={editFirstInputRef}
+                  value={editing.format}
+                  onChange={(e) =>
+                    setEditing({ ...editing, format: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="Prefix">
+                <Input
+                  value={editing.prefix}
+                  onChange={(e) =>
+                    setEditing({ ...editing, prefix: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="Suffix">
+                <Input
+                  value={editing.suffix}
+                  onChange={(e) =>
+                    setEditing({ ...editing, suffix: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="Tahun">
+                <Input
+                  type="number"
+                  value={editing.year}
+                  onChange={(e) =>
+                    setEditing({ ...editing, year: Number(e.target.value) })
+                  }
+                />
+              </Field>
+              <Field label="Nomor Berikutnya">
+                <div className="space-y-1">
+                  <Input
+                    type="number"
+                    min={1}
+                    value={editing.runningNumber}
+                    onChange={(e) =>
+                      setEditing({
+                        ...editing,
+                        runningNumber: Number(e.target.value),
+                      })
+                    }
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Nilai 1 menerbitkan 001. Setelah dipakai, sistem otomatis
+                    melanjutkan ke 002 dan seterusnya.
+                  </p>
+                </div>
+              </Field>
+              <Field label="Jumlah Digit">
+                <Input
+                  type="number"
+                  min={1}
+                  max={8}
+                  value={editing.padding}
+                  onChange={(e) =>
+                    setEditing({ ...editing, padding: Number(e.target.value) })
+                  }
+                />
+              </Field>
+              <div className="rounded bg-muted p-3 text-sm md:col-span-2">
+                <span className="text-muted-foreground">
+                  Nomor yang benar-benar akan diterbitkan:
+                </span>{" "}
+                <b>{preview}</b>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Riwayat Booking tetap dipertahankan dan akan dilewati otomatis.
+                  Riwayat Terpakai tanpa dokumen sumber direkonsiliasi saat
+                  pengaturan jenis dokumen yang didukung disimpan.
+                </p>
+              </div>
+              <div className="flex gap-2 md:col-span-2">
+                <Button
+                  onClick={() => {
+                    try {
+                      const result = save(editing);
+                      const actualNumber = previewNext(result.config);
+                      setEditing(null);
+                      void penomoranService.apiSyncConfigs([result.config]);
+                      addToast(
+                        `Pengaturan disimpan. Nomor berikutnya: ${actualNumber}.${
+                          result.reconciledCount
+                            ? ` ${result.reconciledCount} riwayat Terpakai tanpa dokumen dibatalkan.`
+                            : ""
+                        }`,
+                        "success",
+                      );
+                    } catch (e) {
+                      addToast(
+                        e instanceof Error ? e.message : "Data tidak valid",
+                        "error",
+                      );
+                    }
+                  }}
+                >
+                  <Save className="h-4 w-4" /> Simpan
+                </Button>
+                <Button variant="outline" onClick={() => setEditing(null)}>
+                  <X className="h-4 w-4" /> Batal
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {!configs.length && !error && (
         <EmptyState
@@ -619,126 +815,17 @@ export default function PengaturanPage() {
         </Card>
       )}
 
-      {editing && (
-        <Card>
+      <div ref={historyPanelRef} className="scroll-mt-4">
+        <Card
+          className={
+            highlightedPanel === "history"
+              ? "border-primary ring-4 ring-primary/20 shadow-lg transition-all duration-300"
+              : "transition-all duration-300"
+          }
+        >
           <CardHeader>
-            <CardTitle className="text-sm">
-              Ubah Format {editing.documentType}
-            </CardTitle>
+            <CardTitle className="text-sm">Riwayat dan Status Nomor</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2">
-            <Field label="Format">
-              <Input
-                value={editing.format}
-                onChange={(e) =>
-                  setEditing({ ...editing, format: e.target.value })
-                }
-              />
-            </Field>
-            <Field label="Prefix">
-              <Input
-                value={editing.prefix}
-                onChange={(e) =>
-                  setEditing({ ...editing, prefix: e.target.value })
-                }
-              />
-            </Field>
-            <Field label="Suffix">
-              <Input
-                value={editing.suffix}
-                onChange={(e) =>
-                  setEditing({ ...editing, suffix: e.target.value })
-                }
-              />
-            </Field>
-            <Field label="Tahun">
-              <Input
-                type="number"
-                value={editing.year}
-                onChange={(e) =>
-                  setEditing({ ...editing, year: Number(e.target.value) })
-                }
-              />
-            </Field>
-            <Field label="Nomor Berikutnya">
-              <div className="space-y-1">
-                <Input
-                  type="number"
-                  min={1}
-                  value={editing.runningNumber}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      runningNumber: Number(e.target.value),
-                    })
-                  }
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  Nilai 1 menerbitkan 001. Setelah dipakai, sistem otomatis
-                  melanjutkan ke 002 dan seterusnya.
-                </p>
-              </div>
-            </Field>
-            <Field label="Jumlah Digit">
-              <Input
-                type="number"
-                min={1}
-                max={8}
-                value={editing.padding}
-                onChange={(e) =>
-                  setEditing({ ...editing, padding: Number(e.target.value) })
-                }
-              />
-            </Field>
-            <div className="rounded bg-muted p-3 text-sm md:col-span-2">
-              <span className="text-muted-foreground">
-                Nomor yang benar-benar akan diterbitkan:
-              </span>{" "}
-              <b>{preview}</b>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Riwayat Booking tetap dipertahankan dan akan dilewati otomatis.
-                Riwayat Terpakai tanpa dokumen sumber direkonsiliasi saat
-                pengaturan jenis dokumen yang didukung disimpan.
-              </p>
-            </div>
-            <div className="flex gap-2 md:col-span-2">
-              <Button
-                onClick={() => {
-                  try {
-                    const result = save(editing);
-                    const actualNumber = previewNext(result.config);
-                    setEditing(null);
-                    void penomoranService.apiSyncConfigs([result.config]);
-                    addToast(
-                      `Pengaturan disimpan. Nomor berikutnya: ${actualNumber}.${
-                        result.reconciledCount
-                          ? ` ${result.reconciledCount} riwayat Terpakai tanpa dokumen dibatalkan.`
-                          : ""
-                      }`,
-                      "success",
-                    );
-                  } catch (e) {
-                    addToast(
-                      e instanceof Error ? e.message : "Data tidak valid",
-                      "error",
-                    );
-                  }
-                }}
-              >
-                <Save className="h-4 w-4" /> Simpan
-              </Button>
-              <Button variant="outline" onClick={() => setEditing(null)}>
-                <X className="h-4 w-4" /> Batal
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Riwayat dan Status Nomor</CardTitle>
-        </CardHeader>
         <CardContent>
           {!history.length ? (
             <EmptyState
@@ -810,6 +897,7 @@ export default function PengaturanPage() {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }
