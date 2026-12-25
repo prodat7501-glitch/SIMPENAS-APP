@@ -21,7 +21,7 @@ import { ExportDataButton } from "@/components/ui/export-data-button";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Alert } from "@/components/ui/alert";
-import { Plus, X, FileDiff, History } from "lucide-react";
+import { Plus, X, FileDiff, History, Printer } from "lucide-react";
 import {
   NotaDinas,
   type NotaDinasRevision,
@@ -283,6 +283,9 @@ export default function NotaDinasPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<NotaDinas | null>(null);
   const [previewItem, setPreviewItem] = useState<NotaDinas | null>(null);
+  const [previewRevisionLabel, setPreviewRevisionLabel] = useState<
+    string | null
+  >(null);
   const [pendingNumber, setPendingNumber] = useState<string | null>(null);
   const [addendumTarget, setAddendumTarget] = useState<NotaDinas | null>(null);
   const [addendumReason, setAddendumReason] = useState("");
@@ -681,7 +684,10 @@ export default function NotaDinasPage() {
           onRequestAddendum={handleOpenAddendum}
           onViewHistory={(item) => setHistoryItem(item)}
           onDelete={handleDelete}
-          onPreview={(item) => setPreviewItem(item)}
+          onPreview={(item) => {
+            setPreviewRevisionLabel(null);
+            setPreviewItem(item);
+          }}
           canEdit={canUpdate}
           canEditItem={(item) =>
             user?.role === "Administrator" ||
@@ -917,6 +923,35 @@ export default function NotaDinasPage() {
                         {rev.catatanApprovalSebelumnya}
                       </p>
                     )}
+                    <div className="pt-2 flex justify-end border-t border-border/50 mt-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs gap-1.5"
+                        onClick={() => {
+                          const snapshotDoc: NotaDinas = {
+                            ...historyItem,
+                            tanggalBerangkat: rev.tanggalBerangkatSebelumnya,
+                            tanggalKembali: rev.tanggalKembaliSebelumnya,
+                            totalBiaya: rev.totalBiayaSebelumnya,
+                            status: rev.statusSebelumnya as NotaDinas["status"],
+                            catatanRevisi: rev.catatanApprovalSebelumnya,
+                            lampiran:
+                              rev.lampiranSebelumnya?.length > 0
+                                ? rev.lampiranSebelumnya
+                                : historyItem.lampiran,
+                          };
+                          setPreviewRevisionLabel(
+                            `Arsip Sebelum Addendum v${rev.versi}`,
+                          );
+                          setPreviewItem(snapshotDoc);
+                        }}
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                        Lihat / Cetak Versi Ini
+                      </Button>
+                    </div>
                   </div>
                 );
               })}
@@ -935,20 +970,34 @@ export default function NotaDinasPage() {
             {/* Modal Controls */}
             <div className="absolute top-4 right-4 flex items-center gap-2 no-print">
               <PrintExportActions
-                title={`Nota Dinas ${previewItem.nomor}`}
+                title={
+                  previewRevisionLabel
+                    ? `Nota Dinas ${previewItem.nomor} (${previewRevisionLabel})`
+                    : `Nota Dinas ${previewItem.nomor}`
+                }
                 module="Nota Dinas"
-                description={`Mencetak atau mengekspor Nota Dinas ${previewItem.nomor}`}
+                description={`Mencetak atau mengekspor Nota Dinas ${previewItem.nomor}${previewRevisionLabel ? ` — ${previewRevisionLabel}` : ""}`}
                 printLabel="Cetak Fisik"
               />
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => setPreviewItem(null)}
+                onClick={() => {
+                  setPreviewItem(null);
+                  setPreviewRevisionLabel(null);
+                }}
                 className="h-8 w-8 text-black hover:bg-black/10 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </Button>
             </div>
+
+            {previewRevisionLabel && (
+              <div className="no-print mx-6 mt-12 rounded-lg border-2 border-amber-500 bg-amber-100 px-3.5 py-2 text-xs font-bold text-amber-950">
+                Pratinjau {previewRevisionLabel} — Menampilkan data historis
+                sebelum perubahan / Addendum.
+              </div>
+            )}
 
             {/* Kop Surat Resmi */}
             <TemplateHeader />
