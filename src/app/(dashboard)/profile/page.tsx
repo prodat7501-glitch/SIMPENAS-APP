@@ -38,10 +38,11 @@ import { userAccountService } from "@/modules/user-account/user-account.service"
 import { resolveCurrentPegawai } from "@/lib/document-access";
 import {
   getStoredAvatar,
-  processAvatarFile,
   removeStoredAvatar,
   saveStoredAvatar,
+  validateAvatarFile,
 } from "@/lib/profile-avatar";
+import { AvatarCropDialog } from "@/components/profile/AvatarCropDialog";
 import { sanitizeNip18, toProperCase, toUpperText } from "@/lib/text-format";
 
 export default function ProfilePage() {
@@ -88,6 +89,7 @@ export default function ProfilePage() {
   );
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isProcessingAvatar, setIsProcessingAvatar] = useState(false);
+  const [cropSource, setCropSource] = useState<string | null>(null);
 
   // Isi ulang field kepegawaian sekali saat data Master Pegawai/Jabatan/Pangkat selesai dimuat
   useEffect(() => {
@@ -110,16 +112,31 @@ export default function ProfilePage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
 
-  const handleAvatarChange = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !user) return;
 
+    const validationError = validateAvatarFile(file);
+    if (validationError) {
+      addToast(validationError, "error");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => addToast("Gagal membaca berkas foto.", "error");
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setCropSource(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleConfirmCroppedAvatar = async (optimizedAvatar: string) => {
+    if (!user) return;
     setIsProcessingAvatar(true);
     try {
-      const optimizedAvatar = await processAvatarFile(file);
       // Simpan instan di lokal agar tampilan langsung berubah
       saveStoredAvatar(user.id, optimizedAvatar, user.pegawaiId);
       updateProfile(user.name, user.email, optimizedAvatar);
@@ -155,9 +172,10 @@ export default function ProfilePage() {
         description: `Mengunggah foto profil pengguna (${user.name})`,
         user: user.name,
       });
+      setCropSource(null);
     } catch (error) {
       addToast(
-        error instanceof Error ? error.message : "Gagal mengunggah foto profil",
+        error instanceof Error ? error.message : "Gagal menyimpan foto profil",
         "error",
       );
     } finally {
@@ -865,6 +883,14 @@ export default function ProfilePage() {
           </Card>
         </div>
       </div>
+
+      <AvatarCropDialog
+        key={cropSource ?? "closed"}
+        imageSrc={cropSource}
+        isSaving={isProcessingAvatar}
+        onCancel={() => setCropSource(null)}
+        onConfirm={handleConfirmCroppedAvatar}
+      />
     </div>
   );
 }
