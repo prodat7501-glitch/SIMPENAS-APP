@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Area,
   AreaChart,
@@ -30,10 +29,6 @@ const formatJuta = (value: number) =>
   }).format(value)} jt`;
 
 export function DashboardChart({ chart }: { chart: DashboardChartData }) {
-  const hasMonthlyToggle = Boolean(chart.monthlyPoints?.length && chart.summary);
-  const [viewMode, setViewMode] = useState<"monthly" | "cumulative">("monthly");
-
-  const showMonthlyBars = hasMonthlyToggle && viewMode === "monthly";
   const maxPaguJuta = chart.summary
     ? Math.max(1, Number((chart.summary.pagu / 1_000_000).toFixed(2)))
     : undefined;
@@ -43,13 +38,11 @@ export function DashboardChart({ chart }: { chart: DashboardChartData }) {
       <CartesianGrid strokeDasharray="3 3" vertical={false} />
       <XAxis dataKey="name" tick={{ fontSize: 11 }} />
       <YAxis
-        allowDecimals={!showMonthlyBars}
+        allowDecimals={false}
         tick={{ fontSize: 11 }}
         width={52}
         domain={
-          !showMonthlyBars && chart.type === "area" && maxPaguJuta
-            ? [0, maxPaguJuta]
-            : undefined
+          chart.type === "area" && maxPaguJuta ? [0, maxPaguJuta] : undefined
         }
       />
       <Tooltip
@@ -69,41 +62,11 @@ export function DashboardChart({ chart }: { chart: DashboardChartData }) {
 
   return (
     <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-        <div>
-          <h2 className="text-base font-bold text-foreground">{chart.title}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {showMonthlyBars
-              ? "Nominal realisasi kuitansi selesai per bulan (dalam juta rupiah)."
-              : chart.description}
-          </p>
-        </div>
-        {hasMonthlyToggle && (
-          <div className="inline-flex rounded-xl border border-border bg-muted/40 p-1 self-start">
-            <button
-              type="button"
-              onClick={() => setViewMode("monthly")}
-              className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
-                viewMode === "monthly"
-                  ? "bg-card text-primary shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Realisasi Bulanan
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("cumulative")}
-              className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
-                viewMode === "cumulative"
-                  ? "bg-card text-primary shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Akumulasi vs Pagu
-            </button>
-          </div>
-        )}
+      <div>
+        <h2 className="text-base font-bold text-foreground">{chart.title}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {chart.description}
+        </p>
       </div>
 
       {/* Ringkasan Progress Serapan DIPA */}
@@ -151,20 +114,9 @@ export function DashboardChart({ chart }: { chart: DashboardChartData }) {
         </div>
       )}
 
-      <div className="h-72 w-full">
+      <div className="h-80 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          {showMonthlyBars ? (
-            <BarChart data={chart.monthlyPoints}>
-              {common}
-              <Bar
-                dataKey="primary"
-                name="Realisasi Bulanan"
-                fill="var(--primary)"
-                radius={[6, 6, 0, 0]}
-                maxBarSize={42}
-              />
-            </BarChart>
-          ) : chart.type === "bar" ? (
+          {chart.type === "bar" ? (
             <BarChart data={chart.points}>
               {common}
               <Bar
@@ -203,18 +155,16 @@ export function DashboardChart({ chart }: { chart: DashboardChartData }) {
                 name={chart.primaryLabel}
                 stroke="var(--primary)"
                 fill="var(--primary)"
-                fillOpacity={0.08}
-                strokeWidth={2}
+                fillOpacity={0.12}
               />
               {chart.secondaryLabel && (
                 <Area
                   type="monotone"
                   dataKey="secondary"
                   name={chart.secondaryLabel}
-                  stroke="#059669"
-                  fill="#059669"
-                  fillOpacity={0.22}
-                  strokeWidth={2.5}
+                  stroke="var(--accent)"
+                  fill="var(--accent)"
+                  fillOpacity={0.18}
                 />
               )}
             </AreaChart>

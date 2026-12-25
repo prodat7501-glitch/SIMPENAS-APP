@@ -27,6 +27,8 @@ import {
   ClipboardList,
   Archive,
   UserCog,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -52,6 +54,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [masterMenuOpen, setMasterMenuOpen] = useState(false);
@@ -88,7 +91,26 @@ export function AppLayout({ children }: AppLayoutProps) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
+    try {
+      if (localStorage.getItem("espinas_sidebar_collapsed") === "true") {
+        setSidebarCollapsed(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, []);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("espinas_sidebar_collapsed", String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   // Redirect to login if mounted & hydrated but session is missing
   useEffect(() => {
@@ -326,43 +348,75 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Sidebar Navigation */}
       <aside
         className={cn(
-          "fixed top-0 bottom-0 left-0 z-50 flex flex-col w-72 bg-sidebar border-r border-sidebar-border transition-transform duration-200 lg:static lg:translate-x-0",
+          "fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-200 lg:static lg:translate-x-0",
+          sidebarCollapsed ? "w-72 lg:w-20" : "w-72",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
         {/* Sidebar Brand Header */}
-        <div className="flex min-h-24 items-center justify-between gap-2 border-b border-sidebar-border px-3.5 py-3">
-          <Link href="/dashboard" className="flex min-w-0 flex-col gap-1.5">
-            <div className="flex items-center gap-2">
+        <div
+          className={cn(
+            "flex items-center border-b border-sidebar-border transition-all",
+            sidebarCollapsed
+              ? "min-h-20 justify-center px-2 py-3"
+              : "min-h-24 justify-between gap-2 px-3.5 py-3",
+          )}
+        >
+          <Link
+            href="/dashboard"
+            title="ESPINAS — KPU Kabupaten Gorontalo"
+            className={cn(
+              "flex min-w-0",
+              sidebarCollapsed ? "flex-col items-center gap-1.5" : "flex-col gap-1.5",
+            )}
+          >
+            <div
+              className={cn(
+                "flex items-center",
+                sidebarCollapsed ? "gap-1" : "gap-2",
+              )}
+            >
               <Image
                 src="/images/logo-kpu.png"
                 alt="Logo KPU"
                 width={34}
                 height={34}
                 priority
-                className="h-8.5 w-8.5 shrink-0 object-contain"
+                className={cn(
+                  "shrink-0 object-contain",
+                  sidebarCollapsed ? "h-7 w-7" : "h-8.5 w-8.5",
+                )}
               />
-              <span className="h-6 w-px bg-sidebar-border shrink-0" />
+              {!sidebarCollapsed && (
+                <span className="h-6 w-px bg-sidebar-border shrink-0" />
+              )}
               <Image
                 src="/images/logo-espinas.png"
                 alt="Logo ESPINAS"
                 width={34}
                 height={34}
                 priority
-                className="h-8.5 w-8.5 shrink-0 object-contain"
+                className={cn(
+                  "shrink-0 object-contain",
+                  sidebarCollapsed ? "h-7 w-7" : "h-8.5 w-8.5",
+                )}
               />
-              <span className="min-w-0 leading-tight">
-                <span className="block text-base font-black tracking-tight text-primary">
-                  ESPINAS
+              {!sidebarCollapsed && (
+                <span className="min-w-0 leading-tight">
+                  <span className="block text-base font-black tracking-tight text-primary">
+                    ESPINAS
+                  </span>
+                  <span className="block text-[9px] font-bold text-sidebar-foreground/75 truncate">
+                    KPU Kab. Gorontalo
+                  </span>
                 </span>
-                <span className="block text-[9px] font-bold text-sidebar-foreground/75 truncate">
-                  KPU Kab. Gorontalo
-                </span>
-              </span>
+              )}
             </div>
-            <span className="block text-[8.5px] font-semibold leading-snug tracking-tight text-sidebar-foreground/65">
-              Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik
-            </span>
+            {!sidebarCollapsed && (
+              <span className="block text-[8.5px] font-semibold leading-snug tracking-tight text-sidebar-foreground/65">
+                Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik
+              </span>
+            )}
           </Link>
           <button
             onClick={() => setSidebarOpen(false)}
@@ -373,41 +427,63 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
 
         {/* Sidebar Content Links */}
-        <nav className="flex-1 px-4 py-6 overflow-y-auto space-y-1">
+        <nav
+          className={cn(
+            "flex-1 py-6 overflow-y-auto space-y-1",
+            sidebarCollapsed ? "px-2.5" : "px-4",
+          )}
+        >
           {/* Dashboard URL */}
           <Link
             href="/dashboard"
+            title="Dashboard"
             className={cn(
-              "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all",
+              "flex items-center rounded-lg text-sm font-semibold transition-all",
+              sidebarCollapsed ? "justify-center p-3" : "gap-3 px-4 py-3",
               isActive("/dashboard")
                 ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
                 : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             )}
           >
-            <LayoutDashboard className="w-5 h-5" />
-            <span>Dashboard</span>
+            <LayoutDashboard className="w-5 h-5 shrink-0" />
+            {!sidebarCollapsed && <span>Dashboard</span>}
           </Link>
 
           {/* Master Submenu Group */}
           {showMaster && (
             <div>
               <button
-                onClick={() => setMasterMenuOpen(!masterMenuOpen)}
+                onClick={() => {
+                  if (sidebarCollapsed) {
+                    setSidebarCollapsed(false);
+                    setMasterMenuOpen(true);
+                  } else {
+                    setMasterMenuOpen(!masterMenuOpen);
+                  }
+                }}
                 aria-expanded={masterMenuOpen}
-                className="flex items-center justify-between w-full px-4 py-3 rounded-lg text-sm font-semibold text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all"
+                title="Master Data"
+                className={cn(
+                  "flex items-center w-full rounded-lg text-sm font-semibold text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all",
+                  sidebarCollapsed
+                    ? "justify-center p-3"
+                    : "justify-between px-4 py-3",
+                )}
               >
                 <div className="flex items-center gap-3">
-                  <Users className="w-5 h-5" />
-                  <span>Master Data</span>
+                  <Users className="w-5 h-5 shrink-0" />
+                  {!sidebarCollapsed && <span>Master Data</span>}
                 </div>
-                <ChevronDown
-                  className={cn(
-                    "w-4 h-4 transition-transform duration-200",
-                    masterMenuOpen && "rotate-180",
-                  )}
-                />
+                {!sidebarCollapsed && (
+                  <ChevronDown
+                    className={cn(
+                      "w-4 h-4 transition-transform duration-200",
+                      masterMenuOpen && "rotate-180",
+                    )}
+                  />
+                )}
               </button>
-              {masterMenuOpen && (
+              {masterMenuOpen && !sidebarCollapsed && (
                 <div className="mt-1 ml-4 pl-4 border-l border-sidebar-border space-y-1">
                   {masterSubmenu.map((sub) => (
                     <Link
@@ -420,7 +496,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                           : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent",
                       )}
                     >
-                      <sub.icon className="w-4 h-4" />
+                      <sub.icon className="w-4 h-4 shrink-0" />
                       <span>{sub.name}</span>
                     </Link>
                   ))}
@@ -433,22 +509,37 @@ export function AppLayout({ children }: AppLayoutProps) {
           {showTransaksi && (
             <div>
               <button
-                onClick={() => setTransaksiMenuOpen(!transaksiMenuOpen)}
+                onClick={() => {
+                  if (sidebarCollapsed) {
+                    setSidebarCollapsed(false);
+                    setTransaksiMenuOpen(true);
+                  } else {
+                    setTransaksiMenuOpen(!transaksiMenuOpen);
+                  }
+                }}
                 aria-expanded={transaksiMenuOpen}
-                className="flex items-center justify-between w-full px-4 py-3 rounded-lg text-sm font-semibold text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all"
+                title="Perjalanan Dinas"
+                className={cn(
+                  "flex items-center w-full rounded-lg text-sm font-semibold text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all",
+                  sidebarCollapsed
+                    ? "justify-center p-3"
+                    : "justify-between px-4 py-3",
+                )}
               >
                 <div className="flex items-center gap-3">
-                  <FileText className="w-5 h-5" />
-                  <span>Perjalanan Dinas</span>
+                  <FileText className="w-5 h-5 shrink-0" />
+                  {!sidebarCollapsed && <span>Perjalanan Dinas</span>}
                 </div>
-                <ChevronDown
-                  className={cn(
-                    "w-4 h-4 transition-transform duration-200",
-                    transaksiMenuOpen && "rotate-180",
-                  )}
-                />
+                {!sidebarCollapsed && (
+                  <ChevronDown
+                    className={cn(
+                      "w-4 h-4 transition-transform duration-200",
+                      transaksiMenuOpen && "rotate-180",
+                    )}
+                  />
+                )}
               </button>
-              {transaksiMenuOpen && (
+              {transaksiMenuOpen && !sidebarCollapsed && (
                 <div className="mt-1 ml-4 pl-4 border-l border-sidebar-border space-y-1">
                   {transaksiSubmenu.map((sub) => (
                     <Link
@@ -461,7 +552,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                           : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent",
                       )}
                     >
-                      <sub.icon className="w-4 h-4" />
+                      <sub.icon className="w-4 h-4 shrink-0" />
                       <span>{sub.name}</span>
                     </Link>
                   ))}
@@ -474,22 +565,37 @@ export function AppLayout({ children }: AppLayoutProps) {
           {showKeuangan && (
             <div>
               <button
-                onClick={() => setKeuanganMenuOpen(!keuanganMenuOpen)}
+                onClick={() => {
+                  if (sidebarCollapsed) {
+                    setSidebarCollapsed(false);
+                    setKeuanganMenuOpen(true);
+                  } else {
+                    setKeuanganMenuOpen(!keuanganMenuOpen);
+                  }
+                }}
                 aria-expanded={keuanganMenuOpen}
-                className="flex items-center justify-between w-full px-4 py-3 rounded-lg text-sm font-semibold text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all"
+                title="Administrasi Keuangan"
+                className={cn(
+                  "flex items-center w-full rounded-lg text-sm font-semibold text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-all",
+                  sidebarCollapsed
+                    ? "justify-center p-3"
+                    : "justify-between px-4 py-3",
+                )}
               >
                 <div className="flex items-center gap-3">
-                  <Wallet className="w-5 h-5" />
-                  <span>Administrasi Keuangan</span>
+                  <Wallet className="w-5 h-5 shrink-0" />
+                  {!sidebarCollapsed && <span>Administrasi Keuangan</span>}
                 </div>
-                <ChevronDown
-                  className={cn(
-                    "w-4 h-4 transition-transform duration-200",
-                    keuanganMenuOpen && "rotate-180",
-                  )}
-                />
+                {!sidebarCollapsed && (
+                  <ChevronDown
+                    className={cn(
+                      "w-4 h-4 transition-transform duration-200",
+                      keuanganMenuOpen && "rotate-180",
+                    )}
+                  />
+                )}
               </button>
-              {keuanganMenuOpen && (
+              {keuanganMenuOpen && !sidebarCollapsed && (
                 <div className="mt-1 ml-4 pl-4 border-l border-sidebar-border space-y-1">
                   {keuanganSubmenu.map((sub) => (
                     <Link
@@ -502,7 +608,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                           : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent",
                       )}
                     >
-                      <sub.icon className="w-4 h-4" />
+                      <sub.icon className="w-4 h-4 shrink-0" />
                       <span>{sub.name}</span>
                     </Link>
                   ))}
@@ -515,133 +621,167 @@ export function AppLayout({ children }: AppLayoutProps) {
           {showRekap && (
             <Link
               href="/rekapitulasi"
+              title="Rekapitulasi"
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all",
+                "flex items-center rounded-lg text-sm font-semibold transition-all",
+                sidebarCollapsed ? "justify-center p-3" : "gap-3 px-4 py-3",
                 isActive("/rekapitulasi")
                   ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
                   : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               )}
             >
-              <BarChart3Icon className="w-5 h-5" />
-              <span>Rekapitulasi</span>
+              <BarChart3Icon className="w-5 h-5 shrink-0" />
+              {!sidebarCollapsed && <span>Rekapitulasi</span>}
             </Link>
           )}
 
           {showPengaturan && (
             <Link
               href="/pengaturan"
+              title="Pengaturan"
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all",
+                "flex items-center rounded-lg text-sm font-semibold transition-all",
+                sidebarCollapsed ? "justify-center p-3" : "gap-3 px-4 py-3",
                 isActive("/pengaturan")
                   ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
                   : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               )}
             >
-              <Settings className="w-5 h-5" />
-              <span>Pengaturan</span>
+              <Settings className="w-5 h-5 shrink-0" />
+              {!sidebarCollapsed && <span>Pengaturan</span>}
             </Link>
           )}
 
           {hasPermission("Manajemen Dokumen", "R") && (
             <Link
               href="/dokumen"
+              title="Manajemen Dokumen"
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all",
+                "flex items-center rounded-lg text-sm font-semibold transition-all",
+                sidebarCollapsed ? "justify-center p-3" : "gap-3 px-4 py-3",
                 isActive("/dokumen")
                   ? "bg-sidebar-primary text-sidebar-primary-foreground"
                   : "text-sidebar-foreground/80 hover:bg-sidebar-accent",
               )}
             >
-              <FolderOpen className="w-5 h-5" />
-              <span>Manajemen Dokumen</span>
+              <FolderOpen className="w-5 h-5 shrink-0" />
+              {!sidebarCollapsed && <span>Manajemen Dokumen</span>}
             </Link>
           )}
           {hasPermission("Notifikasi", "R") && (
             <Link
               href="/notifikasi"
+              title="Notifikasi"
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all",
+                "flex items-center rounded-lg text-sm font-semibold transition-all",
+                sidebarCollapsed ? "justify-center p-3" : "gap-3 px-4 py-3",
                 isActive("/notifikasi")
                   ? "bg-sidebar-primary text-sidebar-primary-foreground"
                   : "text-sidebar-foreground/80 hover:bg-sidebar-accent",
               )}
             >
-              <Bell className="w-5 h-5" />
-              <span>Notifikasi</span>
+              <Bell className="w-5 h-5 shrink-0" />
+              {!sidebarCollapsed && <span>Notifikasi</span>}
             </Link>
           )}
           {hasPermission("Log Aktivitas", "R") && (
             <Link
               href="/log-aktivitas"
+              title="Log Aktivitas"
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all",
+                "flex items-center rounded-lg text-sm font-semibold transition-all",
+                sidebarCollapsed ? "justify-center p-3" : "gap-3 px-4 py-3",
                 isActive("/log-aktivitas")
                   ? "bg-sidebar-primary text-sidebar-primary-foreground"
                   : "text-sidebar-foreground/80 hover:bg-sidebar-accent",
               )}
             >
-              <ClipboardList className="w-5 h-5" />
-              <span>Log Aktivitas</span>
+              <ClipboardList className="w-5 h-5 shrink-0" />
+              {!sidebarCollapsed && <span>Log Aktivitas</span>}
             </Link>
           )}
         </nav>
 
         {/* Sidebar User Footer */}
-        <div className="p-3.5 border-t border-sidebar-border bg-sidebar-accent/30">
-          <Link
-            href="/profile"
-            className="block rounded-xl border border-sidebar-border/80 bg-card/80 p-3 shadow-xs transition-colors hover:border-primary/40 hover:bg-card"
-            title="Buka Profil Saya"
-          >
-            <div className="flex flex-col items-center text-center gap-2">
-              <div className="w-20 h-20 rounded-xl border-2 border-primary/25 bg-primary/10 overflow-hidden flex items-center justify-center text-primary font-black text-2xl shadow-sm shrink-0">
-                {activeAvatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={activeAvatar}
-                    alt={user?.name || "Foto profil"}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  user?.name?.charAt(0)?.toUpperCase() || "U"
-                )}
+        <div
+          className={cn(
+            "border-t border-sidebar-border bg-sidebar-accent/30",
+            sidebarCollapsed ? "p-2.5 flex justify-center" : "p-3.5",
+          )}
+        >
+          {sidebarCollapsed ? (
+            <Link
+              href="/profile"
+              title={`${user?.name || "Profil Saya"}\nNIP: ${sidebarNip}\nJabatan: ${sidebarJabatan}\nPangkat: ${sidebarPangkat}`}
+              className="w-11 h-11 rounded-xl border-2 border-primary/25 bg-primary/10 overflow-hidden flex items-center justify-center text-primary font-black text-base shadow-sm hover:border-primary/60 transition-colors"
+            >
+              {activeAvatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={activeAvatar}
+                  alt={user?.name || "Foto profil"}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                user?.name?.charAt(0)?.toUpperCase() || "U"
+              )}
+            </Link>
+          ) : (
+            <Link
+              href="/profile"
+              className="block rounded-xl border border-sidebar-border/80 bg-card/80 p-3 shadow-xs transition-colors hover:border-primary/40 hover:bg-card"
+              title="Buka Profil Saya"
+            >
+              <div className="flex flex-col items-center text-center gap-2">
+                <div className="w-20 h-20 rounded-xl border-2 border-primary/25 bg-primary/10 overflow-hidden flex items-center justify-center text-primary font-black text-2xl shadow-sm shrink-0">
+                  {activeAvatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={activeAvatar}
+                      alt={user?.name || "Foto profil"}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    user?.name?.charAt(0)?.toUpperCase() || "U"
+                  )}
+                </div>
+                <div className="w-full min-w-0">
+                  <p className="text-xs font-extrabold text-foreground leading-snug break-words">
+                    {user?.name || "Nama Pengguna"}
+                  </p>
+                  <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[9.5px] font-bold text-primary">
+                    {user?.role || "Role Hak Akses"}
+                  </span>
+                </div>
               </div>
-              <div className="w-full min-w-0">
-                <p className="text-xs font-extrabold text-foreground leading-snug break-words">
-                  {user?.name || "Nama Pengguna"}
-                </p>
-                <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[9.5px] font-bold text-primary">
-                  {user?.role || "Role Hak Akses"}
-                </span>
+              <div className="mt-2.5 pt-2 border-t border-sidebar-border/70 space-y-1 text-[10px] leading-tight">
+                <div className="flex justify-between gap-2">
+                  <span className="text-sidebar-foreground/60 shrink-0">NIP</span>
+                  <span className="font-mono font-semibold text-foreground text-right truncate">
+                    {sidebarNip}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-sidebar-foreground/60 shrink-0">Jabatan</span>
+                  <span
+                    className="font-semibold text-foreground text-right leading-snug line-clamp-2"
+                    title={sidebarJabatan}
+                  >
+                    {sidebarJabatan}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-sidebar-foreground/60 shrink-0">Pangkat</span>
+                  <span
+                    className="font-semibold text-foreground text-right leading-snug line-clamp-2"
+                    title={sidebarPangkat}
+                  >
+                    {sidebarPangkat}
+                  </span>
+                </div>
               </div>
-            </div>
-            <div className="mt-2.5 pt-2 border-t border-sidebar-border/70 space-y-1 text-[10px] leading-tight">
-              <div className="flex justify-between gap-2">
-                <span className="text-sidebar-foreground/60 shrink-0">NIP</span>
-                <span className="font-mono font-semibold text-foreground text-right truncate">
-                  {sidebarNip}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-sidebar-foreground/60 shrink-0">Jabatan</span>
-                <span
-                  className="font-semibold text-foreground text-right leading-snug line-clamp-2"
-                  title={sidebarJabatan}
-                >
-                  {sidebarJabatan}
-                </span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-sidebar-foreground/60 shrink-0">Pangkat</span>
-                <span
-                  className="font-semibold text-foreground text-right leading-snug line-clamp-2"
-                  title={sidebarPangkat}
-                >
-                  {sidebarPangkat}
-                </span>
-              </div>
-            </div>
-          </Link>
+            </Link>
+          )}
         </div>
       </aside>
 
@@ -649,14 +789,37 @@ export function AppLayout({ children }: AppLayoutProps) {
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header Topbar */}
         <header className="flex items-center justify-between h-16 px-6 bg-card border-b border-border shadow-sm">
-          <div className="flex items-center gap-4">
-            {/* Sidebar toggle button */}
+          <div className="flex items-center gap-3">
+            {/* Sidebar toggle button (mobile) */}
             <button
               onClick={() => setSidebarOpen(true)}
               aria-label="Buka navigasi"
               className="p-1 rounded-md hover:bg-muted text-foreground lg:hidden"
             >
               <Menu className="w-6 h-6" />
+            </button>
+
+            {/* Sidebar minimize/expand button (desktop) */}
+            <button
+              type="button"
+              onClick={toggleSidebarCollapsed}
+              aria-label={
+                sidebarCollapsed
+                  ? "Perluas panel menu"
+                  : "Minimalkan panel menu"
+              }
+              title={
+                sidebarCollapsed
+                  ? "Tampilkan tulisan menu"
+                  : "Sembunyikan tulisan menu (mode ikon)"
+              }
+              className="hidden lg:inline-flex items-center justify-center p-2 rounded-lg border border-border/70 bg-muted/30 hover:bg-muted text-foreground transition-colors cursor-pointer"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="w-4 h-4 text-primary" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
             </button>
 
             {/* Dynamic Breadcrumbs */}
