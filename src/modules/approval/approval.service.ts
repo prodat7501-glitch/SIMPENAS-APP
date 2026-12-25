@@ -172,30 +172,12 @@ export const getLatestApprovalNote = (
 
 export const approvalService = {
   listPending: async (user: UserSession): Promise<ApprovalItem[]> => {
-    const [remoteNotas, remoteSpts] = await Promise.all([
-      notaDinasService.apiGetAll().catch(() => []),
-      sptService.apiGetAll().catch(() => []),
+    const [notas, spts] = await Promise.all([
+      notaDinasService.apiGetAll(),
+      sptService.apiGetAll(),
     ]);
-
-    const localNotas = notaDinasService.getAll();
-    const notasMap = new Map<string, NotaDinas>();
-    localNotas.forEach((n) => {
-      if (n.id) notasMap.set(n.id, n);
-    });
-    remoteNotas.forEach((n) => {
-      if (n.id) notasMap.set(n.id, n);
-    });
-    const notas = Array.from(notasMap.values());
-
-    const localSpts = sptService.getAll();
-    const sptsMap = new Map<string, Spt>();
-    localSpts.forEach((s) => {
-      if (s.id) sptsMap.set(s.id, s);
-    });
-    remoteSpts.forEach((s) => {
-      if (s.id) sptsMap.set(s.id, s);
-    });
-    const spts = Array.from(sptsMap.values());
+    notaDinasService.saveAll(notas);
+    sptService.saveAll(spts);
 
     const pending: ApprovalItem[] = [
       ...notas
@@ -258,12 +240,16 @@ export const approvalService = {
   ): Promise<ApprovalHistory> => {
     const data = approvalDecisionSchema.parse(input);
     const isNotaDinas = data.documentType === "Nota Dinas";
-    const items = isNotaDinas ? notaDinasService.getAll() : sptService.getAll();
+    // Selalu ambil data terbaru langsung dari server (bukan localStorage) agar keputusan approval selalu real-time
+    const [notas, spts] = await Promise.all([
+      notaDinasService.apiGetAll(),
+      isNotaDinas ? Promise.resolve([] as Spt[]) : sptService.apiGetAll(),
+    ]);
+    const items = isNotaDinas ? notas : spts;
     const target = items.find((item) => item.id === data.documentId);
     if (!target) throw new Error(`${data.documentType} tidak ditemukan.`);
     if (target.status !== "Menunggu Approval")
       throw new Error(`${data.documentType} tidak lagi menunggu approval.`);
-    const notas = notaDinasService.getAll();
     const approvalItem = {
       ...target,
       documentType: data.documentType,
@@ -276,31 +262,31 @@ export const approvalService = {
       );
     }
     const catatanRevisi = data.catatan.trim();
-    const updatedItems = items.map((item) =>
-      item.id === data.documentId
-        ? { ...item, status: data.decision, catatanRevisi }
-        : item,
-    );
+    // Simpan keputusan langsung ke server terlebih dahulu (tanpa menyimpan lokal bila gagal)
     if (isNotaDinas) {
-      notaDinasService.saveAll(updatedItems as NotaDinas[]);
-      try {
-        await notaDinasService.apiUpdate(data.documentId, {
-          status: data.decision,
-          catatanRevisi,
-        });
-      } catch (e) {
-        console.warn("Gagal update status nota dinas ke cloud:", e);
-      }
+      await notaDinasService.apiUpdate(data.documentId, {
+        status: data.decision,
+        catatanRevisi,
+      });
+      notaDinasService.saveAll(
+        (items as NotaDinas[]).map((item) =>
+          item.id === data.documentId
+            ? { ...item, status: data.decision, catatanRevisi }
+            : item,
+        ),
+      );
     } else {
-      sptService.saveAll(updatedItems as Spt[]);
-      try {
-        await sptService.apiUpdate(data.documentId, {
-          status: data.decision,
-          catatanRevisi,
-        });
-      } catch (e) {
-        console.warn("Gagal update status spt ke cloud:", e);
-      }
+      await sptService.apiUpdate(data.documentId, {
+        status: data.decision,
+        catatanRevisi,
+      });
+      sptService.saveAll(
+        (items as Spt[]).map((item) =>
+          item.id === data.documentId
+            ? { ...item, status: data.decision, catatanRevisi }
+            : item,
+        ),
+      );
     }
     const recipientPegawaiId = isNotaDinas
       ? getNotaDinasCreatorPegawaiId(target as NotaDinas)
