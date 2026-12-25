@@ -64,7 +64,15 @@ const buildLines = (input: PdfDocumentInput) => {
     lines.push("");
   });
 
-  lines.push(input.template.footer);
+  const footerText = String(input.template.footer ?? "").trim();
+  if (
+    footerText &&
+    !/^dokumen resmi (espinas|simpenas) kpu kabupaten gorontalo\.?$/i.test(
+      footerText,
+    )
+  ) {
+    lines.push(footerText);
+  }
   return lines;
 };
 

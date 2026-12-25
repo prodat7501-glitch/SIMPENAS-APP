@@ -21,10 +21,15 @@ interface State {
   update: (value: TemplateConfig) => Promise<void>;
 }
 
+const isLegacyAppFooter = (value?: string) =>
+  /^dokumen resmi (espinas|simpenas) kpu kabupaten gorontalo\.?$/i.test(
+    String(value ?? "").trim(),
+  );
+
 const defaultConfig: TemplateConfig = {
   namaInstansi: "KOMISI PEMILIHAN UMUM KABUPATEN GORONTALO",
   alamat: "Jl. Katili Dulanimo Kelurahan Kayumerah Kecamatan Limboto",
-  footer: "Dokumen resmi ESPINAS KPU Kabupaten Gorontalo",
+  footer: "",
   ukuranKertas: "F4",
   margin: 20,
   penandatanganId: "",
@@ -47,7 +52,10 @@ export const useTemplateStore = create<State>()(
           },
           () => get().config
         );
-        set({ config: loaded });
+        const normalizedFooter = isLegacyAppFooter(loaded?.footer)
+          ? ""
+          : (loaded?.footer ?? "");
+        set({ config: { ...loaded, footer: normalizedFooter } });
       },
       update: async (config) => {
         set({ config });
@@ -64,7 +72,9 @@ export const useTemplateStore = create<State>()(
       name: "simpenas-template-config",
       merge: (persisted, current) => {
         const saved = persisted as Partial<State>;
-        return { ...current, ...saved, config: { ...current.config, ...saved.config } };
+        const merged = { ...current.config, ...saved.config };
+        if (isLegacyAppFooter(merged.footer)) merged.footer = "";
+        return { ...current, ...saved, config: merged };
       },
     },
   ),

@@ -22,7 +22,16 @@ export function TemplateHeader() {
 }
 export function TemplateFooter() {
   const template = useDocumentTemplate();
-  return <footer className="mt-auto border-t border-black pt-2 text-[10px] text-gray-500" style={{ textAlign: template.alignment }}>{template.footer}</footer>;
+  const footerText = String(template.footer ?? "").trim();
+  if (
+    !footerText ||
+    /^dokumen resmi (espinas|simpenas) kpu kabupaten gorontalo\.?$/i.test(
+      footerText,
+    )
+  ) {
+    return null;
+  }
+  return <footer className="mt-auto border-t border-black pt-2 text-[10px] text-gray-500" style={{ textAlign: template.alignment }}>{footerText}</footer>;
 }
 export function DocumentTemplate({ children, includeHeader = true }: { children: ReactNode; includeHeader?: boolean }) {
   const template = useDocumentTemplate();
