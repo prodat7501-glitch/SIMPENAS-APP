@@ -94,8 +94,10 @@ export class AuthService {
             email: String(userObj.email || ""),
             pegawaiId: userObj.pegawaiId || userObj.pegawai_id ? String(userObj.pegawaiId || userObj.pegawai_id) : undefined,
             avatar:
-              typeof userObj.avatar === "string" && userObj.avatar
-                ? userObj.avatar
+              typeof (userObj.avatarUrl || userObj.avatar_url || userObj.avatar) ===
+                "string" &&
+              String(userObj.avatarUrl || userObj.avatar_url || userObj.avatar).trim()
+                ? String(userObj.avatarUrl || userObj.avatar_url || userObj.avatar).trim()
                 : getStoredAvatar(
                     accountId ||
                       (username.toLowerCase() === "admin"
@@ -179,6 +181,10 @@ export class AuthService {
           role: (userObj.role as UserRole) || "Pegawai",
           email: String(userObj.email || ""),
           pegawaiId: userObj.pegawaiId || userObj.pegawai_id ? String(userObj.pegawaiId || userObj.pegawai_id) : undefined,
+          avatar:
+            userObj.avatarUrl || userObj.avatar_url || userObj.avatar
+              ? String(userObj.avatarUrl || userObj.avatar_url || userObj.avatar)
+              : undefined,
         };
       },
       () => null,

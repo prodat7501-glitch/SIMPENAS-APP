@@ -11,7 +11,7 @@
 // Konfigurasi Header Kolom untuk Setiap Lembar Kerja (Sheet)
 var SCHEMA_DEFINITIONS = {
   user_accounts: [
-    "id", "username", "name", "email", "role", "password_hash", "is_active", "pegawai_id", "created_at", "updated_at", "totp_secret", "is_totp_active"
+    "id", "username", "name", "email", "role", "password_hash", "is_active", "pegawai_id", "created_at", "updated_at", "totp_secret", "is_totp_active", "avatar_url"
   ],
   pegawai: [
     "id", "nip", "nama", "jabatan_id", "unit_kerja_id", "pangkat_id", "kategori_pegawai", "role_aplikasi", "status", "created_at", "updated_at"
@@ -140,11 +140,99 @@ var SHEET_MAP = {
  */
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu("⚡ SIMPENAS")
+    .createMenu("⚡ ESPINAS")
     .addItem("Inisialisasi Database (Setup Awal)", "setupDatabase")
     .addItem("Cek Status Server & Data", "checkDatabaseStatus")
+    .addItem("Rapikan Penulisan Jabatan (Proper Case)", "normalizeExistingJabatanCase")
     .addItem("Bersihkan Data Duplikat & Dummy", "cleanDataAndDuplicates")
     .addToUi();
+}
+
+function toProperCaseGas(value) {
+  var cleaned = String(value || "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+  var acronyms = {
+    "KPU": true, "RI": true, "PPK": true, "PPS": true, "KPPS": true,
+    "ASN": true, "PNS": true, "PPPK": true, "NIP": true, "NIK": true,
+    "SPJ": true, "SPT": true, "SPPD": true, "SPBY": true, "DIPA": true,
+    "SBM": true, "KPA": true, "TI": true, "IT": true, "SDM": true,
+    "PLT": true, "PLH": true, "I": true, "II": true, "III": true,
+    "IV": true, "V": true, "VI": true, "VII": true, "VIII": true,
+    "IX": true, "X": true, "XI": true, "XII": true
+  };
+  var lowerWords = {
+    "dan": true, "atau": true, "di": true, "ke": true,
+    "dari": true, "yang": true, "pada": true, "untuk": true
+  };
+  var words = cleaned.split(" ");
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i];
+    var parts = w.split("/");
+    for (var p = 0; p < parts.length; p++) {
+      var part = parts[p];
+      if (!part) continue;
+      var m = part.match(/^([^A-Za-z0-9]*)([A-Za-z0-9.]+)([^A-Za-z0-9]*)$/);
+      if (!m) continue;
+      var core = m[2];
+      var coreClean = core.replace(/\.+$/, "");
+      var coreUpper = coreClean.toUpperCase();
+      var coreLower = coreClean.toLowerCase();
+      if (acronyms[coreUpper]) {
+        parts[p] = m[1] + coreUpper + core.slice(coreClean.length) + m[3];
+      } else if (i > 0 && p === 0 && lowerWords[coreLower]) {
+        parts[p] = m[1] + coreLower + core.slice(coreClean.length) + m[3];
+      } else if (parts.length > 1 && p > 0 && /^[a-e]$/i.test(coreClean)) {
+        parts[p] = m[1] + coreLower + core.slice(coreClean.length) + m[3];
+      } else {
+        parts[p] = m[1] + core.charAt(0).toUpperCase() + core.slice(1).toLowerCase() + m[3];
+      }
+    }
+    words[i] = parts.join("/");
+  }
+  return words.join(" ");
+}
+
+function ensureSheetHeader(sheet, headerName) {
+  var lastCol = sheet.getLastColumn();
+  if (lastCol === 0) return [headerName];
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  if (headers.indexOf(headerName) === -1) {
+    sheet.getRange(1, lastCol + 1).setValue(headerName)
+      .setFontWeight("bold")
+      .setBackground("#1e293b")
+      .setFontColor("#ffffff");
+    headers.push(headerName);
+  }
+  return headers;
+}
+
+function normalizeExistingJabatanCase() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("jabatan");
+  if (!sheet || sheet.getLastRow() < 2) {
+    SpreadsheetApp.getUi().alert("Info", "Sheet jabatan kosong.", SpreadsheetApp.getUi().ButtonSet.OK);
+    return;
+  }
+  var headers = getHeaders(sheet);
+  var namaIdx = headers.indexOf("nama");
+  if (namaIdx === -1) namaIdx = headers.indexOf("nama_jabatan");
+  if (namaIdx === -1) return;
+  var values = sheet.getRange(2, namaIdx + 1, sheet.getLastRow() - 1, 1).getValues();
+  var updatedCount = 0;
+  for (var i = 0; i < values.length; i++) {
+    var oldVal = String(values[i][0] || "");
+    var newVal = toProperCaseGas(oldVal);
+    if (oldVal !== newVal) {
+      values[i][0] = newVal;
+      updatedCount++;
+    }
+  }
+  sheet.getRange(2, namaIdx + 1, values.length, 1).setValues(values);
+  SpreadsheetApp.getUi().alert(
+    "Berhasil!",
+    updatedCount + " baris Nama Jabatan telah dirapikan ke format Proper Case.",
+    SpreadsheetApp.getUi().ButtonSet.OK
+  );
 }
 
 /**
@@ -668,6 +756,8 @@ function handleLogin(credentials) {
         email: user.email,
         role: user.role,
         pegawaiId: user.pegawai_id,
+        avatar: user.avatar_url || user.avatar || "",
+        avatarUrl: user.avatar_url || user.avatar || "",
         totpSecret: user.totp_secret || "",
         isTotpActive: (user.is_totp_active === true || user.is_totp_active === 1 || user.is_totp_active === "true")
       }
@@ -831,6 +921,39 @@ function getDashboardStats() {
   };
 }
 
+function saveAvatarToDriveIfBase64(avatarValue, userId) {
+  if (!avatarValue || typeof avatarValue !== "string") return "";
+  if (avatarValue.indexOf("data:image/") !== 0) {
+    return avatarValue;
+  }
+  try {
+    var commaIdx = avatarValue.indexOf(",");
+    if (commaIdx === -1) return "";
+    var meta = avatarValue.substring(0, commaIdx);
+    var b64Data = avatarValue.substring(commaIdx + 1);
+    var mimeMatch = meta.match(/:(.*?);/);
+    var mimeType = mimeMatch ? mimeMatch[1] : "image/jpeg";
+    var ext = mimeType.indexOf("png") !== -1 ? "png" : (mimeType.indexOf("webp") !== -1 ? "webp" : "jpg");
+    var fileName = "avatar_" + String(userId || "user") + "_" + new Date().getTime() + "." + ext;
+    var decoded = Utilities.base64Decode(b64Data);
+    var blob = Utilities.newBlob(decoded, mimeType, fileName);
+
+    var folderName = "ESPINAS_AVATAR";
+    var folders = DriveApp.getFoldersByName(folderName);
+    var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+    var createdFile = folder.createFile(blob);
+    try {
+      createdFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (errShare) {}
+
+    return "https://drive.google.com/thumbnail?id=" + createdFile.getId() + "&sz=w400";
+  } catch (e) {
+    // Fallback aman bila izin Drive belum aktif: simpan base64 terkompresi bila muat di sel Sheets
+    if (avatarValue.length < 48000) return avatarValue;
+    return "";
+  }
+}
+
 function saveFileToDriveIfBase64(fileObj) {
   if (!fileObj) return fileObj;
   if (typeof fileObj === "string") {
@@ -898,16 +1021,35 @@ function handleCreate(sheet, data, userId) {
   try {
     lock.waitLock(10000);
     
-    var headers = getHeaders(sheet);
+    var headers = sheet.getName() === "user_accounts"
+      ? ensureSheetHeader(sheet, "avatar_url")
+      : getHeaders(sheet);
     var idPrefix = sheet.getName().substring(0, 3);
     var id = data.id || (idPrefix + "-" + Date.now());
     var now = new Date().toISOString();
-    
+
     data.id = id;
     if (!data.created_at) data.created_at = now;
     data.updated_at = now;
     if (userId && !data.created_by && headers.indexOf("created_by") !== -1) {
       data.created_by = userId;
+    }
+
+    if (sheet.getName() === "user_accounts") {
+      var rawAvatarCreate = data.avatar_url !== undefined ? data.avatar_url : (data.avatarUrl !== undefined ? data.avatarUrl : data.avatar);
+      if (rawAvatarCreate !== undefined) {
+        var savedAvatarCreate = saveAvatarToDriveIfBase64(rawAvatarCreate, id);
+        data.avatar_url = savedAvatarCreate;
+        data.avatar = savedAvatarCreate;
+      }
+    }
+    if (sheet.getName() === "jabatan" && data.nama !== undefined) {
+      data.nama = toProperCaseGas(data.nama);
+      data.nama_jabatan = data.nama;
+    }
+    if (sheet.getName() === "pegawai") {
+      if (data.nama !== undefined) data.nama = String(data.nama).replace(/\s+/g, " ").trim().toUpperCase();
+      if (data.nip !== undefined) data.nip = String(data.nip).replace(/\D/g, "").slice(0, 18);
     }
 
     if (data.fileLaporan !== undefined || data.file_laporan_json !== undefined || data.file_laporan !== undefined) {
@@ -960,7 +1102,9 @@ function handleUpdate(sheet, id, data, userId) {
       return { success: false, message: "Data dengan ID " + id + " tidak ditemukan" };
     }
     
-    var headers = getHeaders(sheet);
+    var headers = sheet.getName() === "user_accounts"
+      ? ensureSheetHeader(sheet, "avatar_url")
+      : getHeaders(sheet);
     var existingRowValues = sheet.getRange(rowIndex, 1, 1, headers.length).getValues()[0];
     var existingObj = rowValuesToObject(existingRowValues, headers);
     
@@ -970,6 +1114,27 @@ function handleUpdate(sheet, id, data, userId) {
     }
     existingObj.id = id;
     existingObj.updated_at = new Date().toISOString();
+
+    if (sheet.getName() === "user_accounts") {
+      var rawAvatarUpd = data.avatar_url !== undefined ? data.avatar_url : (data.avatarUrl !== undefined ? data.avatarUrl : data.avatar);
+      if (rawAvatarUpd !== undefined) {
+        var savedAvatarUpd = saveAvatarToDriveIfBase64(rawAvatarUpd, id);
+        existingObj.avatar_url = savedAvatarUpd;
+        existingObj.avatar = savedAvatarUpd;
+      }
+      if (data.name !== undefined) {
+        existingObj.name = String(data.name).replace(/\s+/g, " ").trim().toUpperCase();
+      }
+    }
+    if (sheet.getName() === "jabatan" && (data.nama !== undefined || data.nama_jabatan !== undefined)) {
+      var valJab = data.nama !== undefined ? data.nama : data.nama_jabatan;
+      existingObj.nama = toProperCaseGas(valJab);
+      existingObj.nama_jabatan = existingObj.nama;
+    }
+    if (sheet.getName() === "pegawai") {
+      if (data.nama !== undefined) existingObj.nama = String(data.nama).replace(/\s+/g, " ").trim().toUpperCase();
+      if (data.nip !== undefined) existingObj.nip = String(data.nip).replace(/\D/g, "").slice(0, 18);
+    }
     
     // Hapus data_json lama agar diserialisasi ulang secara segar
     delete existingObj.data_json;

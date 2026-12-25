@@ -1,5 +1,6 @@
 import { Jabatan } from "./jabatan.schema";
 import { apiClient, withApiFallback } from "@/services/api";
+import { toProperCase } from "@/lib/text-format";
 
 const STORAGE_KEY = "simpenas_jabatan";
 
@@ -18,7 +19,7 @@ export const normalizeJabatan = (raw: unknown): Jabatan => {
   }
   const item = raw as Record<string, unknown>;
   const id = String(item.id || "");
-  const nama = String(item.nama || "");
+  const nama = toProperCase(String(item.nama || item.nama_jabatan || ""));
   const rawKode = item.kode ? String(item.kode).trim() : "";
   const numPart = String(item.urutan || id.replace(/\D/g, "") || "1");
   const kode = rawKode || `JAB${numPart.padStart(3, "0")}`;
@@ -112,7 +113,8 @@ export const jabatanService = {
   apiCreate: async (data: Partial<Jabatan>): Promise<Jabatan> => {
     const items = jabatanService.getAll();
     const kode = data.kode?.trim() || generateNextJabatanKode(items);
-    const payload = { id: data.id || `j-${Date.now()}`, ...data, kode };
+    const nama = toProperCase(data.nama || "");
+    const payload = { id: data.id || `j-${Date.now()}`, ...data, kode, nama };
     return withApiFallback(
       async () => {
         const res = await apiClient.post<Jabatan | { data?: Jabatan }>(
@@ -129,18 +131,23 @@ export const jabatanService = {
     );
   },
   apiUpdate: async (id: string, data: Partial<Jabatan>): Promise<Jabatan> => {
+    const normalizedData: Partial<Jabatan> = {
+      ...data,
+      ...(data.nama !== undefined ? { nama: toProperCase(data.nama) } : {}),
+    };
     return withApiFallback(
       async () => {
         const res = await apiClient.put<Jabatan | { data?: Jabatan }>(
           `/api/v1/jabatan/${id}`,
-          data,
+          normalizedData,
         );
-        return (res as { data?: Jabatan }).data || (res as Jabatan);
+        const unwrapped = (res as { data?: Jabatan }).data || (res as Jabatan);
+        return normalizeJabatan(unwrapped);
       },
       async () => {
         const items = jabatanService.getAll();
         const updated = items.map((item) =>
-          item.id === id ? { ...item, ...data } : item,
+          item.id === id ? { ...item, ...normalizedData } : item,
         );
         jabatanService.saveAll(updated);
         return updated.find((i) => i.id === id)!;

@@ -372,10 +372,11 @@
           Authenticator)</em>.
       </div>
       <div class="menu-rules">
-        <strong>Aturan Bisnis:</strong> Role, unit kerja, dan jabatan dibaca otomatis dari database sesuai
-        <code>pegawaiId</code>. Pengguna tidak memilih role secara manual saat login. Halaman
-        <strong>Profil Saya</strong> (<code>/profile</code>) menampilkan <strong>NIP, Jabatan, Pangkat/Golongan</strong>
-        serta mendukung <strong>upload foto profil</strong> (JPG/PNG/WebP, maks. 500 KB) yang tampil pada header.
+        <strong>Aturan Bisnis:</strong> Role, unit kerja, dan jabatan (<em>Proper Case</em>) dibaca otomatis dari database
+        sesuai <code>pegawaiId</code>. Halaman <strong>Profil Saya</strong> (<code>/profile</code>) mendukung
+        <strong>edit mandiri</strong> Nama (<em>UPPER TEXT</em>), NIP (dikunci 18 digit), Jabatan (<em>Proper Case</em>),
+        Pangkat/Golongan langsung ke database, serta <strong>upload foto profil cloud</strong> (Google Drive, maks. 500 KB)
+        yang terbuka di perangkat berbeda.
       </div>
     </div>
     <div class="menu-item">
@@ -595,7 +596,8 @@
         Empat dokumen keuangan resmi yang otomatis menggunakan nilai realisasi SPJ terverifikasi.
       </div>
       <div class="menu-rules">
-        <strong>Pembaruan Tanda Terima &amp; Pelunasan:</strong> Kolom <code>PERINCIAN BIAYA</code> diperlebar agar teks panjang
+        <strong>Pembaruan Tanda Terima &amp; Pelunasan:</strong> Kolom <code>PERINCIAN BIAYA</code> diperlebar agar teks
+        panjang
         melakukan <em>wrap</em> rapi (ukuran font normal) serta menampilkan <strong>volume &times; harga satuan</strong>
         sejajar per baris dengan kolom <code>JUMLAH</code>. Tombol <em>Tandai Pembayaran Selesai</em> pada Kuitansi
         langsung memperbarui status Kuitansi, detail pembayaran, dan menyinkronkan status SPJ induk ke Google Sheets.
@@ -823,7 +825,8 @@
 
   <div class="footer-note">
     <span>ESPINAS &mdash; KPU Kabupaten Gorontalo</span>
-    <span>Panduan Menu &amp; Role Bisnis &bull; Diperbarui: 25 Desember 2026 (termasuk Profil NIP/Jabatan/Pangkat &amp; Upload Foto)</span>
+    <span>Panduan Menu &amp; Role Bisnis &bull; Diperbarui: 25 Desember 2026 (termasuk Profil Mandiri, Foto Cloud &amp;
+      Jabatan Proper Case)</span>
   </div>
 
 </body>

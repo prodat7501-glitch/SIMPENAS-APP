@@ -186,6 +186,9 @@ interface RawUserAccountApi {
   role?: string;
   pegawai_id?: string | null;
   pegawaiId?: string | null;
+  avatar?: string | null;
+  avatar_url?: string | null;
+  avatarUrl?: string | null;
   is_active?: number | boolean | string;
   isActive?: number | boolean | string;
   password_hash?: string;
@@ -224,6 +227,10 @@ const normalizeUserAccountFromApi = (raw: RawUserAccountApi): UserAccount => {
     email: raw.email || "",
     role: (raw.role as UserAccount["role"]) || "Pegawai",
     pegawaiId: raw.pegawai_id ?? raw.pegawaiId ?? undefined,
+    avatar:
+      (raw.avatar_url || raw.avatarUrl || raw.avatar || undefined) as
+        | string
+        | undefined,
     isActive,
     totpSecret: raw.totp_secret ?? raw.totpSecret ?? undefined,
     isTotpActive,
@@ -465,6 +472,7 @@ export const userAccountService = {
     if (data.email) payload.email = data.email.toLowerCase().trim();
     if (data.role) payload.role = data.role;
     if (data.pegawaiId !== undefined) payload.pegawai_id = data.pegawaiId;
+    if (data.avatar !== undefined) payload.avatar_url = data.avatar;
     if (data.isActive !== undefined) payload.is_active = data.isActive ? 1 : 0;
     if (data.totpSecret !== undefined) payload.totp_secret = data.totpSecret;
     if (data.isTotpActive !== undefined)

@@ -1,5 +1,6 @@
 import { Pangkat } from "./pangkat.schema";
 import { apiClient, withApiFallback } from "@/services/api";
+import { toProperCase } from "@/lib/text-format";
 
 const STORAGE_KEY = "simpenas_pangkat";
 
@@ -9,9 +10,9 @@ export const normalizePangkat = (raw: unknown): Pangkat => {
   }
   const item = raw as Record<string, unknown>;
   const id = String(item.id || "");
-  const namaPangkat = String(
-    item.namaPangkat || item.nama_pangkat || item.nama || "",
-  ).trim();
+  const namaPangkat = toProperCase(
+    String(item.namaPangkat || item.nama_pangkat || item.nama || ""),
+  );
 
   let golongan = String(item.golongan || "").trim();
   if (!golongan && item.gol) {

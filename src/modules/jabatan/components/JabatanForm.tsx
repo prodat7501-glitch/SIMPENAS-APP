@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Jabatan, jabatanSchema } from "../jabatan.schema";
+import { toProperCase } from "@/lib/text-format";
 
 interface JabatanFormProps {
   initialValues?: Jabatan | null;
@@ -46,7 +47,7 @@ export function JabatanForm({
   const handleFormSubmit = (data: Pick<Jabatan, "nama"> & { kode?: string }) => {
     onSubmit({
       kode: initialValues ? initialValues.kode : (data.kode?.trim() || nextKode),
-      nama: data.nama,
+      nama: toProperCase(data.nama),
     });
   };
 
@@ -78,6 +79,9 @@ export function JabatanForm({
           {...register("nama")}
           error={!!errors.nama}
         />
+        <p className="text-[11px] text-muted-foreground mt-1">
+          Otomatis dirapikan ke format Proper Case (Huruf Kapital di Depan Kata).
+        </p>
         {errors.nama && (
           <p className="text-[10px] text-danger font-bold mt-1">
             {errors.nama.message}
