@@ -5,6 +5,7 @@ import {
 } from "@/modules/user-account/user-account.service";
 import type { UserAccount } from "@/modules/user-account/user-account.types";
 import { apiClient, withApiFallback } from "@/services/api";
+import { getStoredAvatar } from "@/lib/profile-avatar";
 
 export interface CredentialCheckResult {
   status: "INVALID" | "NEED_SETUP_2FA" | "NEED_VERIFY_2FA";
@@ -19,6 +20,7 @@ const accountToSession = (account: UserAccount): UserSession => ({
   role: account.role as UserRole,
   email: account.email,
   pegawaiId: account.pegawaiId,
+  avatar: account.avatar ?? getStoredAvatar(account.id, account.pegawaiId),
   totpSecret: account.totpSecret,
   isTotpActive: account.isTotpActive,
 });
@@ -91,6 +93,18 @@ export class AuthService {
             role: (userObj.role as UserRole) || (username.toLowerCase() === "admin" ? "Administrator" : "Pegawai"),
             email: String(userObj.email || ""),
             pegawaiId: userObj.pegawaiId || userObj.pegawai_id ? String(userObj.pegawaiId || userObj.pegawai_id) : undefined,
+            avatar:
+              typeof userObj.avatar === "string" && userObj.avatar
+                ? userObj.avatar
+                : getStoredAvatar(
+                    accountId ||
+                      (username.toLowerCase() === "admin"
+                        ? "user-admin"
+                        : `user-${username}`),
+                    userObj.pegawaiId || userObj.pegawai_id
+                      ? String(userObj.pegawaiId || userObj.pegawai_id)
+                      : undefined,
+                  ),
             totpSecret: userObj.totpSecret || userObj.totp_secret ? String(userObj.totpSecret || userObj.totp_secret) : undefined,
             isTotpActive: userObj.isTotpActive === true || userObj.is_totp_active === 1 || userObj.is_totp_active === "true",
           };

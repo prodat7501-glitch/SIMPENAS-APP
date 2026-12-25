@@ -13,6 +13,7 @@ export interface UserSession {
   role: UserRole;
   email: string;
   pegawaiId?: string;
+  avatar?: string;
   totpSecret?: string;
   isTotpActive?: boolean;
 }
@@ -25,7 +26,7 @@ interface AuthState {
   login: (username: string, password: string) => Promise<boolean>;
   setSession: (session: UserSession) => void;
   logout: () => void;
-  updateProfile: (name: string, email: string) => void;
+  updateProfile: (name: string, email: string, avatar?: string | null) => void;
   refreshUserFromMaster: () => void;
 }
 
@@ -84,10 +85,24 @@ export const useAuthStore = create<AuthState>()(
             "simpenas_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax; path=/";
         }
       },
-      updateProfile: (name, email) =>
-        set((state) => ({
-          user: state.user ? { ...state.user, name, email } : null,
-        })),
+      updateProfile: (name, email, avatar) =>
+        set((state) => {
+          if (!state.user) return state;
+          const nextAvatar =
+            avatar === null
+              ? undefined
+              : avatar !== undefined
+                ? avatar
+                : state.user.avatar;
+          return {
+            user: {
+              ...state.user,
+              name,
+              email,
+              avatar: nextAvatar,
+            },
+          };
+        }),
       refreshUserFromMaster: () => {
         const currentUser = useAuthStore.getState().user;
         if (!currentUser) return;
@@ -95,14 +110,21 @@ export const useAuthStore = create<AuthState>()(
         const resolvedUser = AuthService.resolvePersistedSession(currentUser);
         if (!resolvedUser) return;
 
-        const isUnchanged =
-          resolvedUser.username === currentUser.username &&
-          resolvedUser.name === currentUser.name &&
-          resolvedUser.email === currentUser.email &&
-          resolvedUser.role === currentUser.role &&
-          resolvedUser.pegawaiId === currentUser.pegawaiId;
+        const mergedAvatar = resolvedUser.avatar ?? currentUser.avatar;
+        const nextUser: UserSession = {
+          ...resolvedUser,
+          avatar: mergedAvatar,
+        };
 
-        if (!isUnchanged) set({ user: resolvedUser, isAuthenticated: true });
+        const isUnchanged =
+          nextUser.username === currentUser.username &&
+          nextUser.name === currentUser.name &&
+          nextUser.email === currentUser.email &&
+          nextUser.role === currentUser.role &&
+          nextUser.pegawaiId === currentUser.pegawaiId &&
+          nextUser.avatar === currentUser.avatar;
+
+        if (!isUnchanged) set({ user: nextUser, isAuthenticated: true });
       },
     }),
     {

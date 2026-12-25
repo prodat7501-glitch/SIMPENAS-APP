@@ -720,8 +720,17 @@ export function AppLayout({ children }: AppLayoutProps) {
                 }}
                 className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted transition-colors"
               >
-                <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-sm">
-                  {user?.name.charAt(0) || "U"}
+                <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-sm overflow-hidden shrink-0">
+                  {user?.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={user.avatar}
+                      alt={user.name || "Foto profil"}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    user?.name.charAt(0) || "U"
+                  )}
                 </div>
                 <ChevronDown className="w-4 h-4 text-muted-foreground" />
               </button>

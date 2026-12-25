@@ -274,7 +274,7 @@
     <ul style="margin-top: 3px; margin-bottom: 0;">
       <li><strong>1 Pegawai = 1 Akun Riil:</strong> Setiap akun login terhubung tunggal (1-to-1) dengan <code>pegawaiId</code> di Master Pegawai dan tersinkron ke Google Sheets. Seluruh akun dummy telah dibersihkan.</li>
       <li><strong>Wajib 2FA (TOTP):</strong> Selain username &amp; password, pengguna memverifikasi kode 6 digit dari Google Authenticator.</li>
-      <li><strong>Role Otomatis:</strong> Sistem membaca peran, jabatan, dan unit kerja langsung dari database tanpa pilihan role manual di halaman login.</li>
+      <li><strong>Role Otomatis &amp; Profil Lengkap:</strong> Sistem membaca peran, jabatan, pangkat/golongan, NIP, dan unit kerja langsung dari database tanpa pilihan role manual. Setiap pengguna dapat mengunggah <strong>foto profil</strong> (JPG/PNG/WebP, maks. 500 KB) pada menu <strong>Profil Saya</strong>.</li>
       <li><strong>Pemisahan Tugas (Segregation of Duties):</strong> Tata kelola sistem (akun, penomoran, audit log) terpisah dari otorisasi pimpinan dan eksekusi validasi/pembayaran keuangan.</li>
     </ul>
   </div>
@@ -446,7 +446,7 @@
 
   <div class="footer-note">
     <span>ESPINAS &mdash; KPU Kabupaten Gorontalo</span>
-    <span>Panduan Hak Akses &amp; Peran &bull; Diperbarui: 25 Desember 2026 (termasuk fix sinkronisasi pelunasan Kuitansi)</span>
+    <span>Panduan Hak Akses &amp; Peran &bull; Diperbarui: 25 Desember 2026 (termasuk Profil NIP/Jabatan/Pangkat &amp; Upload Foto)</span>
   </div>
 
 </body>

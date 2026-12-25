@@ -7,6 +7,7 @@ export interface UserAccount {
   name: string;
   email: string;
   role: UserRole;
+  avatar?: string;
   passwordHash: string;
   isActive: boolean;
   totpSecret?: string;
