@@ -729,17 +729,17 @@ export function AppLayout({ children }: AppLayoutProps) {
           ) : (
             <Link
               href="/profile"
-              className="block rounded-xl border border-sidebar-border/80 bg-card/80 p-3 shadow-xs transition-colors hover:border-primary/40 hover:bg-card"
+              className="block rounded-2xl border border-sidebar-border/80 bg-card/80 p-3 shadow-xs transition-colors hover:border-primary/40 hover:bg-card"
               title="Buka Profil Saya"
             >
-              <div className="flex flex-col items-center text-center gap-2">
-                <div className="w-20 h-20 rounded-xl border-2 border-primary/25 bg-primary/10 overflow-hidden flex items-center justify-center text-primary font-black text-2xl shadow-sm shrink-0">
+              <div className="flex flex-col items-center text-center gap-2.5">
+                <div className="w-full max-w-[216px] aspect-square rounded-xl border-2 border-primary/25 bg-primary/10 overflow-hidden flex items-center justify-center text-primary font-black text-5xl shadow-sm shrink-0">
                   {activeAvatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={activeAvatar}
                       alt={user?.name || "Foto profil"}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-top"
                     />
                   ) : (
                     user?.name?.charAt(0)?.toUpperCase() || "U"
