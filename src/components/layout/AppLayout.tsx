@@ -35,6 +35,12 @@ import {
   useNotificationStore,
 } from "@/stores/notification.store";
 import { ConnectionStatus } from "./ConnectionStatus";
+import { usePegawai } from "@/modules/pegawai/usePegawai";
+import { useJabatan } from "@/modules/jabatan/useJabatan";
+import { usePangkat } from "@/modules/pangkat/usePangkat";
+import { resolveCurrentPegawai } from "@/lib/document-access";
+import { getStoredAvatar } from "@/lib/profile-avatar";
+import { toProperCase } from "@/lib/text-format";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -53,6 +59,23 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [keuanganMenuOpen, setKeuanganMenuOpen] = useState(false);
 
   const { user, logout, hasPermission, hasHydrated } = useAuth();
+  const { items: pegawais } = usePegawai();
+  const { items: jabatans } = useJabatan();
+  const { items: pangkats } = usePangkat();
+  const currentPegawai = resolveCurrentPegawai(user, pegawais);
+  const sidebarNip = currentPegawai?.nip?.trim() || "-";
+  const sidebarJabatan =
+    toProperCase(
+      jabatans.find((item) => item.id === currentPegawai?.jabatanId)?.nama || "",
+    ) || "-";
+  const sidebarPangkatItem = pangkats.find(
+    (item) => item.id === currentPegawai?.pangkatId,
+  );
+  const sidebarPangkat = sidebarPangkatItem
+    ? `${toProperCase(sidebarPangkatItem.namaPangkat)} (${sidebarPangkatItem.golongan})`
+    : "-";
+  const activeAvatar =
+    user?.avatar || getStoredAvatar(user?.id, user?.pegawaiId);
   const { notifications, markAllAsRead } = useNotificationStore();
   const visibleNotifications = notifications.filter((notification) =>
     isNotificationVisibleFor(notification, user?.pegawaiId),
@@ -308,31 +331,42 @@ export function AppLayout({ children }: AppLayoutProps) {
         )}
       >
         {/* Sidebar Brand Header */}
-        <div className="flex min-h-24 items-center justify-between gap-2 border-b border-sidebar-border px-4 py-3">
-          <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
-            <Image
-              src="/images/logo-espinas.png"
-              alt="Logo ESPINAS"
-              width={40}
-              height={40}
-              priority
-              className="h-10 w-10 shrink-0 object-contain"
-            />
-            <span className="min-w-0 leading-none">
-              <span className="block text-lg font-black tracking-tight text-primary">
-                ESPINAS
+        <div className="flex min-h-24 items-center justify-between gap-2 border-b border-sidebar-border px-3.5 py-3">
+          <Link href="/dashboard" className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <Image
+                src="/images/logo-kpu.png"
+                alt="Logo KPU"
+                width={34}
+                height={34}
+                priority
+                className="h-8.5 w-8.5 shrink-0 object-contain"
+              />
+              <span className="h-6 w-px bg-sidebar-border shrink-0" />
+              <Image
+                src="/images/logo-espinas.png"
+                alt="Logo ESPINAS"
+                width={34}
+                height={34}
+                priority
+                className="h-8.5 w-8.5 shrink-0 object-contain"
+              />
+              <span className="min-w-0 leading-tight">
+                <span className="block text-base font-black tracking-tight text-primary">
+                  ESPINAS
+                </span>
+                <span className="block text-[9px] font-bold text-sidebar-foreground/75 truncate">
+                  KPU Kab. Gorontalo
+                </span>
               </span>
-              <span className="mt-1 block text-[9px] font-bold leading-snug tracking-tight text-sidebar-foreground/80">
-                Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik
-              </span>
-              <span className="mt-1 block text-[9px] font-bold leading-tight text-sidebar-foreground/70">
-                KPU Kabupaten Gorontalo
-              </span>
+            </div>
+            <span className="block text-[8.5px] font-semibold leading-snug tracking-tight text-sidebar-foreground/65">
+              Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik
             </span>
           </Link>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="p-1 rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:hidden"
+            className="p-1 rounded-md text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground lg:hidden shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -553,20 +587,61 @@ export function AppLayout({ children }: AppLayoutProps) {
         </nav>
 
         {/* Sidebar User Footer */}
-        <div className="p-4 border-t border-sidebar-border bg-sidebar-accent/30">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-extrabold text-sm">
-              {user?.name.charAt(0) || "U"}
+        <div className="p-3.5 border-t border-sidebar-border bg-sidebar-accent/30">
+          <Link
+            href="/profile"
+            className="block rounded-xl border border-sidebar-border/80 bg-card/80 p-3 shadow-xs transition-colors hover:border-primary/40 hover:bg-card"
+            title="Buka Profil Saya"
+          >
+            <div className="flex flex-col items-center text-center gap-2">
+              <div className="w-20 h-20 rounded-xl border-2 border-primary/25 bg-primary/10 overflow-hidden flex items-center justify-center text-primary font-black text-2xl shadow-sm shrink-0">
+                {activeAvatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={activeAvatar}
+                    alt={user?.name || "Foto profil"}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  user?.name?.charAt(0)?.toUpperCase() || "U"
+                )}
+              </div>
+              <div className="w-full min-w-0">
+                <p className="text-xs font-extrabold text-foreground leading-snug break-words">
+                  {user?.name || "Nama Pengguna"}
+                </p>
+                <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[9.5px] font-bold text-primary">
+                  {user?.role || "Role Hak Akses"}
+                </span>
+              </div>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold truncate">
-                {user?.name || "Nama Pengguna"}
-              </p>
-              <p className="text-xs text-sidebar-foreground/60 truncate">
-                {user?.role || "Role Hak Akses"}
-              </p>
+            <div className="mt-2.5 pt-2 border-t border-sidebar-border/70 space-y-1 text-[10px] leading-tight">
+              <div className="flex justify-between gap-2">
+                <span className="text-sidebar-foreground/60 shrink-0">NIP</span>
+                <span className="font-mono font-semibold text-foreground text-right truncate">
+                  {sidebarNip}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-sidebar-foreground/60 shrink-0">Jabatan</span>
+                <span
+                  className="font-semibold text-foreground text-right leading-snug line-clamp-2"
+                  title={sidebarJabatan}
+                >
+                  {sidebarJabatan}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-sidebar-foreground/60 shrink-0">Pangkat</span>
+                <span
+                  className="font-semibold text-foreground text-right leading-snug line-clamp-2"
+                  title={sidebarPangkat}
+                >
+                  {sidebarPangkat}
+                </span>
+              </div>
             </div>
-          </div>
+          </Link>
         </div>
       </aside>
 
@@ -721,11 +796,11 @@ export function AppLayout({ children }: AppLayoutProps) {
                 className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted transition-colors"
               >
                 <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-sm overflow-hidden shrink-0">
-                  {user?.avatar ? (
+                  {activeAvatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={user.avatar}
-                      alt={user.name || "Foto profil"}
+                      src={activeAvatar}
+                      alt={user?.name || "Foto profil"}
                       className="w-full h-full object-cover"
                     />
                   ) : (

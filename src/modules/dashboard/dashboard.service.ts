@@ -286,6 +286,11 @@ export const dashboardService = {
           .reduce((sum, document) => sum + document.total, 0),
       );
 
+      const sisaPagu = Math.max(0, totalPagu - totalPaid);
+      const serapanPercent =
+        totalPagu > 0 ? Math.min(100, (totalPaid / totalPagu) * 100) : 0;
+      const serapanLabel = `${serapanPercent.toFixed(1).replace(".", ",")}%`;
+
       metrics = [
         {
           key: "pegawai",
@@ -314,22 +319,34 @@ export const dashboardService = {
           key: "pembayaran",
           label: "Pembayaran Selesai",
           value: formatCurrency(totalPaid),
-          description: `${yearPayments.length} kuitansi telah dibayar`,
+          description: `${yearPayments.length} kuitansi dibayar · Sisa ${formatCurrency(sisaPagu)}`,
           tone: "success",
+          badge: `${serapanLabel} serapan`,
+          progressPercent: serapanPercent,
         },
       ];
       chart = {
         title: "Pagu dan Realisasi Pembayaran",
-        description: `Akumulasi aktual tahun ${year} dalam juta rupiah`,
+        description: `Pantauan realisasi bulanan & akumulasi tahun ${year} (dalam juta rupiah)`,
         type: "area",
         primaryLabel: "Pagu",
         secondaryLabel: "Realisasi",
+        summary: {
+          pagu: totalPagu,
+          realisasi: totalPaid,
+          sisa: sisaPagu,
+          percent: serapanPercent,
+        },
+        monthlyPoints: MONTH_NAMES.map((name, month) => ({
+          name,
+          primary: Number((monthlyPaid[month] / 1_000_000).toFixed(2)),
+        })),
         points: MONTH_NAMES.map((name, month) => {
           cumulativePaid += monthlyPaid[month];
           return {
             name,
-            primary: totalPagu / 1_000_000,
-            secondary: cumulativePaid / 1_000_000,
+            primary: Number((totalPagu / 1_000_000).toFixed(2)),
+            secondary: Number((cumulativePaid / 1_000_000).toFixed(2)),
           };
         }),
       };

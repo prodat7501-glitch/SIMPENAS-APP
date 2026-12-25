@@ -22,12 +22,21 @@ export interface DashboardMetric {
   value: string;
   description: string;
   tone: DashboardMetricTone;
+  badge?: string;
+  progressPercent?: number;
 }
 
 export interface DashboardChartPoint {
   name: string;
   primary: number;
   secondary?: number;
+}
+
+export interface DashboardChartSummary {
+  pagu: number;
+  realisasi: number;
+  sisa: number;
+  percent: number;
 }
 
 export interface DashboardChartData {
@@ -37,6 +46,8 @@ export interface DashboardChartData {
   primaryLabel: string;
   secondaryLabel?: string;
   points: DashboardChartPoint[];
+  monthlyPoints?: DashboardChartPoint[];
+  summary?: DashboardChartSummary;
 }
 
 export interface DashboardEmployeeSummary {
