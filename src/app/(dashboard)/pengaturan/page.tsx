@@ -97,6 +97,7 @@ export default function PengaturanPage() {
   const editPanelRef = useRef<HTMLDivElement>(null);
   const editFirstInputRef = useRef<HTMLInputElement>(null);
   const historyPanelRef = useRef<HTMLDivElement>(null);
+  const [configSaving, setConfigSaving] = useState(false);
   const [bookingSaving, setBookingSaving] = useState(false);
   const [insertSaving, setInsertSaving] = useState(false);
   const [booking, setBooking] = useState<BookingForm>({
@@ -196,7 +197,8 @@ export default function PengaturanPage() {
     if (!canUpdate) return;
     const ok = await confirm({
       title: "Terapkan Format Penomoran",
-      message: "Terapkan format nomor terbaru ke SPT dan SPPD existing? Nomor lama akan diganti sesuai format saat ini.",
+      message:
+        "Terapkan format nomor terbaru ke Nota Dinas, SPT, dan SPPD existing? Nomor lama akan diganti sesuai format saat ini (nomor sisipan desimal tetap dipertahankan sebagai sub-nomor).",
       variant: "warning",
       confirmText: "Ya, Terapkan",
     });
@@ -563,28 +565,45 @@ export default function PengaturanPage() {
               </div>
               <div className="flex gap-2 md:col-span-2">
                 <Button
+                  disabled={configSaving}
                   onClick={() => {
-                    try {
-                      const result = save(editing);
-                      const actualNumber = previewNext(result.config);
-                      setEditing(null);
-                      void penomoranService.apiSyncConfigs([result.config]);
-                      addToast(
-                        `Pengaturan disimpan. Nomor berikutnya: ${actualNumber}.${result.reconciledCount
-                          ? ` ${result.reconciledCount} riwayat Terpakai tanpa dokumen dibatalkan.`
-                          : ""
-                        }`,
-                        "success",
-                      );
-                    } catch (e) {
-                      addToast(
-                        e instanceof Error ? e.message : "Data tidak valid",
-                        "error",
-                      );
-                    }
+                    void (async () => {
+                      setConfigSaving(true);
+                      try {
+                        const result = save(editing);
+                        const actualNumber = previewNext(result.config);
+                        setEditing(null);
+                        const syncRes = await penomoranService.apiSyncConfigs([
+                          result.config,
+                        ]);
+                        if (syncRes.synced) {
+                          addToast(
+                            `Pengaturan disimpan & tersinkron ke Google Sheet. Nomor berikutnya: ${actualNumber}.${
+                              result.reconciledCount
+                                ? ` ${result.reconciledCount} riwayat Terpakai tanpa dokumen dibatalkan.`
+                                : ""
+                            }`,
+                            "success",
+                          );
+                        } else {
+                          addToast(
+                            `Pengaturan disimpan lokal, namun gagal sinkron ke Google Sheet: ${syncRes.error || "Periksa koneksi."}`,
+                            "warning",
+                          );
+                        }
+                      } catch (e) {
+                        addToast(
+                          e instanceof Error ? e.message : "Data tidak valid",
+                          "error",
+                        );
+                      } finally {
+                        setConfigSaving(false);
+                      }
+                    })();
                   }}
                 >
-                  <Save className="h-4 w-4" /> Simpan
+                  <Save className="h-4 w-4" />{" "}
+                  {configSaving ? "Menyimpan..." : "Simpan"}
                 </Button>
                 <Button variant="outline" onClick={() => setEditing(null)}>
                   <X className="h-4 w-4" /> Batal

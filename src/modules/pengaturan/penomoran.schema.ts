@@ -34,6 +34,7 @@ export const penomoranSchema = z.object({
     .min(1, "Nomor berikutnya minimal 1")
     .max(999999),
   padding: z.number().int().min(1).max(8),
+  updatedAt: z.string().optional(),
 });
 
 export type NumberingConfig = z.infer<typeof penomoranSchema>;

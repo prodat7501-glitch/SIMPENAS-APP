@@ -274,6 +274,9 @@ const normalizeConfigItem = (raw: unknown): NumberingConfig | null => {
   ).trim() as DocumentType;
   if (!documentTypes.includes(docType)) return null;
   const fallback = defaults.find((d) => d.documentType === docType)!;
+  const rawUpdatedAt = String(
+    item.updatedAt ?? item.updated_at ?? item.createdAt ?? item.created_at ?? "",
+  ).trim();
   return {
     documentType: docType,
     format: String(item.format ?? fallback.format),
@@ -285,6 +288,7 @@ const normalizeConfigItem = (raw: unknown): NumberingConfig | null => {
       Number(item.runningNumber ?? item.running_number ?? fallback.runningNumber) || 1,
     ),
     padding: Math.max(1, Math.min(8, Number(item.padding ?? fallback.padding) || 3)),
+    updatedAt: rawUpdatedAt || undefined,
   };
 };
 
@@ -315,7 +319,7 @@ const toServerConfigPayload = (config: NumberingConfig) => ({
   year: config.year,
   runningNumber: config.runningNumber,
   padding: config.padding,
-  updatedAt: new Date().toISOString(),
+  updatedAt: config.updatedAt ?? new Date().toISOString(),
 });
 
 const getHistory = () =>
@@ -526,7 +530,10 @@ export const penomoranService = {
     return render(config, sequence, date);
   },
   update: (input: NumberingConfig) => {
-    const parsed = penomoranSchema.parse(input);
+    const parsed: NumberingConfig = {
+      ...penomoranSchema.parse(input),
+      updatedAt: new Date().toISOString(),
+    };
     const configs = penomoranService
       .list()
       .map((item) =>
@@ -1105,14 +1112,63 @@ export const penomoranService = {
         .filter((c): c is NumberingConfig => c !== null);
 
       if (remoteConfigs.length > 0) {
+        const isDefaultSignature = (cfg: NumberingConfig) => {
+          const def = defaults.find((d) => d.documentType === cfg.documentType);
+          return Boolean(
+            def &&
+              cfg.format === def.format &&
+              cfg.prefix === def.prefix &&
+              cfg.suffix === def.suffix,
+          );
+        };
+        const toTime = (iso?: string) => {
+          if (!iso) return 0;
+          const t = new Date(iso).getTime();
+          return Number.isFinite(t) ? t : 0;
+        };
+
+        const localConfigs = readRawConfigs();
         const localByType = new Map(
-          readRawConfigs().map((c) => [c.documentType, c]),
+          localConfigs.map((c) => [c.documentType, c]),
         );
-        remoteConfigs.forEach((rc) => localByType.set(rc.documentType, rc));
+        const configsToPushUp: NumberingConfig[] = [];
+
+        remoteConfigs.forEach((rc) => {
+          const local = localByType.get(rc.documentType);
+          if (!local) {
+            localByType.set(rc.documentType, rc);
+            return;
+          }
+          const localTime = toTime(local.updatedAt);
+          const remoteTime = toTime(rc.updatedAt);
+          const localIsCustom = !isDefaultSignature(local);
+          const remoteIsDefault = isDefaultSignature(rc);
+
+          // Jangan pernah menimpa format kustom lokal dengan baris default lama dari Google Sheet
+          if (localIsCustom && remoteIsDefault && localTime >= remoteTime) {
+            configsToPushUp.push({
+              ...local,
+              updatedAt: local.updatedAt ?? new Date().toISOString(),
+            });
+            return;
+          }
+          if (localTime > remoteTime) {
+            configsToPushUp.push(local);
+            return;
+          }
+          if (remoteTime >= localTime) {
+            localByType.set(rc.documentType, rc);
+          }
+        });
+
         write(
           CONFIG_KEY,
           defaults.map((d) => localByType.get(d.documentType) ?? d),
         );
+
+        if (configsToPushUp.length > 0) {
+          void penomoranService.apiSyncConfigs(configsToPushUp);
+        }
       }
 
       const rawHistory = Array.isArray(histRes)

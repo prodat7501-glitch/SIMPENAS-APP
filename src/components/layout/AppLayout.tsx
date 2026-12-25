@@ -38,6 +38,7 @@ import {
 } from "@/stores/notification.store";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { usePegawai } from "@/modules/pegawai/usePegawai";
+import { penomoranService } from "@/modules/pengaturan/penomoran.service";
 import { useJabatan } from "@/modules/jabatan/useJabatan";
 import { usePangkat } from "@/modules/pangkat/usePangkat";
 import { resolveCurrentPegawai } from "@/lib/document-access";
@@ -158,6 +159,14 @@ export function AppLayout({ children }: AppLayoutProps) {
       router.replace("/login");
     }
   }, [mounted, hasHydrated, user, router]);
+
+  // Tarik pengaturan penomoran & riwayat booking terbaru dari Google Sheet sekali per sesi
+  const currentUserId = user?.id;
+  useEffect(() => {
+    if (mounted && hasHydrated && currentUserId) {
+      void penomoranService.apiPullAndMerge();
+    }
+  }, [mounted, hasHydrated, currentUserId]);
 
   // Open sidebar parent menus automatically if active child exists
   useEffect(() => {
