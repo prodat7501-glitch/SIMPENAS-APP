@@ -571,9 +571,13 @@ export function NotaDinasForm({
           ).values(),
         );
 
-        if (detectedConflicts.length > 0) {
-          onTravelConflictsDetected(detectedConflicts);
-          detectedConflicts.forEach((conflict) => {
+        const blockingConflicts = detectedConflicts.filter(
+          (conflict) => conflict.severity !== "warning",
+        );
+
+        if (blockingConflicts.length > 0) {
+          onTravelConflictsDetected(blockingConflicts);
+          blockingConflicts.forEach((conflict) => {
             const idx = (rest.lampiran || []).findIndex(
               (item) => item.pegawaiId === conflict.pegawaiId,
             );
@@ -997,30 +1001,72 @@ export function NotaDinasForm({
                           </option>
                         ))}
                       </Select>
-                      {conflictsByLampiran[index]?.length > 0 && (
-                        <Alert
-                          variant="error"
-                          title="Jadwal bentrok — tidak dapat disimpan"
-                          className="mt-2 border-danger/50 bg-danger/10 p-3 [&_div]:text-danger [&_p]:text-danger"
-                          role="alert"
-                        >
-                          <ul className="space-y-1">
-                            {conflictsByLampiran[index].map((conflict) => (
-                              <li
-                                key={`${conflict.notaDinasId}-${conflict.tanggalBerangkat}-${conflict.tanggalKembali}`}
+                      {(() => {
+                        const rowConflicts = conflictsByLampiran[index] ?? [];
+                        const blocking = rowConflicts.filter(
+                          (c) => c.severity !== "warning",
+                        );
+                        const warnings = rowConflicts.filter(
+                          (c) => c.severity === "warning",
+                        );
+                        return (
+                          <>
+                            {blocking.length > 0 && (
+                              <Alert
+                                variant="error"
+                                title="Jadwal bentrok — tidak dapat disimpan"
+                                className="mt-2 border-danger/50 bg-danger/10 p-3 [&_div]:text-danger [&_p]:text-danger"
+                                role="alert"
                               >
-                                Personel sudah ditugaskan pada Nota Dinas Nomor{" "}
-                                <strong>{conflict.nomorNotaDinas}</strong>,
-                                perjalanan{" "}
-                                {formatTanggal(conflict.tanggalBerangkat)} s.d.{" "}
-                                {formatTanggal(conflict.tanggalKembali)} ke{" "}
-                                <strong>{conflict.lokasiTujuan}</strong>. Ganti
-                                personel atau ubah tanggal perjalanan.
-                              </li>
-                            ))}
-                          </ul>
-                        </Alert>
-                      )}
+                                <ul className="space-y-1">
+                                  {blocking.map((conflict) => (
+                                    <li
+                                      key={`b-${conflict.notaDinasId}-${conflict.tanggalBerangkat}-${conflict.tanggalKembali}`}
+                                    >
+                                      Personel sudah ditugaskan (
+                                      <strong>{conflict.status || "Disetujui"}</strong>) pada Nota Dinas Nomor{" "}
+                                      <strong>{conflict.nomorNotaDinas}</strong>,
+                                      perjalanan{" "}
+                                      {formatTanggal(conflict.tanggalBerangkat)}{" "}
+                                      s.d.{" "}
+                                      {formatTanggal(conflict.tanggalKembali)} ke{" "}
+                                      <strong>{conflict.lokasiTujuan}</strong>.
+                                      Ganti personel atau ubah tanggal perjalanan.
+                                    </li>
+                                  ))}
+                                </ul>
+                              </Alert>
+                            )}
+                            {warnings.length > 0 && (
+                              <Alert
+                                variant="warning"
+                                title="Perhatian: Sedang diajukan pada Nota Dinas lain"
+                                className="mt-2 p-3"
+                                role="status"
+                              >
+                                <ul className="space-y-1">
+                                  {warnings.map((conflict) => (
+                                    <li
+                                      key={`w-${conflict.notaDinasId}-${conflict.tanggalBerangkat}-${conflict.tanggalKembali}`}
+                                    >
+                                      Personel juga tercantum pada Nota Dinas{" "}
+                                      <strong>{conflict.nomorNotaDinas}</strong>{" "}
+                                      (status <strong>Menunggu Approval</strong>),
+                                      perjalanan{" "}
+                                      {formatTanggal(conflict.tanggalBerangkat)}{" "}
+                                      s.d.{" "}
+                                      {formatTanggal(conflict.tanggalKembali)} ke{" "}
+                                      <strong>{conflict.lokasiTujuan}</strong>.
+                                      Tetap dapat disimpan untuk koordinasi, dan
+                                      peringatan juga muncul di halaman Approval.
+                                    </li>
+                                  ))}
+                                </ul>
+                              </Alert>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -1333,7 +1379,9 @@ export function NotaDinasForm({
         </div>
       </div>
 
-      {conflictsByLampiran.some((list) => list.length > 0) && (
+      {conflictsByLampiran.some((list) =>
+        list.some((c) => c.severity !== "warning"),
+      ) ? (
         <Alert
           variant="error"
           title="Penyimpanan Diblokir: Terdapat Benturan Jadwal Personel"
@@ -1343,6 +1391,20 @@ export function NotaDinasForm({
           status Draft). Silakan ganti personel atau sesuaikan tanggal
           perjalanan terlebih dahulu.
         </Alert>
+      ) : (
+        conflictsByLampiran.some((list) =>
+          list.some((c) => c.severity === "warning"),
+        ) && (
+          <Alert
+            variant="warning"
+            title="Peringatan: Terdapat Jadwal yang Sedang Menunggu Approval"
+          >
+            Salah satu personel sedang diajukan pada Nota Dinas lain yang
+            berstatus <strong>Menunggu Approval</strong> di tanggal yang sama.
+            Nota Dinas tetap dapat disimpan untuk koordinasi; pimpinan akan
+            melihat peringatan yang sama di halaman Approval.
+          </Alert>
+        )
       )}
 
       <div className="flex justify-end gap-2 pt-4 border-t border-border">

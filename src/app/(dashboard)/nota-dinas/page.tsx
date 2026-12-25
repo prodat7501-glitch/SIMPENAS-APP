@@ -388,6 +388,7 @@ export default function NotaDinasPage() {
         tanggalBerangkat: data.tanggalBerangkat,
         tanggalKembali: data.tanggalKembali,
         excludeNotaDinasId: editingItem?.id,
+        includePending: false,
         spts,
         sppds,
       }),
@@ -744,6 +745,7 @@ export default function NotaDinasPage() {
             findTravelConflicts({
               ...input,
               excludeNotaDinasId: editingItem?.id,
+              includePending: true,
               spts,
               sppds,
             })

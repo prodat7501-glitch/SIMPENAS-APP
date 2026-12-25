@@ -13,7 +13,10 @@ import { ApprovalTable } from "@/modules/approval/components/ApprovalTable";
 import type { ApprovalDecision } from "@/modules/approval/approval.schema";
 import { useApproval } from "@/modules/approval/useApproval";
 import { useJabatan } from "@/modules/jabatan/useJabatan";
+import { useNotaDinas } from "@/modules/nota-dinas/useNotaDinas";
 import { usePegawai } from "@/modules/pegawai/usePegawai";
+import { useSppd } from "@/modules/sppd/useSppd";
+import { useSpt } from "@/modules/spt/useSpt";
 
 export default function ApprovalPage() {
   const { user, hasPermission } = useAuth();
@@ -22,6 +25,9 @@ export default function ApprovalPage() {
   const approval = useApproval();
   const { items: pegawais } = usePegawai();
   const { items: jabatans } = useJabatan();
+  const { items: notas } = useNotaDinas();
+  const { items: spts } = useSpt();
+  const { items: sppds } = useSppd();
   const canApprove = hasPermission("Approval", "A");
   const canClearHistory =
     (user?.role === "Administrator" || user?.role === "Supervisor") &&
@@ -198,6 +204,9 @@ export default function ApprovalPage() {
         item={approval.selected}
         pegawais={pegawais}
         jabatans={jabatans}
+        notas={notas}
+        spts={spts}
+        sppds={sppds}
         approver={user?.name ?? "Supervisor"}
         isSaving={approval.isSaving}
         onClose={() => approval.setSelected(null)}

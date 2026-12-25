@@ -3,12 +3,17 @@ import React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle, FileDiff, FileText, RotateCcw, Users } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { formatTableDate } from "@/lib/formatters";
 import type { Jabatan } from "@/modules/jabatan/jabatan.schema";
+import type { NotaDinas } from "@/modules/nota-dinas/nota-dinas.schema";
+import { notaDinasService } from "@/modules/nota-dinas/nota-dinas.service";
 import type { Pegawai } from "@/modules/pegawai/pegawai.schema";
+import type { Sppd } from "@/modules/sppd/sppd.schema";
+import type { Spt } from "@/modules/spt/spt.schema";
 import { sortByPegawaiOrder } from "@/modules/pegawai/pegawai-order";
 import {
   getLampiranCostLines,
@@ -24,6 +29,9 @@ export function ApprovalDetail({
   item,
   pegawais,
   jabatans,
+  notas = [],
+  spts = [],
+  sppds = [],
   approver,
   isSaving,
   onClose,
@@ -32,6 +40,9 @@ export function ApprovalDetail({
   item: ApprovalItem | null;
   pegawais: Pegawai[];
   jabatans: Jabatan[];
+  notas?: NotaDinas[];
+  spts?: Spt[];
+  sppds?: Sppd[];
   approver: string;
   isSaving: boolean;
   onClose: () => void;
@@ -117,6 +128,87 @@ export function ApprovalDetail({
             />
           )}
         </div>
+
+        {item.documentType === "Nota Dinas" &&
+          notas.length > 0 &&
+          (() => {
+            const conflicts = Array.from(
+              new Map(
+                item.lampiran
+                  .flatMap((row) =>
+                    notaDinasService.findTravelConflicts({
+                      pegawaiId: row.pegawaiId,
+                      tanggalBerangkat: item.tanggalBerangkat,
+                      tanggalKembali: item.tanggalKembali,
+                      excludeNotaDinasId: item.id,
+                      includePending: true,
+                      notas,
+                      spts,
+                      sppds,
+                    }),
+                  )
+                  .map((c) => [
+                    `${c.pegawaiId}|${c.notaDinasId}|${c.tanggalBerangkat}|${c.tanggalKembali}`,
+                    c,
+                  ]),
+              ).values(),
+            );
+            const blocking = conflicts.filter((c) => c.severity !== "warning");
+            const warnings = conflicts.filter((c) => c.severity === "warning");
+            if (conflicts.length === 0) return null;
+            return (
+              <div className="space-y-3">
+                {blocking.length > 0 && (
+                  <Alert
+                    variant="error"
+                    title="Benturan Jadwal dengan Nota Dinas yang Sudah Disetujui"
+                  >
+                    <ul className="space-y-1 text-xs">
+                      {blocking.map((c) => (
+                        <li
+                          key={`ab-${c.pegawaiId}-${c.notaDinasId}-${c.tanggalBerangkat}`}
+                        >
+                          <strong>
+                            {getPegawai(c.pegawaiId)?.nama || "Personel"}
+                          </strong>{" "}
+                          sudah ditugaskan (<strong>{c.status}</strong>) pada{" "}
+                          <strong>{c.nomorNotaDinas}</strong> (
+                          {formatTableDate(c.tanggalBerangkat)} s.d.{" "}
+                          {formatTableDate(c.tanggalKembali)} ke{" "}
+                          {c.lokasiTujuan}).
+                        </li>
+                      ))}
+                    </ul>
+                  </Alert>
+                )}
+                {warnings.length > 0 && (
+                  <Alert
+                    variant="warning"
+                    title="Peringatan: Personel Juga Diajukan pada Nota Dinas Lain (Menunggu Approval)"
+                  >
+                    <ul className="space-y-1 text-xs">
+                      {warnings.map((c) => (
+                        <li
+                          key={`aw-${c.pegawaiId}-${c.notaDinasId}-${c.tanggalBerangkat}`}
+                        >
+                          <strong>
+                            {getPegawai(c.pegawaiId)?.nama || "Personel"}
+                          </strong>{" "}
+                          juga tercantum pada{" "}
+                          <strong>{c.nomorNotaDinas}</strong> (status{" "}
+                          <strong>Menunggu Approval</strong>,{" "}
+                          {formatTableDate(c.tanggalBerangkat)} s.d.{" "}
+                          {formatTableDate(c.tanggalKembali)} ke{" "}
+                          {c.lokasiTujuan}). Pastikan tidak menyetujui kedua
+                          jadwal secara bersamaan.
+                        </li>
+                      ))}
+                    </ul>
+                  </Alert>
+                )}
+              </div>
+            );
+          })()}
 
         {item.documentType === "Nota Dinas" &&
           (item.riwayatRevisi?.length ?? 0) > 0 && (() => {

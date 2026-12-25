@@ -84,6 +84,8 @@ export interface NotaDinasTravelConflict {
   tanggalBerangkat: string;
   tanggalKembali: string;
   lokasiTujuan: string;
+  status?: NotaDinas["status"];
+  severity?: "blocking" | "warning";
 }
 
 export interface FindNotaDinasTravelConflictsInput {
@@ -91,6 +93,7 @@ export interface FindNotaDinasTravelConflictsInput {
   tanggalBerangkat: string;
   tanggalKembali: string;
   excludeNotaDinasId?: string;
+  includePending?: boolean;
   notas: NotaDinas[];
   spts: Spt[];
   sppds: Sppd[];
@@ -105,6 +108,9 @@ interface TravelPeriod {
 const APPROVED_NOTA_STATUSES = new Set<NotaDinas["status"]>([
   "Disetujui",
   "Selesai",
+]);
+const PENDING_NOTA_STATUSES = new Set<NotaDinas["status"]>([
+  "Menunggu Approval",
 ]);
 
 const findUnpersistedNumberReservation = (items: NotaDinas[]) => {
@@ -543,6 +549,7 @@ export const notaDinasService = {
     tanggalBerangkat,
     tanggalKembali,
     excludeNotaDinasId,
+    includePending = false,
     notas,
     spts,
     sppds,
@@ -557,9 +564,11 @@ export const notaDinasService = {
     }
 
     const conflicts = notas.flatMap((nota) => {
+      const isApproved = APPROVED_NOTA_STATUSES.has(nota.status);
+      const isPending = includePending && PENDING_NOTA_STATUSES.has(nota.status);
       if (
         nota.id === excludeNotaDinasId ||
-        !APPROVED_NOTA_STATUSES.has(nota.status) ||
+        (!isApproved && !isPending) ||
         !nota.lampiran.some((item) => item.pegawaiId === pegawaiId)
       ) {
         return [];
@@ -577,7 +586,9 @@ export const notaDinasService = {
         .map((period) => ({
           pegawaiId,
           notaDinasId: nota.id,
-          nomorNotaDinas: nota.nomor,
+          nomorNotaDinas: nota.nomor || "Tanpa Nomor",
+          status: nota.status,
+          severity: isApproved ? ("blocking" as const) : ("warning" as const),
           ...period,
         }));
     });

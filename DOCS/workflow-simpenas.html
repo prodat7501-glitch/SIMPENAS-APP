@@ -558,8 +558,10 @@
       <li><strong>Usulan Terstruktur &amp; Draft Tanpa Nomor:</strong> Status <strong>Draft</strong> dapat disimpan
         tanpa mengambil nomor terlebih dahulu; nomor wajib diambil via <code># Ambil</code> saat beralih ke
         <em>Nomor Diambil</em> atau <em>Kirim ke Sekretaris</em>. Kolom <code>Dari</code> otomatis terkunci sesuai
-        jabatan pembuat, mendukung rombongan campuran, dan <strong>memblokir penyimpanan otomatis</strong> (termasuk
-        Draft) bila ada personel bentrok tanggal dengan Nota Dinas lain yang sudah disetujui.</li>
+        jabatan pembuat, mendukung rombongan campuran, serta menerapkan kontrol benturan jadwal 2 tingkat:
+        <strong>peringatan kuning</strong> (di form &amp; <code>/approval</code>) bila personel sedang diajukan di Nota
+        Dinas lain berstatus <em>Menunggu Approval</em>, dan <strong>blokir simpan otomatis</strong> (termasuk Draft)
+        bila sudah berstatus <em>Disetujui/Selesai</em>.</li>
       <li><strong>Format Angka Otomatis:</strong> Seluruh input nominal biaya pada ESPINAS otomatis menggunakan
         <strong>pemisah ribuan titik (<code>.</code>)</strong> agar mudah dibaca dan meminimalkan salah ketik.</li>
       <li><strong>Persetujuan Berjejak:</strong> Catatan persetujuan approver tersimpan dan tetap ditampilkan pada
