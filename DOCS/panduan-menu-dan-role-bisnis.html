@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <title>Panduan Menu, Fungsi, dan Role Bisnis ESPINAS - KPU Kab. Gorontalo</title>
@@ -104,12 +105,41 @@
       white-space: nowrap;
     }
 
-    .badge-orange  { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
-    .badge-primary { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
-    .badge-success { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
-    .badge-warning { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-    .badge-danger  { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
-    .badge-purple  { background: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-orange {
+      background: #ffedd5;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+    }
+
+    .badge-primary {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .badge-success {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+
+    .badge-warning {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .badge-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    .badge-purple {
+      background: #f3e8ff;
+      color: #7e22ce;
+      border: 1px solid #e9d5ff;
+    }
 
     .section-title {
       font-size: 11.2pt;
@@ -214,7 +244,8 @@
       page-break-inside: avoid;
     }
 
-    th, td {
+    th,
+    td {
       border: 1px solid #cbd5e1;
       padding: 5.5px 7px;
       text-align: left;
@@ -231,7 +262,9 @@
       background: #f8fafc;
     }
 
-    .text-center { text-align: center; }
+    .text-center {
+      text-align: center;
+    }
 
     /* Dependency Flow */
     .flow-box {
@@ -289,6 +322,7 @@
     }
   </style>
 </head>
+
 <body>
 
   <!-- HEADER -->
@@ -318,7 +352,10 @@
   </div>
 
   <p>
-    Aplikasi <strong>ESPINAS</strong> terhubung langsung ke backend <strong>Google Apps Script &amp; Google Sheets</strong> serta tersusun atas 5 kelompok navigasi utama yang mencakup seluruh siklus administrasi perjalanan dinas &mdash; mulai dari master data, pengusulan dan addendum, verifikasi laporan, validasi SPJ berbasis volume &times; harga riil, hingga pengarsipan digital dan audit.
+    Aplikasi <strong>ESPINAS</strong> terhubung langsung ke backend <strong>Google Apps Script &amp; Google
+      Sheets</strong> serta tersusun atas 5 kelompok navigasi utama yang mencakup seluruh siklus administrasi perjalanan
+    dinas &mdash; mulai dari master data, pengusulan dan addendum, verifikasi laporan, validasi SPJ berbasis volume
+    &times; harga riil, hingga pengarsipan digital dan audit.
   </p>
 
   <!-- GRUP A -->
@@ -330,10 +367,13 @@
         <span class="menu-path">/login</span>
       </div>
       <div class="menu-desc">
-        Antarmuka masuk modern split-screen dengan identitas resmi KPU &amp; ESPINAS, tombol lihat/sembunyikan kata sandi, pilihan tema terang/gelap, dan verifikasi wajib <em>Two-Factor Authentication (Google Authenticator)</em>.
+        Antarmuka masuk modern split-screen dengan identitas resmi KPU &amp; ESPINAS, tombol lihat/sembunyikan kata
+        sandi, pilihan tema terang/gelap, dan verifikasi wajib <em>Two-Factor Authentication (Google
+          Authenticator)</em>.
       </div>
       <div class="menu-rules">
-        <strong>Aturan Bisnis:</strong> Role, unit kerja, dan jabatan dibaca otomatis dari database sesuai <code>pegawaiId</code>. Pengguna tidak memilih role secara manual saat login.
+        <strong>Aturan Bisnis:</strong> Role, unit kerja, dan jabatan dibaca otomatis dari database sesuai
+        <code>pegawaiId</code>. Pengguna tidak memilih role secara manual saat login.
       </div>
     </div>
     <div class="menu-item">
@@ -342,10 +382,14 @@
         <span class="menu-path">/dashboard</span>
       </div>
       <div class="menu-desc">
-        Pusat kendali visual bersih tanpa banner notifikasi demo. Menyajikan kartu metrik aktual (Menunggu Approval, Personel Sedang Dinas, SPT Tahun Ini, Total Hari Dinas), grafik bulanan, dan panel <strong>Tugas Perjalanan Saya</strong>.
+        Pusat kendali visual bersih tanpa banner notifikasi demo. Menyajikan kartu metrik aktual (Menunggu Approval,
+        Personel Sedang Dinas, SPT Tahun Ini, Total Hari Dinas), grafik bulanan, dan panel <strong>Tugas Perjalanan
+          Saya</strong>.
       </div>
       <div class="menu-rules">
-        <strong>Aturan Bisnis:</strong> Antrean tugas otomatis menyesuaikan peran: Approval Nota Dinas/SPT &amp; <strong>Verifikasi Laporan (Supervisor &amp; Administrator)</strong>, pembuatan SPT/SPPD/Laporan (Pegawai), serta validasi SPJ &amp; pembayaran (Sub Bagian Keuangan).
+        <strong>Aturan Bisnis:</strong> Antrean tugas otomatis menyesuaikan peran: Approval Nota Dinas/SPT &amp;
+        <strong>Verifikasi Laporan (Supervisor &amp; Administrator)</strong>, pembuatan SPT/SPPD/Laporan (Pegawai),
+        serta validasi SPJ &amp; pembayaran (Sub Bagian Keuangan).
       </div>
     </div>
   </div>
@@ -360,10 +404,12 @@
         <span class="menu-path">/master/pegawai</span>
       </div>
       <div class="menu-desc">
-        Mengelola identitas seluruh aparatur (Komisioner Ketua/Anggota, ASN Sekretariat, PPPK): Nama, NIP, Jabatan, Unit Kerja, Pangkat/Golongan, Status Aktif, dan Nomor Rekening.
+        Mengelola identitas seluruh aparatur (Komisioner Ketua/Anggota, ASN Sekretariat, PPPK): Nama, NIP, Jabatan, Unit
+        Kerja, Pangkat/Golongan, Status Aktif, dan Nomor Rekening.
       </div>
       <div class="menu-rules">
-        <strong>Aturan Bisnis:</strong> Urutan kolom dan pengurutan default secara baku mengikuti <strong>Jabatan &rarr; Pangkat &rarr; Nama</strong>. NIP &amp; Golongan wajib bagi Sekretariat dan opsional bagi Komisioner.
+        <strong>Aturan Bisnis:</strong> Urutan kolom dan pengurutan default secara baku mengikuti <strong>Jabatan &rarr;
+          Pangkat &rarr; Nama</strong>. NIP &amp; Golongan wajib bagi Sekretariat dan opsional bagi Komisioner.
       </div>
     </div>
 
@@ -373,10 +419,12 @@
         <span class="menu-path">/master/akun-pengguna</span>
       </div>
       <div class="menu-desc">
-        Mengelola akun login 1-to-1 per pegawai, status aktif/nonaktif, reset password, serta fitur <strong>Reset 2FA (Google Authenticator)</strong> saat perangkat pegawai berganti.
+        Mengelola akun login 1-to-1 per pegawai, status aktif/nonaktif, reset password, serta fitur <strong>Reset 2FA
+          (Google Authenticator)</strong> saat perangkat pegawai berganti.
       </div>
       <div class="menu-rules">
-        <strong>Aturan Bisnis:</strong> Khusus Administrator. Semua akun dummy telah dibersihkan; seluruh akun terikat ke data pegawai riil.
+        <strong>Aturan Bisnis:</strong> Khusus Administrator. Semua akun dummy telah dibersihkan; seluruh akun terikat
+        ke data pegawai riil.
       </div>
     </div>
 
@@ -386,10 +434,13 @@
         <span class="menu-path">/master/jabatan &bull; /pangkat &bull; /unit-kerja</span>
       </div>
       <div class="menu-desc">
-        Mengelola daftar nomenklatur jabatan kedinasan, kepangkatan/golongan, dan struktur unit bagian KPU Kabupaten Gorontalo.
+        Mengelola daftar nomenklatur jabatan kedinasan, kepangkatan/golongan, dan struktur unit bagian KPU Kabupaten
+        Gorontalo.
       </div>
       <div class="menu-rules">
-        <strong>Pembaruan Terbaru:</strong> <strong>Kode Jabatan</strong> (<code>JAB001</code>, dst.) dan <strong>Kode Unit Kerja</strong> (<code>UN001</code>, dst.) dibuat <strong>otomatis oleh sistem</strong> secara berurutan saat disimpan &mdash; tidak perlu diketik manual.
+        <strong>Pembaruan Terbaru:</strong> <strong>Kode Jabatan</strong> (<code>JAB001</code>, dst.) dan <strong>Kode
+          Unit Kerja</strong> (<code>UN001</code>, dst.) dibuat <strong>otomatis oleh sistem</strong> secara berurutan
+        saat disimpan &mdash; tidak perlu diketik manual.
       </div>
     </div>
 
@@ -399,10 +450,13 @@
         <span class="menu-path">/master/dipa &amp; /master/sbm</span>
       </div>
       <div class="menu-desc">
-        Mengelola struktur pagu DIPA (Program, Kegiatan, KRO, Akun MAK, Pagu) serta plafon SBM perjalanan dinas (Uang Harian, Penginapan, Tiket, Transport Bandara &amp; Lokal).
+        Mengelola struktur pagu DIPA (Program, Kegiatan, KRO, Akun MAK, Pagu) serta plafon SBM perjalanan dinas (Uang
+        Harian, Penginapan, Tiket, Transport Bandara &amp; Lokal).
       </div>
       <div class="menu-rules">
-        <strong>Aturan Bisnis:</strong> Seluruh input nominal pagu dan tarif otomatis diformat dengan <strong>pemisah ribuan titik (<code>.</code>)</strong>. Dilengkapi deduplikasi otomatis saat sinkronisasi database Google Sheets.
+        <strong>Aturan Bisnis:</strong> Seluruh input nominal pagu dan tarif otomatis diformat dengan <strong>pemisah
+          ribuan titik (<code>.</code>)</strong>. Dilengkapi deduplikasi otomatis saat sinkronisasi database Google
+        Sheets.
       </div>
     </div>
 
@@ -412,10 +466,13 @@
         <span class="menu-path">/master/penandatangan</span>
       </div>
       <div class="menu-desc">
-        Mengatur pejabat penandatangan resmi dokumen (Ketua KPU, Sekretaris KPU, Kasubbag, PPK, Bendahara Pengeluaran, KPA) beserta jenis dokumen yang digunakan.
+        Mengatur pejabat penandatangan resmi dokumen (Ketua KPU, Sekretaris KPU, Kasubbag, PPK, Bendahara Pengeluaran,
+        KPA) beserta jenis dokumen yang digunakan.
       </div>
       <div class="menu-rules">
-        <strong>Pembaruan Terbaru:</strong> Satu pegawai cukup diinput <strong>satu kali</strong> dengan pilihan <strong>multi-peran (checkbox)</strong> sekaligus dalam satu form, dan setiap peran ditampilkan sebagai badge terpisah pada tabel.
+        <strong>Pembaruan Terbaru:</strong> Satu pegawai cukup diinput <strong>satu kali</strong> dengan pilihan
+        <strong>multi-peran (checkbox)</strong> sekaligus dalam satu form, dan setiap peran ditampilkan sebagai badge
+        terpisah pada tabel.
       </div>
     </div>
   </div>
@@ -430,10 +487,14 @@
         <span class="menu-path">/nota-dinas</span>
       </div>
       <div class="menu-desc">
-        Pengusulan perjalanan dinas awal beserta lampiran personel, estimasi komponen biaya (tarif &times; volume, pemisah ribuan titik), dan deteksi benturan jadwal.
+        Pengusulan perjalanan dinas awal beserta lampiran personel, estimasi komponen biaya (tarif &times; volume,
+        pemisah ribuan titik), dan deteksi benturan jadwal.
       </div>
       <div class="menu-rules">
-        <strong>Pembaruan Terbaru:</strong> Nota Dinas berstatus <em>Disetujui/Selesai</em> kini menyediakan tombol <strong>Addendum</strong> (bukan edit biasa) untuk perpanjangan durasi/biaya tanpa menggandakan nomor. Wajib mengisi alasan perubahan, mengarsipkan snapshot lama ke modal <strong>Riwayat</strong>, menampilkan badge <code>Addendum v{N}</code>, dan otomatis mengajukan ulang ke <code>/approval</code>.
+        <strong>Pembaruan Terbaru:</strong> Nota Dinas berstatus <em>Disetujui/Selesai</em> kini menyediakan tombol
+        <strong>Addendum</strong> (bukan edit biasa) untuk perpanjangan durasi/biaya tanpa menggandakan nomor. Wajib
+        mengisi alasan perubahan, mengarsipkan snapshot lama ke modal <strong>Riwayat</strong>, menampilkan badge
+        <code>Addendum v{N}</code>, dan otomatis mengajukan ulang ke <code>/approval</code>.
       </div>
     </div>
 
@@ -443,10 +504,13 @@
         <span class="menu-path">/spt</span>
       </div>
       <div class="menu-desc">
-        Surat tugas resmi yang dipisah tegas antara <strong>SPT Sekretariat</strong> dan <strong>SPT Komisioner</strong> dengan penomoran masing-masing yang terpisah.
+        Surat tugas resmi yang dipisah tegas antara <strong>SPT Sekretariat</strong> dan <strong>SPT Komisioner</strong>
+        dengan penomoran masing-masing yang terpisah.
       </div>
       <div class="menu-rules">
-        <strong>Aturan Bisnis:</strong> Approval dibatasi kepada pejabat berwenang (Sekretaris/Ketua/Kasubbag pembuat Nota Dinas terkait). Setelah <em>Disetujui</em>, tombol edit terkunci. Standar cetak <strong>Tahoma 12pt</strong> (hanya kop bold) dengan jarak lega antara NIP dan Pangkat.
+        <strong>Aturan Bisnis:</strong> Approval dibatasi kepada pejabat berwenang (Sekretaris/Ketua/Kasubbag pembuat
+        Nota Dinas terkait). Setelah <em>Disetujui</em>, tombol edit terkunci. Standar cetak <strong>Tahoma
+          12pt</strong> (hanya kop bold) dengan jarak lega antara NIP dan Pangkat.
       </div>
     </div>
 
@@ -456,10 +520,13 @@
         <span class="menu-path">/sppd</span>
       </div>
       <div class="menu-desc">
-        Surat jalan individual (1 orang 1 SPPD) halaman 1 &amp; 2 (visum) bertanda tangan PPK. Mendukung textarea maksud perjalanan multiline dan pilihan <strong>jarak enter tanda tangan (1&ndash;5 enter)</strong>.
+        Surat jalan individual (1 orang 1 SPPD) halaman 1 &amp; 2 (visum) bertanda tangan PPK. Mendukung textarea maksud
+        perjalanan multiline dan pilihan <strong>jarak enter tanda tangan (1&ndash;5 enter)</strong>.
       </div>
       <div class="menu-rules">
-        <strong>Aturan Bisnis:</strong> Pembuat SPT maupun personel terkait dapat menyusun SPPD. Standar cetak <strong>Bookman Old Style 12pt</strong> (hanya kop &amp; judul bold) dengan kolom riwayat perjalanan &amp; visum halaman 2 yang luas.
+        <strong>Aturan Bisnis:</strong> Pembuat SPT maupun personel terkait dapat menyusun SPPD. Standar cetak
+        <strong>Bookman Old Style 12pt</strong> (hanya kop &amp; judul bold) dengan kolom riwayat perjalanan &amp; visum
+        halaman 2 yang luas.
       </div>
     </div>
 
@@ -469,10 +536,14 @@
         <span class="menu-path">/laporan</span>
       </div>
       <div class="menu-desc">
-        Laporan kolektif per SPT dengan <strong>2 pilihan input</strong>: formulir terstruktur di aplikasi (judul multiline Enter) <strong>atau</strong> unggah berkas <strong>PDF/Word</strong> untuk pratinjau langsung, cetak, dan verifikasi.
+        Laporan kolektif per SPT dengan <strong>2 pilihan input</strong>: formulir terstruktur di aplikasi (judul
+        multiline Enter) <strong>atau</strong> unggah berkas <strong>PDF/Word</strong> untuk pratinjau langsung, cetak,
+        dan verifikasi.
       </div>
       <div class="menu-rules">
-        <strong>Standar Cetak:</strong> Font <strong>Bookman Old Style 12pt</strong> (KOP <strong>17pt</strong>). Teks mengalir alami ke halaman berikutnya mengikuti batas margin; hanya <strong>G. Dokumentasi</strong> yang dimulai di halaman baru. Tanda tangan <strong>Ketua/Anggota KPU</strong> menampilkan jabatan (tanpa baris NIP).
+        <strong>Standar Cetak:</strong> Font <strong>Bookman Old Style 12pt</strong> (KOP <strong>17pt</strong>). Teks
+        mengalir alami ke halaman berikutnya mengikuti batas margin; hanya <strong>G. Dokumentasi</strong> yang dimulai
+        di halaman baru. Tanda tangan <strong>Ketua/Anggota KPU</strong> menampilkan jabatan (tanpa baris NIP).
       </div>
     </div>
 
@@ -482,10 +553,12 @@
         <span class="menu-path">/approval</span>
       </div>
       <div class="menu-desc">
-        Kotak masuk persetujuan pimpinan dengan tata letak detail yang jelas, penyimpanan catatan approver, serta <strong>banner perbandingan Addendum</strong> (periode &amp; total biaya lama &rarr; baru beserta selisih).
+        Kotak masuk persetujuan pimpinan dengan tata letak detail yang jelas, penyimpanan catatan approver, serta
+        <strong>banner perbandingan Addendum</strong> (periode &amp; total biaya lama &rarr; baru beserta selisih).
       </div>
       <div class="menu-rules">
-        <strong>Aturan Bisnis:</strong> Nota Dinas (termasuk Addendum) disetujui Sekretaris KPU. SPT Sekretariat/Komisioner disetujui pejabat sesuai kewenangan jabatan atau Kasubbag pembuat Nota Dinas.
+        <strong>Aturan Bisnis:</strong> Nota Dinas (termasuk Addendum) disetujui Sekretaris KPU. SPT
+        Sekretariat/Komisioner disetujui pejabat sesuai kewenangan jabatan atau Kasubbag pembuat Nota Dinas.
       </div>
     </div>
   </div>
@@ -500,10 +573,14 @@
         <span class="menu-path">/spj</span>
       </div>
       <div class="menu-desc">
-        Pemeriksaan kelengkapan bukti SPJ (dengan tampilan Nomor SPT &amp; daftar lengkap pelaksana) serta pengisian realisasi biaya berbasis bukti kuitansi/invoice asli.
+        Pemeriksaan kelengkapan bukti SPJ (dengan tampilan Nomor SPT &amp; daftar lengkap pelaksana) serta pengisian
+        realisasi biaya berbasis bukti kuitansi/invoice asli.
       </div>
       <div class="menu-rules">
-        <strong>Pembaruan Terbaru:</strong> Hanya menampilkan komponen biaya yang ada pada lampiran Nota Dinas. Mendukung <strong>volume &times; harga satuan</strong>, <strong>multi-baris Penginapan</strong> (dua hotel/lokasi berbeda), <strong>Tiket Pesawat Pergi &amp; Pulang</strong> terpisah, serta <strong>PP (2&times;)</strong> untuk Transport Bandara Asal/Tujuan.
+        <strong>Pembaruan Terbaru:</strong> Hanya menampilkan komponen biaya yang ada pada lampiran Nota Dinas.
+        Mendukung <strong>volume &times; harga satuan</strong>, <strong>multi-baris Penginapan</strong> (dua
+        hotel/lokasi berbeda), <strong>Tiket Pesawat Pergi &amp; Pulang</strong> terpisah, serta <strong>PP
+          (2&times;)</strong> untuk Transport Bandara Asal/Tujuan.
       </div>
     </div>
 
@@ -516,7 +593,10 @@
         Empat dokumen keuangan resmi yang otomatis menggunakan nilai realisasi SPJ terverifikasi.
       </div>
       <div class="menu-rules">
-        <strong>Pembaruan Tanda Terima:</strong> Kolom <code>PERINCIAN BIAYA</code> diperlebar agar teks panjang melakukan <em>wrap</em> rapi (ukuran font normal) serta menampilkan <strong>volume &times; harga satuan</strong> sejajar per baris dengan kolom <code>JUMLAH</code>. Tombol <em>Tandai Pembayaran Selesai</em> pada Kuitansi melunasi status SPJ induk.
+        <strong>Pembaruan Tanda Terima &amp; Pelunasan:</strong> Kolom <code>PERINCIAN BIAYA</code> diperlebar agar teks panjang
+        melakukan <em>wrap</em> rapi (ukuran font normal) serta menampilkan <strong>volume &times; harga satuan</strong>
+        sejajar per baris dengan kolom <code>JUMLAH</code>. Tombol <em>Tandai Pembayaran Selesai</em> pada Kuitansi
+        langsung memperbarui status Kuitansi, detail pembayaran, dan menyinkronkan status SPJ induk ke Google Sheets.
       </div>
     </div>
 
@@ -526,7 +606,8 @@
         <span class="menu-path">/arsip-spj</span>
       </div>
       <div class="menu-desc">
-        Penyimpanan digital scan PDF berkas fisik SPJ lengkap bertanda tangan basah per Nota Dinas sumber; otomatis mengubah status SPPD menjadi <code>Diarsipkan</code>.
+        Penyimpanan digital scan PDF berkas fisik SPJ lengkap bertanda tangan basah per Nota Dinas sumber; otomatis
+        mengubah status SPPD menjadi <code>Diarsipkan</code>.
       </div>
     </div>
   </div>
@@ -541,7 +622,8 @@
         <span class="menu-path">/rekapitulasi &bull; /dokumen &bull; /pengaturan &bull; /pengaturan/template</span>
       </div>
       <div class="menu-desc">
-        Rekap frekuensi/hari tugas &amp; serapan anggaran DIPA (Export Excel/PDF), repositori pencarian dokumen terpusat, pengaturan format/running number dokumen, dan konfigurasi template.
+        Rekap frekuensi/hari tugas &amp; serapan anggaran DIPA (Export Excel/PDF), repositori pencarian dokumen
+        terpusat, pengaturan format/running number dokumen, dan konfigurasi template.
       </div>
     </div>
 
@@ -551,7 +633,8 @@
         <span class="menu-path">/log-aktivitas &amp; /notifikasi</span>
       </div>
       <div class="menu-desc">
-        Rekam jejak seluruh aksi pengguna (termasuk pengajuan Addendum &amp; approval) serta notifikasi persisten yang mengarahkan langsung ke menu terkait (<code>/approval</code>, <code>/laporan</code>, <code>/spj</code>).
+        Rekam jejak seluruh aksi pengguna (termasuk pengajuan Addendum &amp; approval) serta notifikasi persisten yang
+        mengarahkan langsung ke menu terkait (<code>/approval</code>, <code>/laporan</code>, <code>/spj</code>).
       </div>
     </div>
   </div>
@@ -567,31 +650,42 @@
   <div class="flow-box">
     <div class="flow-step">
       <div class="step-number">1</div>
-      <div class="step-content"><strong>Nota Dinas &rarr; Approval (termasuk Addendum):</strong> Nota Dinas baru atau perubahan <em>Addendum v{N}</em> wajib melalui menu <code>/approval</code>. Banner perbandingan otomatis membantu pimpinan meninjau perubahan tanggal &amp; anggaran.</div>
+      <div class="step-content"><strong>Nota Dinas &rarr; Approval (termasuk Addendum):</strong> Nota Dinas baru atau
+        perubahan <em>Addendum v{N}</em> wajib melalui menu <code>/approval</code>. Banner perbandingan otomatis
+        membantu pimpinan meninjau perubahan tanggal &amp; anggaran.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">2</div>
-      <div class="step-content"><strong>Nota Dinas Disetujui &rarr; SPT Sekretariat / Komisioner:</strong> SPT menarik daftar personel dari Nota Dinas induk dan memisahkan nomor dokumen antara Sekretariat dan Komisioner.</div>
+      <div class="step-content"><strong>Nota Dinas Disetujui &rarr; SPT Sekretariat / Komisioner:</strong> SPT menarik
+        daftar personel dari Nota Dinas induk dan memisahkan nomor dokumen antara Sekretariat dan Komisioner.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">3</div>
-      <div class="step-content"><strong>SPT &rarr; SPPD Individual:</strong> Untuk <em>N</em> personel dalam satu SPT, diterbitkan <em>N</em> lembar SPPD individual bertanda tangan PPK.</div>
+      <div class="step-content"><strong>SPT &rarr; SPPD Individual:</strong> Untuk <em>N</em> personel dalam satu SPT,
+        diterbitkan <em>N</em> lembar SPPD individual bertanda tangan PPK.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">4</div>
-      <div class="step-content"><strong>SPPD &rarr; Laporan Perjalanan Dinas:</strong> Setelah SPPD lengkap, pelaksana menyusun 1 laporan kolektif per SPT (form aplikasi atau unggah PDF/Word). Saat dikirim, antrean langsung muncul di <strong>Tugas Perjalanan Saya</strong> milik <strong>Supervisor &amp; Administrator</strong>.</div>
+      <div class="step-content"><strong>SPPD &rarr; Laporan Perjalanan Dinas:</strong> Setelah SPPD lengkap, pelaksana
+        menyusun 1 laporan kolektif per SPT (form aplikasi atau unggah PDF/Word). Saat dikirim, antrean langsung muncul
+        di <strong>Tugas Perjalanan Saya</strong> milik <strong>Supervisor &amp; Administrator</strong>.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">5</div>
-      <div class="step-content"><strong>Laporan Terverifikasi &rarr; Validasi SPJ:</strong> Verifikasi laporan otomatis membentuk entri SPJ tanpa duplikasi. Form input biaya SPJ secara dinamis mengikuti item usulan Nota Dinas dan mendukung volume &times; harga satuan.</div>
+      <div class="step-content"><strong>Laporan Terverifikasi &rarr; Validasi SPJ:</strong> Verifikasi laporan otomatis
+        membentuk entri SPJ tanpa duplikasi. Form input biaya SPJ secara dinamis mengikuti item usulan Nota Dinas dan
+        mendukung volume &times; harga satuan.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">6</div>
-      <div class="step-content"><strong>Validasi Selesai &rarr; SPBY, Nominatif, Tanda Terima &amp; Kuitansi:</strong> Nilai rincian volume &amp; harga dari SPJ langsung tercetak presisi pada Tanda Terima dan dokumen keuangan lainnya. Pelunasan Kuitansi memperbarui status induk SPJ &amp; Rekapitulasi DIPA.</div>
+      <div class="step-content"><strong>Validasi Selesai &rarr; SPBY, Nominatif, Tanda Terima &amp; Kuitansi:</strong>
+        Nilai rincian volume &amp; harga dari SPJ langsung tercetak presisi pada Tanda Terima dan dokumen keuangan
+        lainnya. Pelunasan Kuitansi memperbarui status induk SPJ &amp; Rekapitulasi DIPA.</div>
     </div>
     <div class="flow-step">
       <div class="step-number">7</div>
-      <div class="step-content"><strong>Arsip SPJ &rarr; Penutupan Siklus:</strong> Pengunggahan scan PDF berkas fisik lengkap menutup siklus perjalanan dan menandai SPPD sebagai <code>Diarsipkan</code>.</div>
+      <div class="step-content"><strong>Arsip SPJ &rarr; Penutupan Siklus:</strong> Pengunggahan scan PDF berkas fisik
+        lengkap menutup siklus perjalanan dan menandai SPPD sebagai <code>Diarsipkan</code>.</div>
     </div>
   </div>
 
@@ -603,7 +697,9 @@
   </div>
 
   <p style="font-size: 8pt; color: #64748b; margin-bottom: 5px;">
-    Keterangan: <strong>C</strong> (Create), <strong>R</strong> (Read), <strong>U</strong> (Update), <strong>D</strong> (Delete &mdash; khusus Admin), <strong>A</strong> (Approve/Verifikasi), <strong>P</strong> (Print), <strong>N</strong> (Ambil Nomor), <strong>E</strong> (Export).
+    Keterangan: <strong>C</strong> (Create), <strong>R</strong> (Read), <strong>U</strong> (Update), <strong>D</strong>
+    (Delete &mdash; khusus Admin), <strong>A</strong> (Approve/Verifikasi), <strong>P</strong> (Print),
+    <strong>N</strong> (Ambil Nomor), <strong>E</strong> (Export).
   </p>
 
   <table>
@@ -725,8 +821,9 @@
 
   <div class="footer-note">
     <span>ESPINAS &mdash; KPU Kabupaten Gorontalo</span>
-    <span>Panduan Menu &amp; Role Bisnis &bull; Sinkron dengan kode aplikasi terbaru (commit 42b0d51)</span>
+    <span>Panduan Menu &amp; Role Bisnis &bull; Diperbarui: 25 Desember 2026 (termasuk fix sinkronisasi pelunasan Kuitansi)</span>
   </div>
 
 </body>
+
 </html>

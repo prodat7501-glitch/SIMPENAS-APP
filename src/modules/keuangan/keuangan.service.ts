@@ -757,6 +757,47 @@ export const keuanganService = {
         // Simpan SPJ unik berdasarkan satu primary key (laporanId, sppdId, atau id)
         const mergedByUniqueKey = new Map<string, Spj>();
 
+        const normalizeDocPayment = (doc: DokumenKeuangan): DokumenKeuangan =>
+          doc.pembayaran && doc.status !== "Selesai"
+            ? { ...doc, status: "Selesai" }
+            : doc;
+
+        const mergeDokumenList = (
+          primaryDocs: DokumenKeuangan[],
+          overlayDocs: DokumenKeuangan[],
+        ): DokumenKeuangan[] => {
+          const map = new Map<string, DokumenKeuangan>();
+          primaryDocs.forEach((doc) => {
+            if (!doc?.id) return;
+            map.set(doc.id, normalizeDocPayment(doc));
+          });
+          overlayDocs.forEach((rawDoc) => {
+            if (!rawDoc?.id) return;
+            const doc = normalizeDocPayment(rawDoc);
+            const prev = map.get(doc.id);
+            if (!prev) {
+              map.set(doc.id, doc);
+              return;
+            }
+            const hasPrevPayment =
+              prev.status === "Selesai" || Boolean(prev.pembayaran);
+            const hasNextPayment =
+              doc.status === "Selesai" || Boolean(doc.pembayaran);
+            map.set(doc.id, {
+              ...prev,
+              ...doc,
+              status:
+                hasPrevPayment || hasNextPayment ? "Selesai" : doc.status,
+              pembayaran: doc.pembayaran ?? prev.pembayaran ?? null,
+              rincian:
+                Array.isArray(doc.rincian) && doc.rincian.length > 0
+                  ? doc.rincian
+                  : prev.rincian,
+            });
+          });
+          return Array.from(map.values());
+        };
+
         remoteList.forEach((remote) => {
           if (!remote) return;
           const existing =
@@ -764,14 +805,14 @@ export const keuanganService = {
             (remote.laporanId ? localByLaporanId.get(remote.laporanId) : undefined) ||
             (remote.sppdId ? localBySppdId.get(remote.sppdId) : undefined);
 
-          const combinedDocs =
-            Array.isArray(remote.dokumen) && remote.dokumen.length > 0
-              ? remote.dokumen
-              : existing?.dokumen && existing.dokumen.length > 0
-              ? existing.dokumen
-              : docs.filter(
-                  (d) => d.spjId === remote.id || d.sppdId === remote.sppdId,
-                );
+          const matchingRemoteDocs = docs.filter(
+            (d) => d.spjId === remote.id || (remote.sppdId && d.sppdId === remote.sppdId),
+          );
+          const baseDocs = mergeDokumenList(
+            Array.isArray(existing?.dokumen) ? existing.dokumen : [],
+            Array.isArray(remote.dokumen) ? remote.dokumen : [],
+          );
+          const combinedDocs = mergeDokumenList(baseDocs, matchingRemoteDocs);
 
           const key = remote.laporanId
             ? `lap:${remote.laporanId}`
@@ -1037,17 +1078,31 @@ export const keuanganService = {
           context,
           existingDocuments,
         );
-        const firstDoc = documents[0];
-        if (firstDoc) {
-          await apiClient.post("/api/v1/dokumen-keuangan", firstDoc);
-        }
-        const updated = {
+        const mergedDocuments = [...retainedDocuments, ...documents];
+        const updated: Spj = {
           ...target,
-          status: "Proses Pembayaran" as const,
-          dokumen: [...retainedDocuments, ...documents],
+          status: areAllPaymentsComplete(mergedDocuments)
+            ? ("Pembayaran Selesai" as const)
+            : ("Proses Pembayaran" as const),
+          dokumen: mergedDocuments,
         };
         put(items.map((x) => (x.id === spjId ? updated : x)));
-        return firstDoc;
+        for (const doc of documents) {
+          try {
+            await apiClient.post("/api/v1/dokumen-keuangan", doc);
+          } catch (err) {
+            console.warn("Gagal menyimpan dokumen keuangan ke API:", err);
+          }
+        }
+        try {
+          await apiClient.put(`/api/v1/spj/${spjId}`, {
+            status: updated.status,
+            dokumen: mergedDocuments,
+          });
+        } catch (err) {
+          console.warn("Gagal menyinkronkan status & dokumen SPJ ke API:", err);
+        }
+        return documents[0];
       },
       async () => {
         const items = get();
@@ -1101,20 +1156,35 @@ export const keuanganService = {
           context,
           existingDocuments,
         );
-        const firstDoc = documents[0];
-        if (firstDoc?.id) {
-          await apiClient.put(
-            `/api/v1/dokumen-keuangan/${firstDoc.id}`,
-            firstDoc,
-          );
-        }
-        const updated = {
+        const mergedDocuments = [...retainedDocuments, ...documents];
+        const updated: Spj = {
           ...target,
-          status: "Proses Pembayaran" as const,
-          dokumen: [...retainedDocuments, ...documents],
+          status: areAllPaymentsComplete(mergedDocuments)
+            ? ("Pembayaran Selesai" as const)
+            : ("Proses Pembayaran" as const),
+          dokumen: mergedDocuments,
         };
         put(items.map((x) => (x.id === spjId ? updated : x)));
-        return firstDoc;
+        for (const doc of documents) {
+          try {
+            await apiClient.put(`/api/v1/dokumen-keuangan/${doc.id}`, doc);
+          } catch {
+            try {
+              await apiClient.post("/api/v1/dokumen-keuangan", doc);
+            } catch (err) {
+              console.warn("Gagal memperbarui dokumen keuangan ke API:", err);
+            }
+          }
+        }
+        try {
+          await apiClient.put(`/api/v1/spj/${spjId}`, {
+            status: updated.status,
+            dokumen: mergedDocuments,
+          });
+        } catch (err) {
+          console.warn("Gagal menyinkronkan dokumen SPJ ke API:", err);
+        }
+        return documents[0];
       },
       async () => {
         const items = get();
@@ -1253,61 +1323,72 @@ export const keuanganService = {
     documentId: string,
     input: PaymentCompletionInput,
   ) => {
+    const items = get();
+    const target = items.find((spj) =>
+      spj.dokumen.some((document) => document.id === documentId),
+    );
+    if (!target) throw new Error("Dokumen pembayaran tidak ditemukan.");
+
+    const document = target.dokumen.find((item) => item.id === documentId);
+    if (!document) throw new Error("Dokumen pembayaran tidak ditemukan.");
+    if (document.jenis !== "Kuitansi")
+      throw new Error(
+        "Penyelesaian pembayaran hanya dapat dilakukan dari Kuitansi.",
+      );
+    if (document.status === "Selesai")
+      throw new Error("Pembayaran Kuitansi ini sudah diselesaikan.");
+
+    const payment = paymentCompletionInputSchema.parse(input);
+    const updatedDocument: DokumenKeuangan = {
+      ...document,
+      status: "Selesai",
+      pembayaran: {
+        ...payment,
+        dikonfirmasiPada: new Date().toISOString(),
+      },
+    };
+    const updatedDocuments = target.dokumen.map((item) =>
+      item.id === documentId ? updatedDocument : item,
+    );
+    const isPaymentComplete = areAllPaymentsComplete(updatedDocuments);
+    const updated: Spj = {
+      ...target,
+      status: isPaymentComplete ? "Pembayaran Selesai" : "Proses Pembayaran",
+      dokumen: updatedDocuments,
+    };
+
+    // Perbarui cache lokal segera agar refetch query langsung menampilkan status terbaru
+    put(items.map((item) => (item.id === target.id ? updated : item)));
+
     return withApiFallback(
       async () => {
-        const payment = paymentCompletionInputSchema.parse(input);
-        const res = await apiClient.put<
-          DokumenKeuangan | { data?: DokumenKeuangan }
-        >(`/api/v1/dokumen-keuangan/${documentId}`, {
-          status: "Selesai",
-          pembayaran: {
-            ...payment,
-            dikonfirmasiPada: new Date().toISOString(),
-          },
-        });
-        const unwrapped =
-          (res as { data?: DokumenKeuangan }).data || (res as DokumenKeuangan);
-        return unwrapped;
-      },
-      async () => {
-        const items = get();
-        const target = items.find((spj) =>
-          spj.dokumen.some((document) => document.id === documentId),
-        );
-        if (!target) throw new Error("Dokumen pembayaran tidak ditemukan.");
-
-        const document = target.dokumen.find((item) => item.id === documentId);
-        if (!document) throw new Error("Dokumen pembayaran tidak ditemukan.");
-        if (document.jenis !== "Kuitansi")
-          throw new Error(
-            "Penyelesaian pembayaran hanya dapat dilakukan dari Kuitansi.",
+        try {
+          await apiClient.put<DokumenKeuangan | { data?: DokumenKeuangan }>(
+            `/api/v1/dokumen-keuangan/${documentId}`,
+            updatedDocument,
           );
-        if (document.status === "Selesai")
-          throw new Error("Pembayaran Kuitansi ini sudah diselesaikan.");
-
-        const payment = paymentCompletionInputSchema.parse(input);
-        const updatedDocument: DokumenKeuangan = {
-          ...document,
-          status: "Selesai",
-          pembayaran: {
-            ...payment,
-            dikonfirmasiPada: new Date().toISOString(),
-          },
-        };
-        const updatedDocuments = target.dokumen.map((item) =>
-          item.id === documentId ? updatedDocument : item,
-        );
-        const isPaymentComplete = areAllPaymentsComplete(updatedDocuments);
-        const updated: Spj = {
-          ...target,
-          status: isPaymentComplete
-            ? "Pembayaran Selesai"
-            : "Proses Pembayaran",
-          dokumen: updatedDocuments,
-        };
-        put(items.map((item) => (item.id === target.id ? updated : item)));
+        } catch (updateErr) {
+          // Dokumen individual ke-2 dst. pada data lama mungkin belum pernah di-POST ke sheet dokumen_keuangan
+          console.warn(
+            "PUT dokumen-keuangan gagal, mencoba POST ulang dokumen lengkap:",
+            updateErr,
+          );
+          await apiClient.post("/api/v1/dokumen-keuangan", updatedDocument);
+        }
+        try {
+          await apiClient.put(`/api/v1/spj/${target.id}`, {
+            status: updated.status,
+            dokumen: updatedDocuments,
+          });
+        } catch (spjErr) {
+          console.warn(
+            "Gagal menyinkronkan status Pembayaran Selesai ke SPJ induk:",
+            spjErr,
+          );
+        }
         return updatedDocument;
       },
+      async () => updatedDocument,
     );
   },
   apiBulkCreateSpj: async (data: Partial<Spj>[]): Promise<Spj[]> => {

@@ -571,7 +571,7 @@
     <ul>
       <li><strong>Urutan Dokumen Resmi:</strong> Setelah status <em>Validasi Selesai</em>, diterbitkan berurutan: <strong>1. SPBY</strong> (per orang) &rarr; <strong>2. Daftar Nominatif</strong> (kolektif per SPT) &rarr; <strong>3. Tanda Terima</strong> (per orang) &rarr; <strong>4. Kuitansi</strong> (per orang).</li>
       <li><strong>Tanda Terima Presisi &amp; Mudah Dibaca:</strong> Kolom <code>PERINCIAN BIAYA</code> menampilkan rincian <strong>volume &times; harga satuan</strong> per item dengan teks <em>wrap</em> rapi (ukuran font normal tanpa diperkecil) dan sejajar dengan kolom <code>JUMLAH</code>.</li>
-      <li><strong>Konfirmasi Pelunasan:</strong> Tombol <strong>Tandai Pembayaran Selesai</strong> pada Kuitansi otomatis mengubah status induk SPJ menjadi <em>Pembayaran Selesai</em> dan mencatat realisasi ke Rekapitulasi DIPA.</li>
+      <li><strong>Konfirmasi Pelunasan:</strong> Tombol <strong>Tandai Pembayaran Selesai</strong> pada Kuitansi otomatis memperbarui status pembayaran Kuitansi, detail pembayaran, cache lokal, dan menyinkronkan status induk SPJ menjadi <em>Pembayaran Selesai</em> (termasuk di Google Sheets) serta mencatat realisasi ke Rekapitulasi DIPA.</li>
     </ul>
   </div>
 
@@ -676,7 +676,7 @@
 
   <div class="footer-note">
     <span>ESPINAS &mdash; KPU Kabupaten Gorontalo</span>
-    <span>Dokumen Workflow &bull; Sinkron dengan kode aplikasi terbaru (commit 42b0d51)</span>
+    <span>Dokumen Workflow &bull; Diperbarui: 25 Desember 2026 (termasuk fix sinkronisasi pelunasan Kuitansi)</span>
   </div>
 
 </body>
