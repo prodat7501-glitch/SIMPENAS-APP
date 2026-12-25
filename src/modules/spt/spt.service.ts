@@ -160,11 +160,43 @@ interface RawSptApi {
   catatan_revisi?: string | null;
   createdByPegawaiId?: string;
   created_by_pegawai_id?: string;
-  menimbang?: { text: string }[];
-  dasar?: { text: string }[];
-  untuk?: { text: string }[];
+  created_by?: string;
+  menimbang?: { text: string }[] | string;
+  menimbang_json?: { text: string }[] | string;
+  dasar?: { text: string }[] | string;
+  dasar_json?: { text: string }[] | string;
+  untuk?: { text: string }[] | string;
+  untuk_json?: { text: string }[] | string;
   personil?: { pegawaiId: string }[];
 }
+
+const parseTextClauseList = (
+  raw: unknown,
+): { text: string }[] => {
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) =>
+        typeof item === "string"
+          ? { text: item }
+          : { text: String((item as { text?: unknown })?.text ?? "") },
+      )
+      .filter((item) => item.text.trim().length > 0);
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return parseTextClauseList(parsed);
+      } catch {
+        return [{ text: trimmed }];
+      }
+    }
+    return [{ text: trimmed }];
+  }
+  return [];
+};
 
 interface RawSptPersonilApi {
   id?: string;
@@ -190,6 +222,12 @@ const normalizeSptFromApi = (
       ? raw.personil
       : matchingPersonil;
 
+  const parsedMenimbang = parseTextClauseList(
+    raw.menimbang ?? raw.menimbang_json,
+  );
+  const parsedDasar = parseTextClauseList(raw.dasar ?? raw.dasar_json);
+  const parsedUntuk = parseTextClauseList(raw.untuk ?? raw.untuk_json);
+
   const item: Spt = {
     id: raw.id || "",
     nomor: raw.nomor ?? "",
@@ -203,10 +241,13 @@ const normalizeSptFromApi = (
     status: (raw.status as Spt["status"]) ?? "Draft",
     catatanRevisi: raw.catatanRevisi ?? raw.catatan_revisi ?? "",
     createdByPegawaiId:
-      raw.createdByPegawaiId ?? raw.created_by_pegawai_id ?? "",
-    menimbang: Array.isArray(raw.menimbang) ? raw.menimbang : [],
-    dasar: Array.isArray(raw.dasar) ? raw.dasar : [],
-    untuk: Array.isArray(raw.untuk) ? raw.untuk : [],
+      raw.createdByPegawaiId ??
+      raw.created_by_pegawai_id ??
+      raw.created_by ??
+      "",
+    menimbang: parsedMenimbang,
+    dasar: parsedDasar,
+    untuk: parsedUntuk,
     personil: Array.isArray(rawPersonil) ? rawPersonil : [],
   };
 

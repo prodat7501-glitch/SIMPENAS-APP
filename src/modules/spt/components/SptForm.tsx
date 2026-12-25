@@ -15,7 +15,12 @@ import {
 } from "@/modules/pegawai/pegawai-order";
 import { InsertNumberPicker } from "@/components/document/InsertNumberPicker";
 import { Penandatangan } from "@/modules/penandatangan/penandatangan.schema";
-import { Trash2, FileText, User, Hash, PlusCircle, FileCheck } from "lucide-react";
+import { Trash2, FileText, User, Hash, PlusCircle, FileCheck, History, RotateCcw } from "lucide-react";
+import {
+  DEFAULT_SPT_DASAR,
+  DEFAULT_SPT_MENIMBANG,
+  type SptLastTextPreset,
+} from "../spt-last-text.service";
 import { z } from "zod";
 import type { NotaDinas } from "@/modules/nota-dinas/nota-dinas.schema";
 import {
@@ -36,6 +41,7 @@ interface SptFormProps {
   notaDinasItems: NotaDinas[];
   pegawais: Pegawai[];
   penandatangans: Penandatangan[];
+  lastTextPreset?: SptLastTextPreset | null;
   onSubmit: (data: Omit<Spt, "id">, options?: { keepOpen?: boolean }) => void;
   onCancel: () => void;
   onGenerateNomor: (date: string) => string;
@@ -48,6 +54,7 @@ export function SptForm({
   notaDinasItems,
   pegawais,
   penandatangans,
+  lastTextPreset,
   onSubmit,
   onCancel,
   onGenerateNomor,
@@ -59,6 +66,16 @@ export function SptForm({
     React.useState<JenisPersonilSpt>("Sekretariat");
   const [submitAction, setSubmitAction] = React.useState<SubmitAction>("save");
   const [numberError, setNumberError] = React.useState("");
+  const [appliedPresetSource, setAppliedPresetSource] = React.useState<
+    string | null
+  >(() =>
+    !initialValues && lastTextPreset
+      ? lastTextPreset.sptNomor || lastTextPreset.tanggal || "SPT terakhir"
+      : null,
+  );
+  const autoAppliedPresetRef = React.useRef<boolean>(
+    Boolean(!initialValues && lastTextPreset),
+  );
   const {
     register,
     handleSubmit,
@@ -76,15 +93,14 @@ export function SptForm({
       penandatanganId: "",
       penandatanganSnapshot: null,
       status: "Draft",
-      menimbang: [
-        { text: "Bahwa untuk kelancaran pelaksanaan tugas-tugas dinas..." },
-      ],
-      dasar: [
-        { text: "Undang-Undang Nomor 7 Tahun 2017 tentang Pemilihan Umum." },
-        {
-          text: "DIPA Komisi Pemilihan Umum Kabupaten Gorontalo Tahun Anggaran 2026.",
-        },
-      ],
+      menimbang:
+        !initialValues && lastTextPreset?.menimbang?.length
+          ? lastTextPreset.menimbang
+          : DEFAULT_SPT_MENIMBANG,
+      dasar:
+        !initialValues && lastTextPreset?.dasar?.length
+          ? lastTextPreset.dasar
+          : DEFAULT_SPT_DASAR,
       untuk: [{ text: "Melaksanakan perjalanan dinas dalam rangka..." }],
       personil: [],
     },
@@ -206,6 +222,17 @@ export function SptForm({
     setValue("untuk", reusable.untuk, { shouldValidate: true });
     return true;
   };
+
+  // Terapkan otomatis preset Menimbang & Dasar dari Google Sheets jika tiba setelah modal terbuka
+  useEffect(() => {
+    if (initialValues || !lastTextPreset || autoAppliedPresetRef.current) return;
+    autoAppliedPresetRef.current = true;
+    setValue("menimbang", lastTextPreset.menimbang, { shouldValidate: true });
+    setValue("dasar", lastTextPreset.dasar, { shouldValidate: true });
+    setAppliedPresetSource(
+      lastTextPreset.sptNomor || lastTextPreset.tanggal || "SPT terakhir",
+    );
+  }, [initialValues, lastTextPreset, setValue]);
 
   // Sync initial values
   useEffect(() => {
@@ -741,6 +768,68 @@ export function SptForm({
 
         {/* Right Column: Dynamic Lists (Menimbang, Dasar, Untuk, Personil) */}
         <div className="lg:col-span-2 space-y-6">
+          {!initialValues && lastTextPreset && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-2.5 text-[11px] text-emerald-950">
+              <div className="flex items-center gap-2">
+                <History className="h-4 w-4 shrink-0 text-emerald-600" />
+                <span>
+                  {appliedPresetSource ? (
+                    <>
+                      <b>Menimbang &amp; Dasar</b> otomatis diisi dari SPT
+                      terakhir Anda (<b>{appliedPresetSource}</b>). Tetap bisa
+                      diubah sesuai kebutuhan kegiatan ini.
+                    </>
+                  ) : (
+                    <>
+                      Tersedia kalimat <b>Menimbang &amp; Dasar</b> dari SPT
+                      terakhir Anda.
+                    </>
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setValue("menimbang", lastTextPreset.menimbang, {
+                      shouldValidate: true,
+                    });
+                    setValue("dasar", lastTextPreset.dasar, {
+                      shouldValidate: true,
+                    });
+                    setAppliedPresetSource(
+                      lastTextPreset.sptNomor ||
+                        lastTextPreset.tanggal ||
+                        "SPT terakhir",
+                    );
+                  }}
+                  className="h-7 border-emerald-300 bg-white px-2 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100"
+                >
+                  <History className="mr-1 h-3 w-3" /> Pakai Terakhir
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setValue("menimbang", DEFAULT_SPT_MENIMBANG, {
+                      shouldValidate: true,
+                    });
+                    setValue("dasar", DEFAULT_SPT_DASAR, {
+                      shouldValidate: true,
+                    });
+                    setAppliedPresetSource(null);
+                  }}
+                  className="h-7 bg-white px-2 text-[10px] font-semibold text-muted-foreground"
+                >
+                  <RotateCcw className="mr-1 h-3 w-3" /> Default
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Section: Menimbang */}
           <div className="bg-card p-5 border border-border rounded-xl space-y-3">
             <div className="flex items-center justify-between border-b border-border pb-1.5">

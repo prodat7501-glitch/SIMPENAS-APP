@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSpt } from "@/modules/spt/useSpt";
 import { usePegawai } from "@/modules/pegawai/usePegawai";
@@ -25,6 +25,10 @@ import { Spt } from "@/modules/spt/spt.schema";
 import { useNotificationStore } from "@/stores/notification.store";
 import { useActivityStore } from "@/stores/activity.store";
 import { penomoranService } from "@/modules/pengaturan/penomoran.service";
+import {
+  sptLastTextService,
+  type SptLastTextPreset,
+} from "@/modules/spt/spt-last-text.service";
 import { useNotaDinas } from "@/modules/nota-dinas/useNotaDinas";
 import {
   canAccessSptByNotaDinas,
@@ -104,6 +108,8 @@ export default function SptPage() {
   const [editingItem, setEditingItem] = useState<Spt | null>(null);
   const [previewItem, setPreviewItem] = useState<Spt | null>(null);
   const [pendingNumber, setPendingNumber] = useState<string | null>(null);
+  const [cloudLastTextPreset, setCloudLastTextPreset] =
+    useState<SptLastTextPreset | null>(null);
 
   // RBAC checks
   const canRead = hasPermission("SPT", "R");
@@ -154,6 +160,39 @@ export default function SptPage() {
     isKasubbagSigner(user?.name);
 
   const effectiveCurrentPegawaiId = currentPegawaiId || user?.pegawaiId;
+  const userPresetKeys = useMemo(
+    () =>
+      [currentPegawaiId, user?.pegawaiId, user?.id]
+        .map((k) => String(k ?? "").trim())
+        .filter(Boolean),
+    [currentPegawaiId, user?.pegawaiId, user?.id],
+  );
+  const userPresetKeySignature = userPresetKeys.join("|");
+
+  // Tarik preset Menimbang & Dasar terakhir milik akun ini dari Google Sheets (lintas perangkat)
+  useEffect(() => {
+    if (userPresetKeys.length === 0) return;
+    let active = true;
+    sptLastTextService.apiLoad(userPresetKeys).then((preset) => {
+      if (active && preset) {
+        setCloudLastTextPreset(preset);
+      }
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userPresetKeySignature]);
+
+  const lastSptTextPreset = useMemo(
+    () =>
+      sptLastTextService.resolveBestPreset({
+        keys: userPresetKeys,
+        existingSpts: items || [],
+        cloudPreset: cloudLastTextPreset,
+      }),
+    [userPresetKeys, items, cloudLastTextPreset],
+  );
 
   const accessibleNotaDinasItems = isPrivilegedUser
     ? notaDinasItems || []
@@ -401,6 +440,17 @@ export default function SptPage() {
       }
       addToast("SPT berhasil disimpan", "success");
     }
+    void sptLastTextService
+      .recordFromSavedSpt({
+        spt: { ...securedData, id: editingItem?.id ?? "" },
+        pegawaiId: effectiveUserPegawaiId,
+        userId: user?.id,
+      })
+      .then((savedPreset) => {
+        if (savedPreset) {
+          setCloudLastTextPreset(savedPreset);
+        }
+      });
     if (securedData.status === "Menunggu Approval") {
       addNotification(
         "SPT Menunggu Approval",
@@ -620,8 +670,10 @@ export default function SptPage() {
         bodyClassName="overflow-y-auto pr-2"
       >
         <SptForm
+          key={editingItem?.id ?? `new-${modalOpen ? "open" : "closed"}`}
           initialValues={editingItem}
           existingSpts={items}
+          lastTextPreset={lastSptTextPreset}
           notaDinasItems={
             editingItem
               ? accessibleNotaDinasItems.filter(

@@ -3292,3 +3292,5 @@ Ringkasan implementasi terbaru di atas baseline awal:
    - `SafeChartContainer` debounced pengganti `ResponsiveContainer` untuk mencegah _React error #185_.
    - Redirect `/master` -> submenu aktif dan error boundary `src/app/(dashboard)/error.tsx`.
    - Penghapusan otomatis footer cetak bawaan lama pada `template.store.ts`, `DocumentTemplate.tsx`, dan `document-pdf.ts`.
+   - `src/modules/spt/spt-last-text.service.ts`: menyimpan dan menarik preset **Menimbang & Dasar** terakhir per akun pegawai ke sheet `pengaturan_template` (`spt_last_text:<key>`) serta fallback riwayat `spt` (`created_by`, `menimbang_json`, `dasar_json`) agar sinkron lintas perangkat.
+   - `src/components/ui/export-data-button.tsx`: modal export Excel modern tanpa `window.prompt`.
