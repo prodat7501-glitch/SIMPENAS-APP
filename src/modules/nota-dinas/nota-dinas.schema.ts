@@ -85,7 +85,7 @@ export const notaDinasSchema = z
     kepada: z.string().min(3, "Penerima wajib diisi"),
     dari: z.string().min(3, "Pengirim wajib diisi"),
     tembusan: z.string().optional().default(""),
-    nomor: z.string().min(1, "Nomor wajib diisi (gunakan Ambil Nomor)"),
+    nomor: z.string().trim().optional().default(""),
     tanggal: z.string().min(1, "Tanggal wajib diisi"),
     tanggalBerangkat: z.string().min(1, "Tanggal berangkat wajib diisi"),
     tanggalKembali: z.string().min(1, "Tanggal kembali wajib diisi"),
@@ -119,6 +119,15 @@ export const notaDinasSchema = z
     riwayatRevisi: z.array(notaDinasRevisionSchema).default([]),
   })
   .superRefine((data, ctx) => {
+    if (data.status !== "Draft" && !data.nomor?.trim()) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["nomor"],
+        message:
+          "Nomor wajib diisi (klik Ambil Nomor) sebelum mengubah status dari Draft",
+      });
+    }
+
     if (!data.tanggalBerangkat || !data.tanggalKembali) return;
 
     const start = new Date(data.tanggalBerangkat);

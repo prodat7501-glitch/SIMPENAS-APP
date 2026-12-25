@@ -610,6 +610,7 @@ export function NotaDinasForm({
 
         onSubmit({
           ...rest,
+          nomor: rest.nomor ?? "",
           penandatanganSnapshot: initialValues?.penandatanganSnapshot ?? null,
           sifat: rest.sifat || "Biasa",
           jenis: rest.jenis || "Luar Kota",
@@ -768,7 +769,7 @@ export function NotaDinasForm({
             <div className="flex gap-1.5">
               <Input
                 {...register("nomor")}
-                placeholder="Klik Ambil Nomor ->"
+                placeholder="Opsional saat Draft (klik Ambil bila siap)"
                 error={!!errors.nomor}
                 readOnly
                 className="bg-muted text-xs font-mono font-bold"
@@ -869,7 +870,13 @@ export function NotaDinasForm({
             <label className="block text-[10px] font-bold text-muted-foreground uppercase mb-1">
               Status
             </label>
-            <Select {...register("status")}>
+            <Select
+              {...register("status")}
+              onChange={(e) => {
+                const nextStatus = e.target.value as NotaDinas["status"];
+                setValue("status", nextStatus, { shouldValidate: true });
+              }}
+            >
               <option value="Draft">Draft</option>
               <option value="Nomor Diambil">Nomor Diambil</option>
               <option value="Menunggu Approval">

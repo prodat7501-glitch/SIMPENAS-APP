@@ -140,7 +140,13 @@ export function NotaDinasTable({
                   <TableCell>{index + 1}</TableCell>
                   <TableCell className="font-mono text-[10px]">
                     <div className="space-y-1">
-                      <span>{item.nomor || "-"}</span>
+                      {item.nomor ? (
+                        <span>{item.nomor}</span>
+                      ) : (
+                        <span className="font-sans italic text-muted-foreground">
+                          Belum diambil
+                        </span>
+                      )}
                       {(item.versiRevisi ?? 0) > 0 && (
                         <div className="flex flex-wrap items-center gap-1 font-sans">
                           <Badge
