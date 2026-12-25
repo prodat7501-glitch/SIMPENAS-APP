@@ -124,6 +124,35 @@ export class ApiError extends Error {
   }
 }
 
+const MAX_RETRY_ATTEMPTS = 2;
+const RETRY_BASE_DELAY_MS = 500;
+
+const waitMs = (ms: number) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+const isRetryableApiError = (error: unknown) => {
+  if (error instanceof ApiError) {
+    return error.status === 0 || error.status === 429 || error.status >= 500;
+  }
+  return true;
+};
+
+async function executeWithRetry<T>(fn: () => Promise<T>): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= MAX_RETRY_ATTEMPTS; attempt += 1) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      if (!isRetryableApiError(error) || attempt === MAX_RETRY_ATTEMPTS) {
+        throw error;
+      }
+      await waitMs(RETRY_BASE_DELAY_MS * (attempt + 1));
+    }
+  }
+  throw lastError;
+}
+
 async function request<T>(
   endpoint: string,
   options: ApiOptions = {},
@@ -206,91 +235,95 @@ async function request<T>(
       userId: currentUserId,
     };
 
+    return executeWithRetry(async () => {
+      try {
+        // Kirim via POST dengan text/plain agar menjadi Simple CORS Request tanpa OPTIONS preflight
+        const response = await fetch(baseUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8",
+          },
+          body: JSON.stringify(gasPayload),
+        });
+
+        if (!response.ok) {
+          throw new ApiError(
+            `Google Apps Script HTTP Error ${response.status}: ${response.statusText}`,
+            response.status,
+          );
+        }
+
+        const resJson = await response.json();
+        if (
+          resJson &&
+          typeof resJson === "object" &&
+          "success" in resJson &&
+          (resJson as { success: boolean }).success === false
+        ) {
+          const msg =
+            (resJson as { message?: string }).message ||
+            "Permintaan gagal pada Google Apps Script";
+          throw new ApiError(msg, 400, resJson);
+        }
+
+        const unwrapped = unwrapApiResponse<T>(resJson);
+        return skipTransform ? (unwrapped as T) : toCamelCase<T>(unwrapped);
+      } catch (error: unknown) {
+        if (error instanceof ApiError) {
+          throw error;
+        }
+        const errObj = error as { message?: string };
+        throw new ApiError(
+          errObj.message || "Gagal menghubungi Google Apps Script",
+          0,
+          error,
+        );
+      }
+    });
+  }
+
+  const mergedHeaders = { ...defaultHeaders, ...customHeaders };
+
+  return executeWithRetry(async () => {
     try {
-      // Kirim via POST dengan text/plain agar menjadi Simple CORS Request tanpa OPTIONS preflight
-      const response = await fetch(baseUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "text/plain;charset=utf-8",
-        },
-        body: JSON.stringify(gasPayload),
+      const response = await fetch(url, {
+        ...customOptions,
+        headers: mergedHeaders,
       });
 
       if (!response.ok) {
-        throw new ApiError(
-          `Google Apps Script HTTP Error ${response.status}: ${response.statusText}`,
-          response.status,
-        );
+        let errorData: unknown;
+        try {
+          errorData = await response.json();
+        } catch {
+          errorData = await response.text();
+        }
+        let errorMsg = `API Error ${response.status}: ${response.statusText}`;
+        if (
+          typeof errorData === "object" &&
+          errorData !== null &&
+          "message" in errorData &&
+          typeof (errorData as { message: unknown }).message === "string"
+        ) {
+          errorMsg = (errorData as { message: string }).message;
+        }
+        throw new ApiError(errorMsg, response.status, errorData);
       }
 
-      const resJson = await response.json();
-      if (
-        resJson &&
-        typeof resJson === "object" &&
-        "success" in resJson &&
-        (resJson as { success: boolean }).success === false
-      ) {
-        const msg =
-          (resJson as { message?: string }).message ||
-          "Permintaan gagal pada Google Apps Script";
-        throw new ApiError(msg, 400, resJson);
+      if (response.status === 204) {
+        return {} as T;
       }
 
-      const unwrapped = unwrapApiResponse<T>(resJson);
-      return skipTransform ? (unwrapped as T) : toCamelCase<T>(unwrapped);
+      const data = await response.json();
+      return skipTransform ? data : toCamelCase<T>(data);
     } catch (error: unknown) {
       if (error instanceof ApiError) {
         throw error;
       }
       const errObj = error as { message?: string };
-      throw new ApiError(
-        errObj.message || "Gagal menghubungi Google Apps Script",
-        0,
-        error,
-      );
+      throw new ApiError(errObj.message || "Network request failed", 0, error);
     }
-  }
-
-  const mergedHeaders = { ...defaultHeaders, ...customHeaders };
-
-  try {
-    const response = await fetch(url, {
-      ...customOptions,
-      headers: mergedHeaders,
-    });
-
-    if (!response.ok) {
-      let errorData: unknown;
-      try {
-        errorData = await response.json();
-      } catch {
-        errorData = await response.text();
-      }
-      let errorMsg = `API Error ${response.status}: ${response.statusText}`;
-      if (
-        typeof errorData === "object" &&
-        errorData !== null &&
-        "message" in errorData &&
-        typeof (errorData as { message: unknown }).message === "string"
-      ) {
-        errorMsg = (errorData as { message: string }).message;
-      }
-      throw new ApiError(errorMsg, response.status, errorData);
-    }
-
-    if (response.status === 204) {
-      return {} as T;
-    }
-
-    const data = await response.json();
-    return skipTransform ? data : toCamelCase<T>(data);
-  } catch (error: unknown) {
-    if (error instanceof ApiError) {
-      throw error;
-    }
-    const errObj = error as { message?: string };
-    throw new ApiError(errObj.message || "Network request failed", 0, error);
-  }
+  });
 }
 
 export const apiClient = {
@@ -355,23 +388,37 @@ export const apiClient = {
 };
 
 /**
- * Helper pembantu untuk eksekusi API dengan fallback otomatis ke fungsi local jika API gagal / offline
+ * Eksekusi API langsung ke backend (real-time, retry otomatis pada error jaringan/server sementara).
+ * Tidak diam-diam menyimpan ke localStorage saat backend gagal agar data antar-perangkat selalu konsisten.
+ * Fallback lokal hanya aktif saat NEXT_PUBLIC_USE_MOCK_API=true, saat SSR/build, atau bila caller
+ * secara eksplisit menandai `{ allowOfflineFallback: true }` untuk data non-kritis (mis. log UI).
  */
 export async function withApiFallback<T>(
   apiFn: () => Promise<T>,
   fallbackFn: () => T | Promise<T>,
+  options?: { allowOfflineFallback?: boolean },
 ): Promise<T> {
   const forceMock = process.env.NEXT_PUBLIC_USE_MOCK_API === "true";
-  if (forceMock) {
+  if (forceMock || typeof window === "undefined") {
     return await fallbackFn();
   }
   try {
     return await apiFn();
   } catch (error) {
-    console.warn(
-      "REST API request failed, falling back to local storage:",
-      error,
+    if (options?.allowOfflineFallback) {
+      console.warn(
+        "Non-critical REST API request failed, using fallback:",
+        error,
+      );
+      return await fallbackFn();
+    }
+    const reason =
+      error instanceof Error
+        ? error.message
+        : "Tidak dapat terhubung ke server backend.";
+    console.error("Real-time backend request failed (no local fallback):", error);
+    throw new Error(
+      `Gagal memproses ke server backend (Google Sheet) setelah percobaan ulang otomatis: ${reason}. Data tidak disimpan ke lokal agar tetap real-time — silakan periksa koneksi lalu ulangi proses.`,
     );
-    return await fallbackFn();
   }
 }

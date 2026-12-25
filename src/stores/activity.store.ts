@@ -53,6 +53,7 @@ export const useActivityStore = create<State>()(
             return list.length > 0 ? list : get().items;
           },
           () => get().items,
+          { allowOfflineFallback: true },
         );
         set({ items });
       },
@@ -67,6 +68,7 @@ export const useActivityStore = create<State>()(
             return newItem;
           },
           () => newItem,
+          { allowOfflineFallback: true },
         );
       },
       clear: async (role, user) => {
@@ -91,6 +93,7 @@ export const useActivityStore = create<State>()(
             return total;
           },
           () => total,
+          { allowOfflineFallback: true },
         );
         return total;
       },

@@ -359,12 +359,21 @@ export default function SptPage() {
       confirmText: "Ya, Hapus Data",
     });
     if (isConfirmed) {
-      remove(id);
-      addToast("SPT berhasil dihapus.", "success");
+      try {
+        await remove(id);
+        addToast("SPT berhasil dihapus dari server backend.", "success");
+      } catch (e) {
+        addToast(
+          e instanceof Error
+            ? e.message
+            : "Gagal menghapus SPT dari server backend. Silakan ulangi.",
+          "error",
+        );
+      }
     }
   };
 
-  const handleFormSubmit = (
+  const handleFormSubmit = async (
     data: Omit<Spt, "id">,
     options?: { keepOpen?: boolean },
   ) => {
@@ -424,21 +433,31 @@ export default function SptPage() {
         editingItem?.createdByPegawaiId || effectiveUserPegawaiId,
       catatanRevisi: editingItem?.catatanRevisi ?? data.catatanRevisi ?? "",
     };
-    if (editingItem) {
-      update(editingItem.id!, securedData);
-      addToast("SPT berhasil diperbarui", "success");
-    } else {
-      add(securedData);
-      if (securedData.nomor) {
-        const usedInsert = penomoranService.markInsertNumberUsed(
-          "SPT",
-          securedData.nomor,
-        );
-        if (usedInsert) {
-          void penomoranService.apiSyncHistoryEntries([usedInsert]);
+    try {
+      if (editingItem) {
+        await update(editingItem.id!, securedData);
+        addToast("SPT berhasil diperbarui di server backend.", "success");
+      } else {
+        await add(securedData);
+        if (securedData.nomor) {
+          const usedInsert = penomoranService.markInsertNumberUsed(
+            "SPT",
+            securedData.nomor,
+          );
+          if (usedInsert) {
+            void penomoranService.apiSyncHistoryEntries([usedInsert]);
+          }
         }
+        addToast("SPT berhasil disimpan ke server backend.", "success");
       }
-      addToast("SPT berhasil disimpan", "success");
+    } catch (e) {
+      addToast(
+        e instanceof Error
+          ? e.message
+          : "Gagal menyimpan SPT ke server backend. Silakan ulangi proses.",
+        "error",
+      );
+      return;
     }
     void sptLastTextService
       .recordFromSavedSpt({

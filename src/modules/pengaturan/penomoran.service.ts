@@ -488,6 +488,19 @@ export const penomoranService = {
     return getHistory();
   },
 
+  snapshotLocalState: () => ({
+    configs: readRawConfigs(),
+    history: getHistory(),
+  }),
+
+  restoreLocalState: (snapshot: {
+    configs: NumberingConfig[];
+    history: NumberHistory[];
+  }) => {
+    write(CONFIG_KEY, snapshot.configs);
+    saveHistory(snapshot.history);
+  },
+
   apiListHistory: async (): Promise<NumberHistory[]> => {
     return withApiFallback(
       async () => {

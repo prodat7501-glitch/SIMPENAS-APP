@@ -231,6 +231,7 @@ export default function PengaturanPage() {
       return;
     }
     setBookingSaving(true);
+    const prevSnapshot = penomoranService.snapshotLocalState();
     try {
       const entry = penomoranService.bookNumber({
         documentType: booking.documentType,
@@ -239,19 +240,20 @@ export default function PengaturanPage() {
         bookedFor: booking.bookedFor,
         note: booking.note,
       });
-      refresh();
       const syncResult = await penomoranService.apiSyncHistoryEntries([entry]);
-      if (syncResult.synced) {
+      if (!syncResult.synced) {
+        penomoranService.restoreLocalState(prevSnapshot);
+        refresh();
         addToast(
-          `Nomor ${entry.number} berhasil dibooking & langsung tersinkron ke Google Sheet.`,
-          "success",
+          `Booking dibatalkan karena gagal terhubung ke Google Sheet: ${syncResult.error || "Periksa koneksi."}. Silakan ulangi.`,
+          "error",
         );
-      } else {
-        addToast(
-          `Nomor ${entry.number} dibooking lokal, namun gagal sinkron ke Google Sheet: ${syncResult.error || "Periksa koneksi."}`,
-          "warning",
-        );
+        return;
       }
+      addToast(
+        `Nomor ${entry.number} berhasil dibooking & langsung tersimpan di Google Sheet.`,
+        "success",
+      );
       setBooking((current) => ({
         ...current,
         sequence: "",
@@ -261,6 +263,8 @@ export default function PengaturanPage() {
       refresh();
       setHistoryScrollTrigger((count) => count + 1);
     } catch (e) {
+      penomoranService.restoreLocalState(prevSnapshot);
+      refresh();
       addToast(e instanceof Error ? e.message : "Booking nomor gagal", "error");
     } finally {
       setBookingSaving(false);
@@ -270,6 +274,7 @@ export default function PengaturanPage() {
   const handleInsertNumber = async () => {
     if (!isAdmin || insertSaving) return;
     setInsertSaving(true);
+    const prevSnapshot = penomoranService.snapshotLocalState();
     try {
       const entry = penomoranService.insertDecimalNumber({
         documentType: insertForm.documentType,
@@ -280,19 +285,20 @@ export default function PengaturanPage() {
         isAdmin,
         persistedNumbers: getStoredNumbersForType(insertForm.documentType),
       });
-      refresh();
       const syncResult = await penomoranService.apiSyncHistoryEntries([entry]);
-      if (syncResult.synced) {
+      if (!syncResult.synced) {
+        penomoranService.restoreLocalState(prevSnapshot);
+        refresh();
         addToast(
-          `Nomor sisipan ${entry.number} diterbitkan & langsung tersinkron ke Google Sheet.`,
-          "success",
+          `Nomor sisipan dibatalkan karena gagal terhubung ke Google Sheet: ${syncResult.error || "Periksa koneksi."}. Silakan ulangi.`,
+          "error",
         );
-      } else {
-        addToast(
-          `Nomor sisipan ${entry.number} diterbitkan lokal, namun gagal sinkron ke Google Sheet: ${syncResult.error || "Periksa koneksi."}`,
-          "warning",
-        );
+        return;
       }
+      addToast(
+        `Nomor sisipan ${entry.number} diterbitkan & langsung tersimpan di Google Sheet.`,
+        "success",
+      );
       setInsertForm((current) => ({
         ...current,
         baseSequence: "",
@@ -302,6 +308,8 @@ export default function PengaturanPage() {
       refresh();
       setHistoryScrollTrigger((count) => count + 1);
     } catch (e) {
+      penomoranService.restoreLocalState(prevSnapshot);
+      refresh();
       addToast(
         e instanceof Error ? e.message : "Gagal menerbitkan nomor sisipan",
         "error",
@@ -321,27 +329,32 @@ export default function PengaturanPage() {
       confirmText: "Ya, Batalkan",
     });
     if (!ok) return;
+    const prevSnapshot = penomoranService.snapshotLocalState();
     try {
       const cancelled = penomoranService.cancelBooking(
         item.id,
         `${label} dibatalkan oleh Administrator.`,
       );
-      refresh();
       const syncResult = await penomoranService.apiSyncHistoryEntries([
         cancelled,
       ]);
-      if (syncResult.synced) {
+      if (!syncResult.synced) {
+        penomoranService.restoreLocalState(prevSnapshot);
+        refresh();
         addToast(
-          `${label} ${item.number} dibatalkan & tersinkron ke Google Sheet.`,
-          "success",
+          `Pembatalan gagal dikirim ke Google Sheet: ${syncResult.error || "Periksa koneksi."}. Silakan ulangi.`,
+          "error",
         );
-      } else {
-        addToast(
-          `${label} ${item.number} dibatalkan lokal, namun gagal sinkron ke Google Sheet.`,
-          "warning",
-        );
+        return;
       }
+      refresh();
+      addToast(
+        `${label} ${item.number} dibatalkan & langsung tersimpan di Google Sheet.`,
+        "success",
+      );
     } catch (e) {
+      penomoranService.restoreLocalState(prevSnapshot);
+      refresh();
       addToast(
         e instanceof Error ? e.message : `Gagal membatalkan ${label.toLowerCase()}`,
         "error",
@@ -569,29 +582,34 @@ export default function PengaturanPage() {
                   onClick={() => {
                     void (async () => {
                       setConfigSaving(true);
+                      const prevSnapshot = penomoranService.snapshotLocalState();
                       try {
                         const result = save(editing);
                         const actualNumber = previewNext(result.config);
-                        setEditing(null);
                         const syncRes = await penomoranService.apiSyncConfigs([
                           result.config,
                         ]);
-                        if (syncRes.synced) {
+                        if (!syncRes.synced) {
+                          penomoranService.restoreLocalState(prevSnapshot);
+                          refresh();
                           addToast(
-                            `Pengaturan disimpan & tersinkron ke Google Sheet. Nomor berikutnya: ${actualNumber}.${
-                              result.reconciledCount
-                                ? ` ${result.reconciledCount} riwayat Terpakai tanpa dokumen dibatalkan.`
-                                : ""
-                            }`,
-                            "success",
+                            `Gagal menyimpan format ke Google Sheet: ${syncRes.error || "Periksa koneksi."}. Perubahan dibatalkan agar tetap real-time — silakan ulangi.`,
+                            "error",
                           );
-                        } else {
-                          addToast(
-                            `Pengaturan disimpan lokal, namun gagal sinkron ke Google Sheet: ${syncRes.error || "Periksa koneksi."}`,
-                            "warning",
-                          );
+                          return;
                         }
+                        setEditing(null);
+                        addToast(
+                          `Pengaturan disimpan & tersinkron ke Google Sheet. Nomor berikutnya: ${actualNumber}.${
+                            result.reconciledCount
+                              ? ` ${result.reconciledCount} riwayat Terpakai tanpa dokumen dibatalkan.`
+                              : ""
+                          }`,
+                          "success",
+                        );
                       } catch (e) {
+                        penomoranService.restoreLocalState(prevSnapshot);
+                        refresh();
                         addToast(
                           e instanceof Error ? e.message : "Data tidak valid",
                           "error",

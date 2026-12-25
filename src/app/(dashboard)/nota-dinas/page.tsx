@@ -379,12 +379,21 @@ export default function NotaDinasPage() {
       confirmText: "Ya, Hapus Data",
     });
     if (isConfirmed) {
-      remove(id);
-      addToast("Nota Dinas berhasil dihapus.", "success");
+      try {
+        await remove(id);
+        addToast("Nota Dinas berhasil dihapus dari server backend.", "success");
+      } catch (e) {
+        addToast(
+          e instanceof Error
+            ? e.message
+            : "Gagal menghapus Nota Dinas dari server backend. Silakan ulangi.",
+          "error",
+        );
+      }
     }
   };
 
-  const handleFormSubmit = (data: Omit<NotaDinas, "id">) => {
+  const handleFormSubmit = async (data: Omit<NotaDinas, "id">) => {
     // Hard guard: blokir simpan (termasuk status Draft) bila ada personel bentrok dengan ND yang sudah disetujui
     const submitConflicts = (data.lampiran || []).flatMap((item) =>
       findTravelConflicts({
@@ -491,33 +500,43 @@ export default function NotaDinasPage() {
       }
     }
 
-    if (editingItem) {
-      update(editingItem.id!, securedData);
-      if (isAddendum) {
-        const hasLinkedSpt = spts.some(
-          (spt) => spt.notaDinasId === editingItem.id,
-        );
-        addToast(
-          hasLinkedSpt
-            ? `Addendum v${securedData.versiRevisi} diajukan untuk approval ulang. Periksa kembali kesesuaian tanggal/rincian pada SPT/SPPD terkait.`
-            : `Addendum v${securedData.versiRevisi} berhasil diajukan untuk persetujuan ulang pimpinan.`,
-          "success",
-        );
-      } else {
-        addToast("Nota Dinas berhasil diperbarui", "success");
-      }
-    } else {
-      add(securedData);
-      if (securedData.nomor) {
-        const usedInsert = penomoranService.markInsertNumberUsed(
-          "Nota Dinas",
-          securedData.nomor,
-        );
-        if (usedInsert) {
-          void penomoranService.apiSyncHistoryEntries([usedInsert]);
+    try {
+      if (editingItem) {
+        await update(editingItem.id!, securedData);
+        if (isAddendum) {
+          const hasLinkedSpt = spts.some(
+            (spt) => spt.notaDinasId === editingItem.id,
+          );
+          addToast(
+            hasLinkedSpt
+              ? `Addendum v${securedData.versiRevisi} diajukan untuk approval ulang. Periksa kembali kesesuaian tanggal/rincian pada SPT/SPPD terkait.`
+              : `Addendum v${securedData.versiRevisi} berhasil diajukan untuk persetujuan ulang pimpinan.`,
+            "success",
+          );
+        } else {
+          addToast("Nota Dinas berhasil diperbarui di server backend.", "success");
         }
+      } else {
+        await add(securedData);
+        if (securedData.nomor) {
+          const usedInsert = penomoranService.markInsertNumberUsed(
+            "Nota Dinas",
+            securedData.nomor,
+          );
+          if (usedInsert) {
+            void penomoranService.apiSyncHistoryEntries([usedInsert]);
+          }
+        }
+        addToast("Nota Dinas berhasil disimpan ke server backend.", "success");
       }
-      addToast("Nota Dinas berhasil disimpan", "success");
+    } catch (e) {
+      addToast(
+        e instanceof Error
+          ? e.message
+          : "Gagal menyimpan Nota Dinas ke server backend. Silakan ulangi proses.",
+        "error",
+      );
+      return;
     }
     if (securedData.status === "Menunggu Approval") {
       const approvalDestination = getNotaDinasApprovalDestination(
