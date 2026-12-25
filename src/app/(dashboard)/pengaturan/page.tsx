@@ -137,13 +137,14 @@ export default function PengaturanPage() {
   const queryClient = useQueryClient();
   const canUpdate = hasPermission("Pengaturan Penomoran", "U");
 
-  // Auto-scroll, fokus input pertama, dan sorot panel Ubah Format saat tombol Ubah diklik
+  // Auto-scroll, fokus input pertama, dan sorot panel Ubah Format HANYA saat tombol Ubah diklik
   useEffect(() => {
-    if (!editing || editScrollTrigger === 0) return;
+    if (editScrollTrigger === 0) return;
     let focusTimer: number | undefined;
     let clearTimer: number | undefined;
     const raf = window.requestAnimationFrame(() => {
-      editPanelRef.current?.scrollIntoView({
+      if (!editPanelRef.current) return;
+      editPanelRef.current.scrollIntoView({
         behavior: "smooth",
         block: "center",
       });
@@ -160,7 +161,7 @@ export default function PengaturanPage() {
       if (focusTimer) window.clearTimeout(focusTimer);
       if (clearTimer) window.clearTimeout(clearTimer);
     };
-  }, [editing, editScrollTrigger]);
+  }, [editScrollTrigger]);
 
   // Auto-scroll ke tabel Riwayat dan Status Nomor setelah Booking/Sisipan berhasil
   useEffect(() => {
