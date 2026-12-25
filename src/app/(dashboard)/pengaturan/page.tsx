@@ -245,13 +245,13 @@ export default function PengaturanPage() {
         penomoranService.restoreLocalState(prevSnapshot);
         refresh();
         addToast(
-          `Booking dibatalkan karena gagal terhubung ke Google Sheet: ${syncResult.error || "Periksa koneksi."}. Silakan ulangi.`,
+          `Booking gagal disimpan ke server: ${syncResult.error || "Periksa koneksi."}. Silakan ulangi.`,
           "error",
         );
         return;
       }
       addToast(
-        `Nomor ${entry.number} berhasil dibooking & langsung tersimpan di Google Sheet.`,
+        `Nomor ${entry.number} berhasil dibooking & tersimpan di server.`,
         "success",
       );
       setBooking((current) => ({
@@ -290,13 +290,13 @@ export default function PengaturanPage() {
         penomoranService.restoreLocalState(prevSnapshot);
         refresh();
         addToast(
-          `Nomor sisipan dibatalkan karena gagal terhubung ke Google Sheet: ${syncResult.error || "Periksa koneksi."}. Silakan ulangi.`,
+          `Nomor sisipan gagal disimpan ke server: ${syncResult.error || "Periksa koneksi."}. Silakan ulangi.`,
           "error",
         );
         return;
       }
       addToast(
-        `Nomor sisipan ${entry.number} diterbitkan & langsung tersimpan di Google Sheet.`,
+        `Nomor sisipan ${entry.number} diterbitkan & tersimpan di server.`,
         "success",
       );
       setInsertForm((current) => ({
@@ -342,14 +342,14 @@ export default function PengaturanPage() {
         penomoranService.restoreLocalState(prevSnapshot);
         refresh();
         addToast(
-          `Pembatalan gagal dikirim ke Google Sheet: ${syncResult.error || "Periksa koneksi."}. Silakan ulangi.`,
+          `Pembatalan gagal dikirim ke server: ${syncResult.error || "Periksa koneksi."}. Silakan ulangi.`,
           "error",
         );
         return;
       }
       refresh();
       addToast(
-        `${label} ${item.number} dibatalkan & langsung tersimpan di Google Sheet.`,
+        `${label} ${item.number} dibatalkan & tersimpan di server.`,
         "success",
       );
     } catch (e) {
@@ -369,12 +369,12 @@ export default function PengaturanPage() {
         ? ` ${result.expiredCount} booking lewat tanggal otomatis dibatalkan.`
         : "";
       addToast(
-        `Data penomoran tersinkron dengan Google Sheet.${expiredMsg}`,
+        `Data penomoran berhasil disinkronkan dengan server.${expiredMsg}`,
         "success",
       );
     } else {
       addToast(
-        `Gagal menyinkronkan ke Google Sheet: ${result.error || "Periksa koneksi."}`,
+        `Gagal menyinkronkan data dengan server: ${result.error || "Periksa koneksi."}`,
         "warning",
       );
     }
@@ -406,7 +406,7 @@ export default function PengaturanPage() {
             onClick={() => void handleSyncNow()}
           >
             <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />{" "}
-            {syncing ? "Menyinkronkan..." : "Sinkron Google Sheet"}
+            {syncing ? "Menyinkronkan..." : "Sinkronkan Data"}
           </Button>
           {canUpdate && (
             <Button variant="outline" onClick={handleApplyExistingNumbers}>
@@ -593,14 +593,14 @@ export default function PengaturanPage() {
                           penomoranService.restoreLocalState(prevSnapshot);
                           refresh();
                           addToast(
-                            `Gagal menyimpan format ke Google Sheet: ${syncRes.error || "Periksa koneksi."}. Perubahan dibatalkan agar tetap real-time — silakan ulangi.`,
+                            `Gagal menyimpan format ke server: ${syncRes.error || "Periksa koneksi."}. Perubahan dibatalkan agar data tetap sinkron — silakan ulangi.`,
                             "error",
                           );
                           return;
                         }
                         setEditing(null);
                         addToast(
-                          `Pengaturan disimpan & tersinkron ke Google Sheet. Nomor berikutnya: ${actualNumber}.${
+                          `Pengaturan berhasil disimpan & tersinkronisasi. Nomor berikutnya: ${actualNumber}.${
                             result.reconciledCount
                               ? ` ${result.reconciledCount} riwayat Terpakai tanpa dokumen dibatalkan.`
                               : ""
@@ -717,7 +717,7 @@ export default function PengaturanPage() {
               <div className="space-y-1">
                 <p>
                   Booking berlaku untuk tanggal <b>hari ini ke atas</b> dan
-                  langsung disinkronkan ke <b>Google Sheet</b> saat disimpan.
+                  langsung disinkronkan ke <b>server</b> saat disimpan.
                 </p>
                 <p className="text-muted-foreground">
                   Nomor kosong sebelum nomor booking tetap diambil berurutan
@@ -831,7 +831,7 @@ export default function PengaturanPage() {
                   Khusus perjalanan dinas mendadak/susulan. Tidak menggeser
                   nomor yang sudah terbit dan tidak mengubah <b>Nomor Berikutnya</b>.
                   Tidak kedaluwarsa otomatis dan langsung tersinkron ke{" "}
-                  <b>Google Sheet</b>.
+                  <b>server</b>.
                 </p>
               </div>
               <Button

@@ -1073,7 +1073,7 @@ export const penomoranService = {
         error:
           err instanceof Error
             ? err.message
-            : "Gagal menyinkronkan riwayat penomoran ke Google Sheet.",
+            : "Gagal menyinkronkan riwayat penomoran ke server.",
       };
     }
   },
@@ -1092,7 +1092,7 @@ export const penomoranService = {
         error:
           err instanceof Error
             ? err.message
-            : "Gagal menyinkronkan pengaturan penomoran ke Google Sheet.",
+            : "Gagal menyinkronkan pengaturan penomoran ke server.",
       };
     }
   },
@@ -1230,7 +1230,7 @@ export const penomoranService = {
         error:
           err instanceof Error
             ? err.message
-            : "Tidak dapat terhubung ke Google Sheet.",
+            : "Tidak dapat terhubung ke server.",
       };
     }
   },

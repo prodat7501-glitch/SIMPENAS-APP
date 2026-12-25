@@ -248,7 +248,7 @@ async function request<T>(
 
         if (!response.ok) {
           throw new ApiError(
-            `Google Apps Script HTTP Error ${response.status}: ${response.statusText}`,
+            `Server HTTP Error ${response.status}: ${response.statusText}`,
             response.status,
           );
         }
@@ -262,7 +262,7 @@ async function request<T>(
         ) {
           const msg =
             (resJson as { message?: string }).message ||
-            "Permintaan gagal pada Google Apps Script";
+            "Permintaan gagal diproses oleh server";
           throw new ApiError(msg, 400, resJson);
         }
 
@@ -274,7 +274,7 @@ async function request<T>(
         }
         const errObj = error as { message?: string };
         throw new ApiError(
-          errObj.message || "Gagal menghubungi Google Apps Script",
+          errObj.message || "Gagal menghubungi server",
           0,
           error,
         );
@@ -418,7 +418,7 @@ export async function withApiFallback<T>(
         : "Tidak dapat terhubung ke server backend.";
     console.error("Real-time backend request failed (no local fallback):", error);
     throw new Error(
-      `Gagal memproses ke server backend (Google Sheet) setelah percobaan ulang otomatis: ${reason}. Data tidak disimpan ke lokal agar tetap real-time — silakan periksa koneksi lalu ulangi proses.`,
+      `Gagal memproses ke server setelah percobaan ulang otomatis: ${reason}. Data tidak disimpan secara lokal agar tetap real-time — silakan periksa koneksi lalu ulangi proses.`,
     );
   }
 }

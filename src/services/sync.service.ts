@@ -62,7 +62,7 @@ export const syncService = {
             online: true,
             latency,
             dbConnected,
-            message: "Google Apps Script & Database Google Sheets Terhubung",
+            message: "Server & Basis Data Terhubung",
             serverTime: body.data?.serverTime || new Date().toISOString(),
             testedUrl: baseUrl,
           };
@@ -72,7 +72,7 @@ export const syncService = {
           online: false,
           latency: 0,
           dbConnected: false,
-          message: `Gagal terhubung ke Google Apps Script: ${err instanceof Error ? err.message : "Timeout/Error"}`,
+          message: `Gagal terhubung ke server: ${err instanceof Error ? err.message : "Timeout/Error"}`,
           testedUrl: baseUrl,
         };
       }
