@@ -190,20 +190,32 @@ export const sortPegawais = (
   jabatans: Jabatan[],
   pangkats?: Pangkat[],
 ) => {
+  const pangkatById = new Map(
+    (pangkats ?? []).map((item) => [item.id, item.golongan]),
+  );
+
   return [...pegawais].sort((left, right) => {
-    // 1. Urutkan berdasarkan urutan Jabatan di Master Jabatan / Struktural
-    const leftJabatanOrder = getPegawaiJabatanOrder(left, jabatans);
-    const rightJabatanOrder = getPegawaiJabatanOrder(right, jabatans);
-    const jabatanDifference = leftJabatanOrder - rightJabatanOrder;
-    if (jabatanDifference !== 0) return jabatanDifference;
+    // 1. Urutan struktural baku: Ketua KPU → Anggota KPU → Sekretaris → Kasubbag → Staf/Fungsional
+    const structureDifference =
+      getPegawaiStructureOrder(left, jabatans) -
+      getPegawaiStructureOrder(right, jabatans);
+    if (structureDifference !== 0) return structureDifference;
 
-    // 2. Jika jabatan sama, urutkan berdasarkan Pangkat (Pangkat tertinggi lebih dahulu)
-    const leftPangkatOrder = getPegawaiPangkatOrder(left, pangkats);
-    const rightPangkatOrder = getPegawaiPangkatOrder(right, pangkats);
-    const pangkatDifference = leftPangkatOrder - rightPangkatOrder;
-    if (pangkatDifference !== 0) return pangkatDifference;
+    const leftGolongan = pangkatById.get(left.pangkatId) ?? "";
+    const rightGolongan = pangkatById.get(right.pangkatId) ?? "";
 
-    // 3. Jika jabatan dan pangkat sama, urutkan Nama pegawai sesuai Abjad (A-Z)
+    // 2. Di dalam level yang sama: PNS → PPPK → Lainnya/kosong
+    const kategoriDifference =
+      getKategoriGolonganOrder(leftGolongan) -
+      getKategoriGolonganOrder(rightGolongan);
+    if (kategoriDifference !== 0) return kategoriDifference;
+
+    // 3. Golongan/Pangkat tertinggi lebih dahulu (IV/d→I/a untuk PNS, XI→I untuk PPPK)
+    const golonganDifference =
+      getGolonganOrder(rightGolongan) - getGolonganOrder(leftGolongan);
+    if (golonganDifference !== 0) return golonganDifference;
+
+    // 4. Jika struktur, kategori, dan golongan sama: urutkan abjad Nama (A-Z)
     return left.nama.localeCompare(right.nama, "id-ID", {
       sensitivity: "base",
     });

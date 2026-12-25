@@ -30,8 +30,10 @@ import { useAuthStore } from "@/stores/auth.store";
 import { AuthService } from "@/services/auth.service";
 import { useActivityStore } from "@/stores/activity.store";
 import { usePegawai } from "@/modules/pegawai/usePegawai";
+import { usePegawaiStore } from "@/modules/pegawai/pegawai.store";
 import { pegawaiService } from "@/modules/pegawai/pegawai.service";
 import { useJabatan } from "@/modules/jabatan/useJabatan";
+import { useJabatanStore } from "@/modules/jabatan/jabatan.store";
 import { jabatanService } from "@/modules/jabatan/jabatan.service";
 import { usePangkat } from "@/modules/pangkat/usePangkat";
 import { userAccountService } from "@/modules/user-account/user-account.service";
@@ -290,6 +292,8 @@ export default function ProfilePage() {
       }
       await queryClient.invalidateQueries({ queryKey: ["akun-pengguna"] });
       await queryClient.invalidateQueries({ queryKey: ["pangkat"] });
+      useJabatanStore.getState().load();
+      usePegawaiStore.getState().load();
 
       // 4. Perbarui sesi aktif di header & halaman ini
       updateProfile(upperName, cleanEmail);
