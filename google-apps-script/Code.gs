@@ -38,7 +38,7 @@ var SCHEMA_DEFINITIONS = {
     "id", "document_type", "format", "prefix", "suffix", "year", "running_number", "padding", "created_at", "updated_at"
   ],
   riwayat_penomoran: [
-    "id", "document_type", "document_id", "number", "date", "status", "notes", "created_at", "updated_at"
+    "id", "document_type", "document_id", "number", "sequence", "year", "booking_date", "date", "status", "booked_for", "note", "notes", "created_at", "updated_at"
   ],
   pengaturan_template: [
     "id", "template_key", "name", "html_content", "is_default", "created_at", "updated_at"
@@ -797,7 +797,30 @@ function handleChangePassword(data) {
 }
 
 /**
+ * Format tanggal lokal WITA (YYYY-MM-DD) agar validasi booking bebas selisih zona waktu UTC.
+ */
+function getTodayWitaGas() {
+  return Utilities.formatDate(new Date(), "Asia/Makassar", "yyyy-MM-dd");
+}
+
+function normalizeDateOnlyGas(val) {
+  if (!val) return "";
+  var s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  var d = new Date(s);
+  if (isNaN(d.getTime())) return "";
+  return Utilities.formatDate(d, "Asia/Makassar", "yyyy-MM-dd");
+}
+
+function parseSeqFromNumberGas(numStr) {
+  var parsed = Number(String(numStr || "").trim().split("/")[0]);
+  return (parsed > 0 && Math.floor(parsed) === parsed) ? parsed : 0;
+}
+
+/**
  * Penanganan Ambil Nomor Dokumen (Atomic dengan LockService)
+ * - Membatalkan otomatis booking yang tanggalnya sudah terlewat (< hari ini WITA)
+ * - Mengisi celah nomor kosong secara berurutan sambil melewati nomor Terpakai/Booking aktif
  */
 function handleAmbilNomor(payload) {
   var docType = payload.documentType || payload.jenisDokumen;
@@ -812,9 +835,13 @@ function handleAmbilNomor(payload) {
     // Kunci eksekusi selama maksimal 30 detik untuk menghindari tabrakan nomor
     lock.waitLock(30000);
     
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var todayWita = getTodayWitaGas();
     var configSheet = getOrCreateSheet("pengaturan_penomoran");
     var configs = getItems(configSheet);
+    var historySheet = getOrCreateSheet("riwayat_penomoran");
+    ensureSheetHeaders(historySheet, SCHEMA_DEFINITIONS.riwayat_penomoran);
+    var histHeaders = getHeaders(historySheet);
+    var histories = getItems(historySheet);
     
     var targetConfig = null;
     var targetRowIndex = -1;
@@ -829,9 +856,9 @@ function handleAmbilNomor(payload) {
     var format = targetConfig ? targetConfig.format : "{RUNNING}/{PREFIX}/{MONTH_ROMAN}/{YEAR}";
     var prefix = targetConfig ? targetConfig.prefix : "ND-KPU";
     var suffix = targetConfig ? (targetConfig.suffix || "") : "";
-    var currentRunning = targetConfig ? Number(targetConfig.running_number || 1) : 1;
+    var currentRunning = targetConfig ? Math.max(1, Number(targetConfig.running_number || 1)) : 1;
     var padding = targetConfig ? Number(targetConfig.padding || 3) : 3;
-    var year = targetConfig ? targetConfig.year : new Date().getFullYear();
+    var year = targetConfig ? Number(targetConfig.year || new Date().getFullYear()) : new Date().getFullYear();
     
     // Parse tanggal untuk Bulan Romawi dan Tahun
     var d = new Date(customDate);
@@ -841,8 +868,49 @@ function handleAmbilNomor(payload) {
     var monthRoman = romanMonths[d.getMonth()] || "I";
     var docYear = d.getFullYear() || year;
     
+    // 1. Batalkan otomatis booking lewat tanggal & kumpulkan urutan aktif
+    var activeSeqs = {};
+    var statusColIdx = histHeaders.indexOf("status") + 1;
+    var noteColIdx = histHeaders.indexOf("note") + 1;
+    var notesColIdx = histHeaders.indexOf("notes") + 1;
+    var updColIdx = histHeaders.indexOf("updated_at") + 1;
+    var nowIso = new Date().toISOString();
+    
+    for (var h = 0; h < histories.length; h++) {
+      var hItem = histories[h];
+      var hType = String(hItem.document_type || "").toLowerCase();
+      var hSeq = Number(hItem.sequence || 0) || parseSeqFromNumberGas(hItem.number);
+      var hYear = Number(hItem.year || 0) || docYear;
+      var hStatus = String(hItem.status || "Terpakai");
+      var hBookingDate = normalizeDateOnlyGas(hItem.booking_date || hItem.bookingDate || "");
+      
+      if (hStatus === "Booking" && hBookingDate && hBookingDate < todayWita) {
+        var rowNum = h + 2;
+        var expMsg = "Kedaluwarsa otomatis: booking tanggal " + hBookingDate + " tidak digunakan.";
+        var mergedNote = hItem.note ? (hItem.note + " (" + expMsg + ")") : expMsg;
+        if (statusColIdx > 0) historySheet.getRange(rowNum, statusColIdx).setValue("Dibatalkan");
+        if (noteColIdx > 0) historySheet.getRange(rowNum, noteColIdx).setValue(mergedNote);
+        if (notesColIdx > 0) historySheet.getRange(rowNum, notesColIdx).setValue(mergedNote);
+        if (updColIdx > 0) historySheet.getRange(rowNum, updColIdx).setValue(nowIso);
+        if (hType === docType.toLowerCase() && hYear === docYear && hSeq > 0 && hSeq < currentRunning) {
+          currentRunning = hSeq;
+        }
+        continue;
+      }
+      
+      if (hType === docType.toLowerCase() && hYear === docYear && (hStatus === "Terpakai" || hStatus === "Booking" || hStatus === "Reservasi") && hSeq > 0) {
+        activeSeqs[hSeq] = true;
+      }
+    }
+    
+    // 2. Pilih nomor urut kosong terkecil mulai dari currentRunning (isi celah berurutan)
+    var chosenSeq = Math.max(1, currentRunning);
+    while (activeSeqs[chosenSeq]) {
+      chosenSeq += 1;
+    }
+    
     // Format running number dengan padding (misal: 001)
-    var runningStr = String(currentRunning);
+    var runningStr = String(chosenSeq);
     while (runningStr.length < padding) {
       runningStr = "0" + runningStr;
     }
@@ -859,25 +927,29 @@ function handleAmbilNomor(payload) {
       var headers = getHeaders(configSheet);
       var runColIdx = headers.indexOf("running_number") + 1;
       var upColIdx = headers.indexOf("updated_at") + 1;
-      configSheet.getRange(targetRowIndex, runColIdx).setValue(currentRunning + 1);
+      configSheet.getRange(targetRowIndex, runColIdx).setValue(chosenSeq + 1);
       if (upColIdx > 0) {
-        configSheet.getRange(targetRowIndex, upColIdx).setValue(new Date().toISOString());
+        configSheet.getRange(targetRowIndex, upColIdx).setValue(nowIso);
       }
     }
     
     // Catat ke riwayat penomoran
-    var historySheet = getOrCreateSheet("riwayat_penomoran");
-    var histHeaders = getHeaders(historySheet);
+    var noteText = payload.notes || payload.note || "Nomor diambil via Web App ESPINAS";
     var histObj = {
       id: "hist-" + Utilities.getUuid(),
       document_type: docType,
       document_id: payload.documentId || "",
       number: generatedNumber,
-      date: customDate,
-      status: "Reservasi",
-      notes: payload.notes || "Nomor diambil via Web App SIMPENAS",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      sequence: chosenSeq,
+      year: docYear,
+      booking_date: "",
+      date: normalizeDateOnlyGas(customDate) || todayWita,
+      status: "Terpakai",
+      booked_for: "",
+      note: noteText,
+      notes: noteText,
+      created_at: nowIso,
+      updated_at: nowIso
     };
     historySheet.appendRow(objectToRowValues(histObj, histHeaders));
     
@@ -887,7 +959,7 @@ function handleAmbilNomor(payload) {
       data: {
         nomor: generatedNumber,
         documentType: docType,
-        runningNumber: currentRunning
+        runningNumber: chosenSeq
       }
     };
     
@@ -1023,7 +1095,16 @@ function handleCreate(sheet, data, userId) {
     
     var headers = sheet.getName() === "user_accounts"
       ? ensureSheetHeader(sheet, "avatar_url")
-      : getHeaders(sheet);
+      : (sheet.getName() === "riwayat_penomoran"
+        ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.riwayat_penomoran)
+        : getHeaders(sheet));
+
+    if (sheet.getName() === "riwayat_penomoran" && String(data.status || "") === "Booking") {
+      var createBookingDate = normalizeDateOnlyGas(data.booking_date || data.bookingDate || data.date);
+      if (createBookingDate && createBookingDate < getTodayWitaGas()) {
+        return { success: false, message: "Booking nomor tidak diperbolehkan untuk tanggal sebelum hari ini (" + getTodayWitaGas() + ")." };
+      }
+    }
     var idPrefix = sheet.getName().substring(0, 3);
     var id = data.id || (idPrefix + "-" + Date.now());
     var now = new Date().toISOString();
@@ -1104,7 +1185,16 @@ function handleUpdate(sheet, id, data, userId) {
     
     var headers = sheet.getName() === "user_accounts"
       ? ensureSheetHeader(sheet, "avatar_url")
-      : getHeaders(sheet);
+      : (sheet.getName() === "riwayat_penomoran"
+        ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.riwayat_penomoran)
+        : getHeaders(sheet));
+
+    if (sheet.getName() === "riwayat_penomoran" && String(data.status || "") === "Booking") {
+      var createBookingDate = normalizeDateOnlyGas(data.booking_date || data.bookingDate || data.date);
+      if (createBookingDate && createBookingDate < getTodayWitaGas()) {
+        return { success: false, message: "Booking nomor tidak diperbolehkan untuk tanggal sebelum hari ini (" + getTodayWitaGas() + ")." };
+      }
+    }
     var existingRowValues = sheet.getRange(rowIndex, 1, 1, headers.length).getValues()[0];
     var existingObj = rowValuesToObject(existingRowValues, headers);
     
@@ -1253,7 +1343,9 @@ function handleBulkInsertOrUpdate(sheet, items) {
   try {
     lock.waitLock(30000);
     
-    var headers = getHeaders(sheet);
+    var headers = sheet.getName() === "riwayat_penomoran"
+      ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.riwayat_penomoran)
+      : getHeaders(sheet);
     var idColIdx = headers.indexOf("id");
     if (idColIdx === -1) idColIdx = 0;
     
@@ -1293,6 +1385,23 @@ function handleBulkInsertOrUpdate(sheet, items) {
           : String(objOrRow.kode_akun || objOrRow.kodeAkun || "").trim();
         if (dNomor) return "dipa:" + dNomor;
         if (dKro && dAkun) return "dipa:" + dKro + "." + dAkun;
+      } else if (sName === "pengaturan_penomoran") {
+        var dtIdx = headers.indexOf("document_type");
+        var dtVal = isRow
+          ? String((dtIdx !== -1 ? objOrRow[dtIdx] : "") || "").trim().toLowerCase()
+          : String(objOrRow.document_type || objOrRow.documentType || "").trim().toLowerCase();
+        if (dtVal) return "numcfg:" + dtVal;
+      } else if (sName === "riwayat_penomoran") {
+        var hDtIdx = headers.indexOf("document_type");
+        var hNumIdx = headers.indexOf("number");
+        var hDt = isRow
+          ? String((hDtIdx !== -1 ? objOrRow[hDtIdx] : "") || "").trim().toLowerCase()
+          : String(objOrRow.document_type || objOrRow.documentType || "").trim().toLowerCase();
+        var hNum = isRow
+          ? String((hNumIdx !== -1 ? objOrRow[hNumIdx] : "") || "").trim().toLowerCase()
+          : String(objOrRow.number || "").trim().toLowerCase();
+        if (id) return "id:" + id;
+        if (hDt && hNum) return "numhist:" + hDt + "|" + hNum;
       }
       return "id:" + id;
     };
@@ -1860,6 +1969,14 @@ function rowValuesToObject(rowValues, headers) {
   }
   if (obj.berlaku_mulai !== undefined && !obj.berlakuMulai) obj.berlakuMulai = obj.berlaku_mulai;
   if (obj.berlaku_sampai !== undefined && !obj.berlakuSampai) obj.berlakuSampai = obj.berlaku_sampai;
+
+  // Kompatibilitas pengaturan_penomoran & riwayat_penomoran
+  if (obj.document_type !== undefined && !obj.documentType) obj.documentType = obj.document_type;
+  if (obj.running_number !== undefined && obj.runningNumber === undefined) obj.runningNumber = Number(obj.running_number);
+  if (obj.booking_date !== undefined && !obj.bookingDate) obj.bookingDate = obj.booking_date;
+  if (obj.booked_for !== undefined && !obj.bookedFor) obj.bookedFor = obj.booked_for;
+  if (obj.notes !== undefined && !obj.note) obj.note = obj.notes;
+  if (obj.note !== undefined && !obj.notes) obj.notes = obj.note;
   
   return obj;
 }
@@ -1977,6 +2094,14 @@ function objectToRowValues(obj, headers) {
   if (obj.tanggalDiterima && !obj.tanggal_pengajuan) obj.tanggal_pengajuan = obj.tanggalDiterima;
   if (obj.checklist && !obj.checklist_json) obj.checklist_json = obj.checklist;
   if (obj.realisasiBiaya && !obj.realisasi_biaya_json) obj.realisasi_biaya_json = obj.realisasiBiaya;
+
+  // Mapping fallback pengaturan_penomoran & riwayat_penomoran dari frontend
+  if (obj.documentType && !obj.document_type) obj.document_type = obj.documentType;
+  if (obj.runningNumber !== undefined && obj.running_number === undefined) obj.running_number = obj.runningNumber;
+  if (obj.bookingDate !== undefined && !obj.booking_date) obj.booking_date = obj.bookingDate;
+  if (obj.bookedFor !== undefined && !obj.booked_for) obj.booked_for = obj.bookedFor;
+  if (obj.note !== undefined && !obj.notes) obj.notes = obj.note;
+  if (obj.notes !== undefined && !obj.note) obj.note = obj.notes;
 
   // Simpan data_json lengkap segar jika kolom data_json ada di sheet
   if (headers.indexOf("data_json") !== -1) {

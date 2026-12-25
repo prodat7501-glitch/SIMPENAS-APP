@@ -11,6 +11,7 @@ import { penandatanganService } from "@/modules/penandatangan/penandatangan.serv
 import { pangkatService } from "@/modules/pangkat/pangkat.service";
 import { jabatanService } from "@/modules/jabatan/jabatan.service";
 import { unitKerjaService } from "@/modules/unit-kerja/unit-kerja.service";
+import { penomoranService } from "@/modules/pengaturan/penomoran.service";
 import { useActivityStore } from "@/stores/activity.store";
 
 export interface SyncResult {
@@ -257,6 +258,20 @@ export const syncService = {
         await laporanService.apiBulkCreate(laporan);
         details.push({ module: "Laporan Perjalanan", count: laporan.length });
         totalSynced += laporan.length;
+      }
+
+      // 13. Pengaturan & Riwayat Penomoran (termasuk status Booking)
+      const numberingConfigs = penomoranService.list();
+      if (numberingConfigs.length > 0) {
+        await penomoranService.apiSyncConfigs(numberingConfigs);
+        details.push({ module: "Pengaturan Penomoran", count: numberingConfigs.length });
+        totalSynced += numberingConfigs.length;
+      }
+      const numberingHistory = penomoranService.history();
+      if (numberingHistory.length > 0) {
+        await penomoranService.apiSyncHistoryEntries(numberingHistory);
+        details.push({ module: "Riwayat Penomoran", count: numberingHistory.length });
+        totalSynced += numberingHistory.length;
       }
 
       // Segarkan cache lokal dari cloud agar data master dan transaksi bersih dari duplikat

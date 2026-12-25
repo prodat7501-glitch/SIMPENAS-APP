@@ -38,6 +38,8 @@ export interface NumberHistory {
   number: string;
   sequence: number;
   year: number;
+  /** Tanggal target booking (YYYY-MM-DD, waktu lokal) */
+  bookingDate?: string;
   createdAt: string;
   status?: NumberStatus;
   note?: string;

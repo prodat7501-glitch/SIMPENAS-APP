@@ -12,6 +12,52 @@ import { apiClient, withApiFallback } from "@/services/api";
 const CONFIG_KEY = "simpenas_numbering_config";
 const HISTORY_KEY = "simpenas_numbering_history";
 const LOCK_KEY = "simpenas_numbering_locks";
+
+const CONFIG_IDS: Record<DocumentType, string> = {
+  "Nota Dinas": "cfg-nd",
+  SPT: "cfg-spt",
+  SPPD: "cfg-sppd",
+  SPBY: "cfg-spby",
+  "Daftar Nominatif": "cfg-nom",
+  "Tanda Terima": "cfg-tt",
+  Kuitansi: "cfg-kui",
+};
+
+export const getLocalTodayIso = (date = new Date()): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+export const formatDateDisplay = (isoDate: string): string => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return isoDate;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+};
+
+const normalizeDateOnly = (value?: unknown): string | undefined => {
+  if (value === undefined || value === null) return undefined;
+  const raw = String(value).trim();
+  if (!raw) return undefined;
+  const exact = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  if (exact) {
+    // Jika string tanggal murni YYYY-MM-DD, gunakan apa adanya agar bebas selisih zona waktu
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) return getLocalTodayIso(parsed);
+    return `${exact[1]}-${exact[2]}-${exact[3]}`;
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+  return getLocalTodayIso(parsed);
+};
+
+const parseSequenceFromNumber = (number?: unknown): number => {
+  const parsed = Number(String(number ?? "").trim().split("/")[0]);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
+};
+
 const months = [
   "I",
   "II",
@@ -111,32 +157,139 @@ const render = (config: NumberingConfig, sequence: number, date: Date) =>
     .replaceAll("{MONTH_ROMAN}", months[date.getMonth()])
     .replaceAll("{YEAR}", String(date.getFullYear()));
 
-const normalizeHistory = (items: NumberHistory[]): NumberHistory[] =>
-  items.map((item) => ({
-    ...item,
-    status: item.status ?? "Terpakai",
-  }));
+const normalizeHistoryItem = (raw: unknown): NumberHistory | null => {
+  if (!raw || typeof raw !== "object") return null;
+  const item = raw as Record<string, unknown>;
+  const docType = String(
+    item.documentType ?? item.document_type ?? "",
+  ).trim() as DocumentType;
+  if (!documentTypes.includes(docType)) return null;
+  const number = String(item.number ?? "").trim();
+  if (!number) return null;
+  const seqRaw = Number(item.sequence);
+  const sequence =
+    Number.isInteger(seqRaw) && seqRaw > 0
+      ? seqRaw
+      : parseSequenceFromNumber(number);
+  const yearRaw = Number(item.year);
+  const dateSource =
+    item.bookingDate ?? item.booking_date ?? item.date ?? undefined;
+  const bookingDate = normalizeDateOnly(dateSource);
+  const createdAt = String(
+    item.createdAt ?? item.created_at ?? new Date().toISOString(),
+  );
+  const parsedYear =
+    Number.isInteger(yearRaw) && yearRaw >= 2020
+      ? yearRaw
+      : bookingDate
+        ? Number(bookingDate.slice(0, 4))
+        : new Date(createdAt).getFullYear() || new Date().getFullYear();
+  const rawStatus = String(item.status ?? "Terpakai").trim();
+  const status: NumberStatus =
+    rawStatus === "Booking"
+      ? "Booking"
+      : rawStatus === "Dibatalkan"
+        ? "Dibatalkan"
+        : "Terpakai";
+  const noteVal = String(item.note ?? item.notes ?? "").trim();
+  const bookedForVal = String(item.bookedFor ?? item.booked_for ?? "").trim();
+  return {
+    id: String(item.id ?? `hist-${docType}-${sequence}-${parsedYear}`),
+    documentType: docType,
+    number,
+    sequence,
+    year: parsedYear,
+    bookingDate: status === "Booking" || item.bookingDate || item.booking_date ? bookingDate : undefined,
+    createdAt,
+    updatedAt: String(item.updatedAt ?? item.updated_at ?? createdAt),
+    status,
+    note: noteVal || undefined,
+    bookedFor: bookedForVal || undefined,
+  };
+};
+
+const normalizeHistory = (items: unknown[]): NumberHistory[] =>
+  items
+    .map((item) => normalizeHistoryItem(item))
+    .filter((item): item is NumberHistory => item !== null);
+
+const normalizeConfigItem = (raw: unknown): NumberingConfig | null => {
+  if (!raw || typeof raw !== "object") return null;
+  const item = raw as Record<string, unknown>;
+  const docType = String(
+    item.documentType ?? item.document_type ?? "",
+  ).trim() as DocumentType;
+  if (!documentTypes.includes(docType)) return null;
+  const fallback = defaults.find((d) => d.documentType === docType)!;
+  return {
+    documentType: docType,
+    format: String(item.format ?? fallback.format),
+    prefix: String(item.prefix ?? fallback.prefix),
+    suffix: String(item.suffix ?? fallback.suffix),
+    year: Number(item.year ?? fallback.year) || fallback.year,
+    runningNumber: Math.max(
+      1,
+      Number(item.runningNumber ?? item.running_number ?? fallback.runningNumber) || 1,
+    ),
+    padding: Math.max(1, Math.min(8, Number(item.padding ?? fallback.padding) || 3)),
+  };
+};
+
+const toServerHistoryPayload = (entry: NumberHistory) => ({
+  id: entry.id,
+  documentType: entry.documentType,
+  documentId: "",
+  number: entry.number,
+  sequence: entry.sequence,
+  year: entry.year,
+  bookingDate: entry.bookingDate ?? "",
+  date: entry.bookingDate ?? entry.createdAt.slice(0, 10),
+  status: entry.status ?? "Terpakai",
+  bookedFor: entry.bookedFor ?? "",
+  note: entry.note ?? "",
+  notes: entry.note ?? "",
+  createdAt: entry.createdAt,
+  updatedAt: entry.updatedAt ?? new Date().toISOString(),
+});
+
+const toServerConfigPayload = (config: NumberingConfig) => ({
+  id: CONFIG_IDS[config.documentType],
+  documentType: config.documentType,
+  format: config.format,
+  prefix: config.prefix,
+  suffix: config.suffix,
+  year: config.year,
+  runningNumber: config.runningNumber,
+  padding: config.padding,
+  updatedAt: new Date().toISOString(),
+});
 
 const getHistory = () =>
-  normalizeHistory(read<NumberHistory[]>(HISTORY_KEY, []));
+  normalizeHistory(read<unknown[]>(HISTORY_KEY, []));
 
 const saveHistory = (items: NumberHistory[]) => {
   write(HISTORY_KEY, normalizeHistory(items));
 };
 
-const getHighestSequenceFromNumbers = (numbers: string[]) =>
-  numbers.reduce((highest, number) => {
-    const parsed = Number(number.trim().split("/")[0]);
-    return Number.isInteger(parsed) && parsed > 0
-      ? Math.max(highest, parsed)
-      : highest;
-  }, 0);
-
 const isActiveStatus = (status?: NumberStatus) =>
   status === "Terpakai" || status === "Booking";
 
+const readRawConfigs = (): NumberingConfig[] => {
+  const stored = read<NumberingConfig[]>(CONFIG_KEY, []);
+  const storedByType = new Map(
+    stored.map((config) => [config.documentType, config]),
+  );
+  return defaults.map((fallback) => {
+    const config = storedByType.get(fallback.documentType) ?? fallback;
+    return {
+      ...config,
+      runningNumber: Math.max(1, config.runningNumber),
+    };
+  });
+};
+
 const getConfigForType = (type: DocumentType) => {
-  const configs = penomoranService.list();
+  const configs = readRawConfigs();
   const index = configs.findIndex((x) => x.documentType === type);
   if (index < 0) throw new Error(`Pengaturan ${type} tidak ditemukan.`);
   return { configs, config: { ...configs[index] }, index };
@@ -153,9 +306,23 @@ const findNextSequence = (
   date: Date,
   history: NumberHistory[],
   minimumSequence = 0,
+  persistedNumbers?: Set<string>,
 ) => {
+  const activeSequencesFromDocs = new Set<number>();
+  if (persistedNumbers && persistedNumbers.size > 0) {
+    const yearToken = String(date.getFullYear());
+    persistedNumbers.forEach((rawNumber) => {
+      const trimmed = rawNumber.trim();
+      if (!trimmed) return;
+      if (trimmed.includes(yearToken) || !/20\d{2}/.test(trimmed)) {
+        const seq = parseSequenceFromNumber(trimmed);
+        if (seq > 0) activeSequencesFromDocs.add(seq);
+      }
+    });
+  }
   let sequence = Math.max(config.runningNumber, minimumSequence + 1, 1);
   while (
+    activeSequencesFromDocs.has(sequence) ||
     history.some(
       (item) =>
         item.documentType === config.documentType &&
@@ -167,6 +334,65 @@ const findNextSequence = (
     sequence += 1;
   }
   return sequence;
+};
+
+/**
+ * Batalkan otomatis seluruh booking yang tanggal targetnya sudah terlewat (< hari ini lokal)
+ * dan kembalikan runningNumber ke nomor kedaluwarsa terkecil agar tersedia berurutan.
+ */
+const runExpireOverdueBookings = (todayIso = getLocalTodayIso()): NumberHistory[] => {
+  if (typeof window === "undefined") return [];
+  const history = getHistory();
+  const expired: NumberHistory[] = [];
+  const earliestByKey = new Map<string, number>();
+  const nowIso = new Date().toISOString();
+
+  const updatedHistory = history.map((item) => {
+    if (item.status !== "Booking" || !item.bookingDate) return item;
+    if (item.bookingDate >= todayIso) return item;
+    const expireNote = `Kedaluwarsa otomatis: booking tanggal ${formatDateDisplay(item.bookingDate)} tidak digunakan.`;
+    const nextItem: NumberHistory = {
+      ...item,
+      status: "Dibatalkan",
+      note: item.note ? `${item.note} (${expireNote})` : expireNote,
+      updatedAt: nowIso,
+    };
+    expired.push(nextItem);
+    const key = `${item.documentType}::${item.year}`;
+    const prev = earliestByKey.get(key);
+    if (prev === undefined || item.sequence < prev) {
+      earliestByKey.set(key, item.sequence);
+    }
+    return nextItem;
+  });
+
+  if (expired.length === 0) return [];
+
+  saveHistory(updatedHistory);
+
+  const configs = readRawConfigs();
+  let configChanged = false;
+  const nextConfigs = configs.map((config) => {
+    const key = `${config.documentType}::${config.year}`;
+    const earliest = earliestByKey.get(key);
+    if (earliest !== undefined && earliest < config.runningNumber) {
+      configChanged = true;
+      return { ...config, runningNumber: Math.max(1, earliest) };
+    }
+    return config;
+  });
+  if (configChanged) {
+    write(CONFIG_KEY, nextConfigs);
+  }
+
+  useActivityStore.getState().add({
+    action: "Update",
+    module: "Pengaturan Penomoran",
+    description: `${expired.length} nomor booking kedaluwarsa dibatalkan otomatis & tersedia kembali secara berurutan`,
+    user: "Sistem",
+  });
+
+  return expired;
 };
 
 const updateOrCreateHistoryEntry = (
@@ -182,18 +408,11 @@ const updateOrCreateHistoryEntry = (
 
 export const penomoranService = {
   list: () => {
-    const stored = read<NumberingConfig[]>(CONFIG_KEY, []);
-    const storedByType = new Map(
-      stored.map((config) => [config.documentType, config]),
-    );
-    return defaults.map((fallback) => {
-      const config = storedByType.get(fallback.documentType) ?? fallback;
-      return {
-        ...config,
-        runningNumber: Math.max(1, config.runningNumber),
-      };
-    });
+    runExpireOverdueBookings();
+    return readRawConfigs();
   },
+
+  expireOverdueBookings: () => runExpireOverdueBookings(),
 
   apiListConfigs: async (): Promise<NumberingConfig[]> => {
     return withApiFallback(
@@ -205,7 +424,10 @@ export const penomoranService = {
     );
   },
 
-  history: () => getHistory(),
+  history: () => {
+    runExpireOverdueBookings();
+    return getHistory();
+  },
 
   apiListHistory: async (): Promise<NumberHistory[]> => {
     return withApiFallback(
@@ -214,7 +436,7 @@ export const penomoranService = {
         const list = Array.isArray(res) ? res : res.data || res.items || [];
         return normalizeHistory(list);
       },
-      () => getHistory()
+      () => penomoranService.history()
     );
   },
 
@@ -223,9 +445,10 @@ export const penomoranService = {
     date = new Date(),
     persistedNumbers?: string[],
   ) => {
+    runExpireOverdueBookings(getLocalTodayIso(date));
     const persisted = persistedNumbers
-      ? new Set(persistedNumbers.map((number) => number.trim()))
-      : null;
+      ? new Set(persistedNumbers.map((number) => number.trim()).filter(Boolean))
+      : undefined;
     const history = getHistory().filter(
       (item) =>
         !persisted ||
@@ -233,10 +456,8 @@ export const penomoranService = {
         item.status !== "Terpakai" ||
         persisted.has(item.number),
     );
-    const minimumSequence = persistedNumbers
-      ? getHighestSequenceFromNumbers(persistedNumbers)
-      : 0;
-    const sequence = findNextSequence(config, date, history, minimumSequence);
+    // Isi celah nomor kosong secara berurutan (tidak melompati nomor 4,5,6 jika ada no. 7)
+    const sequence = findNextSequence(config, date, history, 0, persisted);
     return render(config, sequence, date);
   },
   configuredNumber: (config: NumberingConfig, date = new Date()) =>
@@ -311,6 +532,7 @@ export const penomoranService = {
     type: DocumentType,
     dateStr?: string,
     minimumSequence = 0,
+    persistedNumbers?: string[],
   ) => {
     if (typeof window === "undefined") {
       return render(
@@ -334,6 +556,9 @@ export const penomoranService = {
       if (Number.isNaN(date.getTime()))
         throw new Error("Tanggal dokumen tidak valid.");
 
+      // Batalkan otomatis booking yang tanggalnya sudah lewat agar nomor tersedia berurutan
+      runExpireOverdueBookings();
+
       const { configs, config, index } = getConfigForType(type);
       if (config.year !== date.getFullYear()) {
         config.year = date.getFullYear();
@@ -341,7 +566,16 @@ export const penomoranService = {
       }
 
       const history = getHistory();
-      const sequence = findNextSequence(config, date, history, minimumSequence);
+      const activeSet = persistedNumbers
+        ? new Set(persistedNumbers.map((num) => num.trim()).filter(Boolean))
+        : undefined;
+      const sequence = findNextSequence(
+        config,
+        date,
+        history,
+        minimumSequence,
+        activeSet,
+      );
       const number = render(config, sequence, date);
       config.runningNumber = sequence + 1;
       configs[index] = config;
@@ -389,9 +623,21 @@ export const penomoranService = {
     note?: string;
   }) => {
     assertDocumentType(input.documentType);
-    const date = new Date(input.date || Date.now());
+    const todayIso = getLocalTodayIso();
+    const bookingDate = normalizeDateOnly(input.date);
+    if (!bookingDate)
+      throw new Error("Tanggal booking nomor tidak valid.");
+    if (bookingDate < todayIso) {
+      throw new Error(
+        `Booking nomor tidak diperbolehkan untuk tanggal sebelum hari ini (${formatDateDisplay(todayIso)}). Pilih hari ini atau tanggal berikutnya.`,
+      );
+    }
+    const [yearPart, monthPart, dayPart] = bookingDate.split("-").map(Number);
+    const date = new Date(yearPart, monthPart - 1, dayPart);
     if (Number.isNaN(date.getTime()))
       throw new Error("Tanggal booking nomor tidak valid.");
+
+    runExpireOverdueBookings(todayIso);
 
     const { config } = getConfigForType(input.documentType);
     if (config.year !== date.getFullYear()) {
@@ -428,6 +674,7 @@ export const penomoranService = {
       number,
       sequence,
       year: date.getFullYear(),
+      bookingDate,
       createdAt: reusable?.createdAt ?? new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       status: "Booking",
@@ -438,7 +685,7 @@ export const penomoranService = {
     useActivityStore.getState().add({
       action: "Create",
       module: "Pengaturan Penomoran",
-      description: `Booking ${input.documentType}: ${number}`,
+      description: `Booking ${input.documentType}: ${number} (tgl ${formatDateDisplay(bookingDate)})`,
       user: "Administrator",
     });
     return entry;
@@ -568,6 +815,133 @@ export const penomoranService = {
         return updated.find((i: NumberHistory) => i.id === id)!;
       }
     );
+  },
+
+  apiSyncHistoryEntries: async (
+    entries: NumberHistory[],
+  ): Promise<{ synced: boolean; error?: string }> => {
+    if (!entries.length) return { synced: true };
+    try {
+      const payloads = entries.map(toServerHistoryPayload);
+      await apiClient.bulkPost("/api/v1/riwayat-penomoran", payloads);
+      return { synced: true };
+    } catch (err) {
+      return {
+        synced: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : "Gagal menyinkronkan riwayat penomoran ke Google Sheet.",
+      };
+    }
+  },
+
+  apiSyncConfigs: async (
+    configs: NumberingConfig[],
+  ): Promise<{ synced: boolean; error?: string }> => {
+    if (!configs.length) return { synced: true };
+    try {
+      const payloads = configs.map(toServerConfigPayload);
+      await apiClient.bulkPost("/api/v1/pengaturan-penomoran", payloads);
+      return { synced: true };
+    } catch (err) {
+      return {
+        synced: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : "Gagal menyinkronkan pengaturan penomoran ke Google Sheet.",
+      };
+    }
+  },
+
+  /**
+   * Tarik data penomoran & riwayat booking terbaru dari Google Sheets,
+   * gabungkan dengan cache lokal berdasarkan waktu pembaruan terbaru,
+   * lalu batalkan otomatis booking yang sudah kedaluwarsa.
+   */
+  apiPullAndMerge: async (): Promise<{
+    synced: boolean;
+    expiredCount: number;
+    error?: string;
+  }> => {
+    try {
+      const [cfgRes, histRes] = await Promise.all([
+        apiClient.get<unknown[] | { data?: unknown[]; items?: unknown[] }>(
+          "/api/v1/pengaturan-penomoran",
+        ),
+        apiClient.get<unknown[] | { data?: unknown[]; items?: unknown[] }>(
+          "/api/v1/riwayat-penomoran",
+        ),
+      ]);
+
+      const rawConfigs = Array.isArray(cfgRes)
+        ? cfgRes
+        : cfgRes.data || cfgRes.items || [];
+      const remoteConfigs = rawConfigs
+        .map(normalizeConfigItem)
+        .filter((c): c is NumberingConfig => c !== null);
+
+      if (remoteConfigs.length > 0) {
+        const localByType = new Map(
+          readRawConfigs().map((c) => [c.documentType, c]),
+        );
+        remoteConfigs.forEach((rc) => localByType.set(rc.documentType, rc));
+        write(
+          CONFIG_KEY,
+          defaults.map((d) => localByType.get(d.documentType) ?? d),
+        );
+      }
+
+      const rawHistory = Array.isArray(histRes)
+        ? histRes
+        : histRes.data || histRes.items || [];
+      const remoteHistory = normalizeHistory(rawHistory);
+      const localHistory = getHistory();
+
+      // Gabungkan berdasarkan ID dan pilih versi dengan updatedAt paling baru
+      const mergedById = new Map<string, NumberHistory>();
+      const pushMerged = (item: NumberHistory) => {
+        const existing = mergedById.get(item.id);
+        if (!existing) {
+          mergedById.set(item.id, item);
+          return;
+        }
+        const existingTime = new Date(
+          existing.updatedAt ?? existing.createdAt,
+        ).getTime();
+        const incomingTime = new Date(item.updatedAt ?? item.createdAt).getTime();
+        if (incomingTime >= existingTime) {
+          mergedById.set(item.id, item);
+        }
+      };
+      localHistory.forEach(pushMerged);
+      remoteHistory.forEach(pushMerged);
+
+      const mergedList = Array.from(mergedById.values()).sort((a, b) => {
+        const ta = new Date(a.updatedAt ?? a.createdAt).getTime();
+        const tb = new Date(b.updatedAt ?? b.createdAt).getTime();
+        return tb - ta;
+      });
+      saveHistory(mergedList);
+
+      const expired = runExpireOverdueBookings();
+      if (expired.length > 0) {
+        await penomoranService.apiSyncHistoryEntries(expired);
+        await penomoranService.apiSyncConfigs(readRawConfigs());
+      }
+
+      return { synced: true, expiredCount: expired.length };
+    } catch (err) {
+      return {
+        synced: false,
+        expiredCount: 0,
+        error:
+          err instanceof Error
+            ? err.message
+            : "Tidak dapat terhubung ke Google Sheet.",
+      };
+    }
   },
 
   apiDeleteHistory: async (id: string): Promise<boolean> => {

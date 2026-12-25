@@ -127,12 +127,6 @@ const findUnpersistedNumberReservation = (items: NotaDinas[]) => {
     );
 };
 
-const getHighestStoredSequence = (items: NotaDinas[]) =>
-  items.reduce((highest, item) => {
-    const match = item.nomor.trim().match(/^(\d+)/);
-    return match ? Math.max(highest, Number(match[1])) : highest;
-  }, 0);
-
 const toNonNegativeNumber = (value: unknown) => {
   const number = Number(value);
   return Number.isFinite(number) ? Math.max(0, number) : 0;
@@ -535,7 +529,8 @@ export const notaDinasService = {
     return penomoranService.requestNumber(
       "Nota Dinas",
       dateStr,
-      getHighestStoredSequence(items),
+      0,
+      storedNumbers,
     );
   },
   releaseNomor: (number: string) =>

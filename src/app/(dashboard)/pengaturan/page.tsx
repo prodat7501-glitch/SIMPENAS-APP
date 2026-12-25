@@ -22,7 +22,11 @@ import {
   type NumberingConfig,
 } from "@/modules/pengaturan/penomoran.schema";
 import { applyExistingNumberingService } from "@/modules/pengaturan/apply-existing-numbering.service";
-import { penomoranService } from "@/modules/pengaturan/penomoran.service";
+import {
+  formatDateDisplay,
+  getLocalTodayIso,
+  penomoranService,
+} from "@/modules/pengaturan/penomoran.service";
 import { usePenomoran } from "@/modules/pengaturan/usePenomoran";
 import { SPPD_QUERY_KEY } from "@/modules/sppd/sppd.constants";
 import { formatTableDateTime } from "@/lib/formatters";
@@ -36,7 +40,7 @@ type BookingForm = {
 };
 
 const managedNumberTypes: DocumentType[] = [...documentTypes];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => getLocalTodayIso();
 
 const getStatusVariant = (status?: NumberStatus) => {
   if (status === "Booking") return "warning";
@@ -46,9 +50,19 @@ const getStatusVariant = (status?: NumberStatus) => {
 
 export default function PengaturanPage() {
   const { hasPermission } = useAuth();
-  const { configs, history, loading, error, save, refresh, previewNext } =
-    usePenomoran();
+  const {
+    configs,
+    history,
+    loading,
+    syncing,
+    error,
+    save,
+    refresh,
+    syncFromServer,
+    previewNext,
+  } = usePenomoran();
   const [editing, setEditing] = useState<NumberingConfig | null>(null);
+  const [bookingSaving, setBookingSaving] = useState(false);
   const [booking, setBooking] = useState<BookingForm>({
     documentType: "SPT",
     date: today(),
@@ -56,6 +70,8 @@ export default function PengaturanPage() {
     bookedFor: "",
     note: "",
   });
+  const todayIso = today();
+  const isBookingDateBackdated = Boolean(booking.date && booking.date < todayIso);
   const { addToast } = useToast();
   const { confirm } = useConfirm();
   const queryClient = useQueryClient();
@@ -95,8 +111,16 @@ export default function PengaturanPage() {
     }
   };
 
-  const handleBookNumber = () => {
-    if (!canUpdate) return;
+  const handleBookNumber = async () => {
+    if (!canUpdate || bookingSaving) return;
+    if (isBookingDateBackdated) {
+      addToast(
+        `Tanggal booking tidak boleh sebelum hari ini (${formatDateDisplay(todayIso)}). Pilih hari ini atau tanggal berikutnya.`,
+        "error",
+      );
+      return;
+    }
+    setBookingSaving(true);
     try {
       const entry = penomoranService.bookNumber({
         documentType: booking.documentType,
@@ -105,7 +129,19 @@ export default function PengaturanPage() {
         bookedFor: booking.bookedFor,
         note: booking.note,
       });
-      addToast(`Nomor ${entry.number} berhasil dibooking`, "success");
+      refresh();
+      const syncResult = await penomoranService.apiSyncHistoryEntries([entry]);
+      if (syncResult.synced) {
+        addToast(
+          `Nomor ${entry.number} berhasil dibooking & langsung tersinkron ke Google Sheet.`,
+          "success",
+        );
+      } else {
+        addToast(
+          `Nomor ${entry.number} dibooking lokal, namun gagal sinkron ke Google Sheet: ${syncResult.error || "Periksa koneksi."}`,
+          "warning",
+        );
+      }
       setBooking((current) => ({
         ...current,
         sequence: "",
@@ -115,6 +151,8 @@ export default function PengaturanPage() {
       refresh();
     } catch (e) {
       addToast(e instanceof Error ? e.message : "Booking nomor gagal", "error");
+    } finally {
+      setBookingSaving(false);
     }
   };
 
@@ -128,16 +166,47 @@ export default function PengaturanPage() {
     });
     if (!ok) return;
     try {
-      penomoranService.cancelBooking(
+      const cancelled = penomoranService.cancelBooking(
         item.id,
         "Booking dibatalkan oleh Administrator.",
       );
-      addToast(`Booking nomor ${item.number} dibatalkan`, "success");
       refresh();
+      const syncResult = await penomoranService.apiSyncHistoryEntries([
+        cancelled,
+      ]);
+      if (syncResult.synced) {
+        addToast(
+          `Booking nomor ${item.number} dibatalkan & tersinkron ke Google Sheet.`,
+          "success",
+        );
+      } else {
+        addToast(
+          `Booking nomor ${item.number} dibatalkan lokal, namun gagal sinkron ke Google Sheet.`,
+          "warning",
+        );
+      }
     } catch (e) {
       addToast(
         e instanceof Error ? e.message : "Gagal membatalkan booking",
         "error",
+      );
+    }
+  };
+
+  const handleSyncNow = async () => {
+    const result = await syncFromServer();
+    if (result.synced) {
+      const expiredMsg = result.expiredCount
+        ? ` ${result.expiredCount} booking lewat tanggal otomatis dibatalkan.`
+        : "";
+      addToast(
+        `Data penomoran tersinkron dengan Google Sheet.${expiredMsg}`,
+        "success",
+      );
+    } else {
+      addToast(
+        `Gagal menyinkronkan ke Google Sheet: ${result.error || "Periksa koneksi."}`,
+        "warning",
       );
     }
   };
@@ -161,11 +230,21 @@ export default function PengaturanPage() {
             dokumen resmi.
           </p>
         </div>
-        {canUpdate && (
-          <Button variant="outline" onClick={handleApplyExistingNumbers}>
-            <RefreshCw className="h-4 w-4" /> Terapkan ke Dokumen Existing
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={syncing}
+            onClick={() => void handleSyncNow()}
+          >
+            <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />{" "}
+            {syncing ? "Menyinkronkan..." : "Sinkron Google Sheet"}
           </Button>
-        )}
+          {canUpdate && (
+            <Button variant="outline" onClick={handleApplyExistingNumbers}>
+              <RefreshCw className="h-4 w-4" /> Terapkan ke Dokumen Existing
+            </Button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -260,6 +339,7 @@ export default function PengaturanPage() {
               <Field label="Tanggal Nomor">
                 <Input
                   type="date"
+                  min={todayIso}
                   value={booking.date}
                   onChange={(e) =>
                     setBooking({ ...booking, date: e.target.value })
@@ -296,14 +376,35 @@ export default function PengaturanPage() {
                 />
               </Field>
             </div>
+            {isBookingDateBackdated && (
+              <Alert variant="warning" title="Tanggal Booking Tidak Diperbolehkan">
+                Booking nomor hanya dapat dilakukan untuk{" "}
+                <b>hari ini ({formatDateDisplay(todayIso)}) ke atas</b>. Anda
+                tidak dapat memilih tanggal yang sudah lewat (
+                {formatDateDisplay(booking.date)}).
+              </Alert>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted p-3 text-xs">
-              <p>
-                Booking akan membuat nomor dilewati oleh tombol{" "}
-                <b>Ambil Nomor</b>. Jika booking dibatalkan, nomor kembali
-                tersedia.
-              </p>
-              <Button onClick={handleBookNumber}>
-                <Save className="h-4 w-4" /> Booking Nomor
+              <div className="space-y-1">
+                <p>
+                  Booking berlaku untuk tanggal <b>hari ini ke atas</b> dan
+                  langsung disinkronkan ke <b>Google Sheet</b> saat disimpan.
+                </p>
+                <p className="text-muted-foreground">
+                  Nomor kosong sebelum nomor booking tetap diambil berurutan
+                  (mis. 4, 5, 6), dan nomor booking yang tidak dipakai hingga
+                  tanggalnya lewat akan <b>dibatalkan otomatis</b> agar kembali
+                  tersedia.
+                </p>
+              </div>
+              <Button
+                disabled={bookingSaving || isBookingDateBackdated}
+                onClick={() => void handleBookNumber()}
+              >
+                <Save className="h-4 w-4" />{" "}
+                {bookingSaving
+                  ? "Menyimpan & Sinkron..."
+                  : "Booking Nomor"}
               </Button>
             </div>
           </CardContent>
@@ -399,6 +500,7 @@ export default function PengaturanPage() {
                     const result = save(editing);
                     const actualNumber = previewNext(result.config);
                     setEditing(null);
+                    void penomoranService.apiSyncConfigs([result.config]);
                     addToast(
                       `Pengaturan disimpan. Nomor berikutnya: ${actualNumber}.${
                         result.reconciledCount
@@ -443,6 +545,7 @@ export default function PengaturanPage() {
                     <th className="p-3">Dokumen</th>
                     <th className="p-3">Nomor</th>
                     <th className="p-3">Urut</th>
+                    <th className="p-3">Tgl Booking</th>
                     <th className="p-3">Status</th>
                     <th className="p-3">Booking Untuk</th>
                     <th className="p-3">Catatan</th>
@@ -456,6 +559,11 @@ export default function PengaturanPage() {
                       <td className="p-3">{row.documentType}</td>
                       <td className="p-3 font-medium">{row.number}</td>
                       <td className="p-3">{row.sequence}</td>
+                      <td className="p-3">
+                        {row.bookingDate
+                          ? formatDateDisplay(row.bookingDate)
+                          : "-"}
+                      </td>
                       <td className="p-3">
                         <Badge variant={getStatusVariant(row.status)}>
                           {row.status ?? "Terpakai"}

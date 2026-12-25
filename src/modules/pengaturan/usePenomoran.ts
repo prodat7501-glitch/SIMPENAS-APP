@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { NumberingConfig } from "./penomoran.schema";
 import { penomoranService } from "./penomoran.service";
 import { notaDinasService } from "@/modules/nota-dinas/nota-dinas.service";
@@ -16,22 +16,65 @@ const financialDocumentTypes = new Set<JenisDokumen>([
 export function usePenomoran() {
   const initial = () => {
     try {
-      return { configs: penomoranService.list(), error: "" };
+      return {
+        configs: penomoranService.list(),
+        history: penomoranService.history(),
+        error: "",
+      };
     } catch {
       return {
         configs: [] as NumberingConfig[],
+        history: [],
         error: "Pengaturan penomoran gagal dimuat.",
       };
     }
   };
   const [state, setState] = useState(initial);
+  const [syncing, setSyncing] = useState(false);
+
   const refresh = useCallback(() => {
     try {
-      setState({ configs: penomoranService.list(), error: "" });
+      setState({
+        configs: penomoranService.list(),
+        history: penomoranService.history(),
+        error: "",
+      });
     } catch {
-      setState({ configs: [], error: "Pengaturan penomoran gagal dimuat." });
+      setState({
+        configs: [],
+        history: [],
+        error: "Pengaturan penomoran gagal dimuat.",
+      });
     }
   }, []);
+
+  const syncFromServer = useCallback(async () => {
+    setSyncing(true);
+    try {
+      const result = await penomoranService.apiPullAndMerge();
+      refresh();
+      return result;
+    } finally {
+      setSyncing(false);
+    }
+  }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+    penomoranService.apiPullAndMerge().then(() => {
+      if (active) {
+        setState({
+          configs: penomoranService.list(),
+          history: penomoranService.history(),
+          error: "",
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const getPersistedNumbers = useCallback((value: NumberingConfig) => {
     if (value.documentType === "Nota Dinas") {
       return notaDinasService.getAll().map((item) => item.nomor);
@@ -64,11 +107,13 @@ export function usePenomoran() {
   };
   return {
     configs: state.configs,
-    history: penomoranService.history(),
+    history: state.history,
     loading: false,
+    syncing,
     error: state.error,
     save,
     refresh,
+    syncFromServer,
     previewNext,
   };
 }
