@@ -351,16 +351,21 @@ export const sppdService = {
           tempat_tujuan: payload.tempatTujuan,
           tanggal_berangkat: payload.tanggalBerangkat,
           tanggal_kembali: payload.tanggalKembali,
+          tanggal_harus_kembali: payload.tanggalKembali,
+          moda_transportasi: payload.transportasi,
           lama_perjalanan: payload.lamaPerjalanan,
           dipa_id: payload.dipaId,
+          akun_anggaran: payload.dipaId,
           penandatangan_id: payload.penandatanganId,
           penandatangan_snapshot: payload.penandatanganSnapshot,
           jumlah_kolom_halaman2: payload.jumlahKolomHalaman2,
+          spasi_ttd_halaman2: payload.spasiTtdHalaman2,
           tanda_tangan_halaman2: payload.tandaTanganHalaman2,
         };
         const res = await apiClient.post<Sppd | { data?: Sppd }>(
           "/api/v1/sppd",
           body,
+          { skipTransform: true },
         );
         const unwrapped = (res as { data?: Sppd }).data || (res as Sppd);
         return normalizeSinglePersonilSppd(unwrapped as RawSppdApi);
@@ -457,16 +462,21 @@ export const sppdService = {
           tempat_tujuan: payload.tempatTujuan,
           tanggal_berangkat: payload.tanggalBerangkat,
           tanggal_kembali: payload.tanggalKembali,
+          tanggal_harus_kembali: payload.tanggalKembali,
+          moda_transportasi: payload.transportasi,
           lama_perjalanan: payload.lamaPerjalanan,
           dipa_id: payload.dipaId,
+          akun_anggaran: payload.dipaId,
           penandatangan_id: payload.penandatanganId,
           penandatangan_snapshot: payload.penandatanganSnapshot,
           jumlah_kolom_halaman2: payload.jumlahKolomHalaman2,
+          spasi_ttd_halaman2: payload.spasiTtdHalaman2,
           tanda_tangan_halaman2: payload.tandaTanganHalaman2,
         };
         const res = await apiClient.put<Sppd | { data?: Sppd }>(
           `/api/v1/sppd/${id}`,
           body,
+          { skipTransform: true },
         );
         const unwrapped = (res as { data?: Sppd }).data || (res as Sppd);
         return normalizeSinglePersonilSppd(unwrapped as RawSppdApi);

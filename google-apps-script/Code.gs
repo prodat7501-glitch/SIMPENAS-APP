@@ -1235,6 +1235,67 @@ function handleUpdate(sheet, id, data, userId) {
     // Hapus data_json lama agar diserialisasi ulang secara segar
     delete existingObj.data_json;
 
+    // Sinkronisasi khusus SPPD saat update agar field alias camelCase & snake_case selalu sinkron
+    if (sheet.getName() === "sppd") {
+      if (data.tempatBerangkat !== undefined || data.tempat_berangkat !== undefined) {
+        var valBerangkat = data.tempatBerangkat !== undefined ? data.tempatBerangkat : data.tempat_berangkat;
+        existingObj.tempatBerangkat = valBerangkat;
+        existingObj.tempat_berangkat = valBerangkat;
+      }
+      if (data.tempatTujuan !== undefined || data.tempat_tujuan !== undefined) {
+        var valSppdTujuan = data.tempatTujuan !== undefined ? data.tempatTujuan : data.tempat_tujuan;
+        existingObj.tempatTujuan = valSppdTujuan;
+        existingObj.tempat_tujuan = valSppdTujuan;
+      }
+      if (data.tanggalBerangkat !== undefined || data.tanggal_berangkat !== undefined) {
+        var valTglBerangkat = data.tanggalBerangkat !== undefined ? data.tanggalBerangkat : data.tanggal_berangkat;
+        existingObj.tanggalBerangkat = valTglBerangkat;
+        existingObj.tanggal_berangkat = valTglBerangkat;
+      }
+      if (data.tanggalKembali !== undefined || data.tanggal_kembali !== undefined || data.tanggal_harus_kembali !== undefined) {
+        var valTglKembali = data.tanggalKembali !== undefined ? data.tanggalKembali : (data.tanggal_kembali !== undefined ? data.tanggal_kembali : data.tanggal_harus_kembali);
+        existingObj.tanggalKembali = valTglKembali;
+        existingObj.tanggal_kembali = valTglKembali;
+        existingObj.tanggal_harus_kembali = valTglKembali;
+      }
+      if (data.transportasi !== undefined || data.moda_transportasi !== undefined) {
+        var valTrans = data.transportasi !== undefined ? data.transportasi : data.moda_transportasi;
+        existingObj.transportasi = valTrans;
+        existingObj.moda_transportasi = valTrans;
+      }
+      if (data.dipaId !== undefined || data.dipa_id !== undefined || data.akun_anggaran !== undefined) {
+        var valDipa = data.dipaId !== undefined ? data.dipaId : (data.dipa_id !== undefined ? data.dipa_id : data.akun_anggaran);
+        existingObj.dipaId = valDipa;
+        existingObj.dipa_id = valDipa;
+        existingObj.akun_anggaran = valDipa;
+      }
+      if (data.lamaPerjalanan !== undefined || data.lama_perjalanan !== undefined) {
+        var valLama = data.lamaPerjalanan !== undefined ? data.lamaPerjalanan : data.lama_perjalanan;
+        existingObj.lamaPerjalanan = valLama;
+        existingObj.lama_perjalanan = valLama;
+      }
+      if (data.penandatanganId !== undefined || data.penandatangan_id !== undefined) {
+        var valTtd = data.penandatanganId !== undefined ? data.penandatanganId : data.penandatangan_id;
+        existingObj.penandatanganId = valTtd;
+        existingObj.penandatangan_id = valTtd;
+      }
+      if (data.spasiTtdHalaman2 !== undefined || data.spasi_ttd_halaman2 !== undefined) {
+        var valSpasi = data.spasiTtdHalaman2 !== undefined ? data.spasiTtdHalaman2 : data.spasi_ttd_halaman2;
+        existingObj.spasiTtdHalaman2 = valSpasi;
+        existingObj.spasi_ttd_halaman2 = valSpasi;
+      }
+      if (data.jumlahKolomHalaman2 !== undefined || data.jumlah_kolom_halaman2 !== undefined) {
+        var valKolom = data.jumlahKolomHalaman2 !== undefined ? data.jumlahKolomHalaman2 : data.jumlah_kolom_halaman2;
+        existingObj.jumlahKolomHalaman2 = valKolom;
+        existingObj.jumlah_kolom_halaman2 = valKolom;
+      }
+      if (data.tandaTanganHalaman2 !== undefined || data.tanda_tangan_halaman2 !== undefined) {
+        var valTtd2 = data.tandaTanganHalaman2 !== undefined ? data.tandaTanganHalaman2 : data.tanda_tangan_halaman2;
+        existingObj.tandaTanganHalaman2 = valTtd2;
+        existingObj.tanda_tangan_halaman2 = valTtd2;
+      }
+    }
+
     // Sinkronisasi khusus penandatangan
     if (data.jenisDokumen !== undefined) {
       existingObj.jenisDokumen = data.jenisDokumen;
