@@ -505,6 +505,26 @@ export function SpjPageContent() {
 
     return [];
   };
+  // Abaikan baris yatim tanpa referensi SPT/SPPD saat menghitung progres Stepper utama
+  const linkedVisibleItems = visibleItems.filter((item) => {
+    const sptNomor = getSpjSptNumber(item);
+    const hasSpt = Boolean(sptNomor && sptNomor !== "-");
+    const hasSppd = Boolean(sppds.find((x) => x.id === item.sppdId)?.nomor);
+    return hasSpt || hasSppd;
+  });
+  const stepperItems =
+    linkedVisibleItems.length > 0 ? linkedVisibleItems : visibleItems;
+  const stepperFocusItem = stepperItems.reduce<Spj | null>((lowest, item) => {
+    if (!lowest) return item;
+    return step(item.status) < step(lowest.status) ? item : lowest;
+  }, null);
+  const stepperCurrentStep = stepperFocusItem
+    ? step(stepperFocusItem.status)
+    : 0;
+  const stepperCompleted =
+    stepperItems.length > 0 &&
+    stepperItems.every((item) => isCompletedStep(item.status));
+
   return (
     <div className="space-y-6">
       <LoadingOverlay
@@ -518,18 +538,40 @@ export function SpjPageContent() {
           pembayaran selesai.
         </p>
       </div>
-      <Stepper
-        steps={steps}
-        currentStep={
-          visibleItems.length
-            ? Math.min(...visibleItems.map((x) => step(x.status)))
-            : 0
-        }
-        completeCurrentStep={
-          visibleItems.length > 0 &&
-          visibleItems.every((item) => isCompletedStep(item.status))
-        }
-      />
+      <div className="space-y-1.5">
+        <Stepper
+          steps={steps}
+          currentStep={stepperCurrentStep}
+          completeCurrentStep={stepperCompleted}
+        />
+        {stepperFocusItem && (
+          <p className="px-1 text-[11px] text-muted-foreground">
+            Tahapan aktif:{" "}
+            <span className="font-semibold text-foreground">
+              {isReturnedForCompletion(stepperFocusItem)
+                ? "SPJ Perlu Dilengkapi"
+                : stepperFocusItem.status}
+            </span>
+            {getSpjSptNumber(stepperFocusItem) !== "-" && (
+              <>
+                {" "}
+                — mengacu pada SPT{" "}
+                <span className="font-mono font-semibold text-foreground">
+                  {getSpjSptNumber(stepperFocusItem)}
+                </span>
+              </>
+            )}
+            {linkedVisibleItems.length > 0 &&
+              visibleItems.length > linkedVisibleItems.length && (
+                <span>
+                  {" "}
+                  ({visibleItems.length - linkedVisibleItems.length} baris lama
+                  tanpa referensi SPT/SPPD tidak menghambat status di atas)
+                </span>
+              )}
+          </p>
+        )}
+      </div>
       {data.error && <Alert variant="error">Gagal memuat data SPJ.</Alert>}
       {!canValidateSpj && (
         <Alert variant="info" title="Akses Terbatas">
