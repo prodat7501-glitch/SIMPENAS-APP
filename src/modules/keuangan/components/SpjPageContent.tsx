@@ -518,10 +518,13 @@ export function SpjPageContent() {
   });
   const stepperItems =
     linkedVisibleItems.length > 0 ? linkedVisibleItems : visibleItems;
-  // Semua SPJ aktif yang belum selesai diurutkan dari tahap paling awal agar mudah dipantau
+  // Kelompokkan seluruh SPJ aktif berdasarkan tahap Stepper masing-masing
   const pendingStepperItems = [...stepperItems]
     .filter((item) => !isCompletedStep(item.status))
     .sort((a, b) => step(a.status) - step(b.status));
+  const activeStepIndices = Array.from(
+    new Set(pendingStepperItems.map((item) => step(item.status))),
+  ).sort((a, b) => a - b);
   const stepperFocusItem =
     pendingStepperItems.find((item) => item.id === activeStepperSpjId) ??
     pendingStepperItems[0] ??
@@ -533,43 +536,109 @@ export function SpjPageContent() {
   const stepperCompleted =
     stepperItems.length > 0 && pendingStepperItems.length === 0;
 
-  const getBalloonTone = (item: Spj, isActive: boolean) => {
+  const getBalloonTone = (item: Spj, isFocused: boolean) => {
     const isReturned = isReturnedForCompletion(item);
-    const isDone = isCompletedStep(item.status);
     if (isReturned) {
       return {
-        pill: isActive
-          ? "border-rose-300 bg-gradient-to-r from-rose-50 via-white to-rose-50 text-rose-800 shadow-[0_6px_20px_-6px_rgba(225,29,72,0.4)]"
-          : "border-rose-200/80 bg-rose-50/50 text-rose-700 hover:border-rose-300 hover:bg-rose-50",
+        pill: isFocused
+          ? "border-rose-300 bg-gradient-to-r from-rose-50 via-white to-rose-50 text-rose-800 shadow-[0_6px_18px_-6px_rgba(225,29,72,0.45)] ring-1 ring-rose-200/80"
+          : "border-rose-200/90 bg-gradient-to-r from-rose-50/90 via-white to-rose-50/90 text-rose-800 shadow-[0_4px_14px_-6px_rgba(225,29,72,0.28)] hover:border-rose-300",
         caret: "border-r-rose-300 border-b-rose-300 bg-white",
         ping: "bg-rose-400",
         dot: "bg-rose-500",
-        chip: "bg-rose-100/90 text-rose-700",
-      };
-    }
-    if (isDone) {
-      return {
-        pill: isActive
-          ? "border-emerald-300 bg-gradient-to-r from-emerald-50 via-white to-emerald-50 text-emerald-900 shadow-[0_6px_20px_-6px_rgba(16,185,129,0.38)]"
-          : "border-emerald-200/80 bg-emerald-50/50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-50",
-        caret: "border-r-emerald-300 border-b-emerald-300 bg-white",
-        ping: "bg-emerald-400",
-        dot: "bg-emerald-500",
-        chip: "bg-emerald-100/90 text-emerald-800",
       };
     }
     return {
-      pill: isActive
-        ? "border-orange-300 bg-gradient-to-r from-orange-50 via-white to-amber-50 text-slate-900 shadow-[0_6px_20px_-6px_rgba(249,115,22,0.42)]"
-        : "border-border bg-card text-muted-foreground hover:border-orange-200 hover:bg-orange-50/40 hover:text-foreground",
+      pill: isFocused
+        ? "border-orange-300 bg-gradient-to-r from-orange-50 via-white to-amber-50 text-slate-900 shadow-[0_6px_18px_-6px_rgba(249,115,22,0.46)] ring-1 ring-orange-200/80"
+        : "border-orange-200/90 bg-gradient-to-r from-orange-50/85 via-white to-amber-50/85 text-slate-800 shadow-[0_4px_14px_-6px_rgba(249,115,22,0.3)] hover:border-orange-300",
       caret: "border-r-orange-300 border-b-orange-300 bg-white",
       ping: "bg-orange-400",
-      dot: isActive ? "bg-primary" : "bg-orange-300",
-      chip: isActive
-        ? "bg-primary/10 text-primary"
-        : "bg-muted text-muted-foreground",
+      dot: "bg-primary",
     };
   };
+
+  const stepBadges = steps.map((_, stageIdx) => {
+    const stageItems = pendingStepperItems.filter(
+      (item) => step(item.status) === stageIdx,
+    );
+
+    if (stageItems.length > 0) {
+      return (
+        <div key={`stage-${stageIdx}`} className="flex flex-col items-start gap-2">
+          {stageItems.map((item, itemIdx) => {
+            const sptNomor = getSpjSptNumber(item);
+            const pelaksana = getSpjPelaksanaNames(item).join(", ");
+            const isReturned = isReturnedForCompletion(item);
+            const isFocused = activeStepperSpjId === item.id;
+            const isBottomBalloon = itemIdx === stageItems.length - 1;
+            const tone = getBalloonTone(item, isFocused);
+            const statusText = isReturned ? "Perlu Dilengkapi" : item.status;
+
+            return (
+              <motion.button
+                key={item.id}
+                type="button"
+                layout="position"
+                onClick={() => {
+                  setActiveStepperSpjId(item.id);
+                  openValidation(item);
+                }}
+                onMouseEnter={() => setActiveStepperSpjId(item.id)}
+                animate={{ y: [0, -2.5, 0] }}
+                transition={{
+                  duration: 3.1,
+                  delay: (stageIdx * 0.22 + itemIdx * 0.35) % 1.4,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                title={`${sptNomor} — ${statusText}${pelaksana ? ` (${pelaksana})` : ""}. Klik untuk membuka detail validasi.`}
+                className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] leading-none transition-all duration-200 ${tone.pill}`}
+              >
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span
+                    className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${tone.ping}`}
+                  />
+                  <span
+                    className={`relative inline-flex h-2 w-2 rounded-full ${tone.dot}`}
+                  />
+                </span>
+                <span className="font-mono font-bold tracking-tight whitespace-nowrap">
+                  {sptNomor}
+                </span>
+                {isBottomBalloon && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -bottom-[5px] left-[11px] h-2.5 w-2.5 rotate-45 border-r border-b ${tone.caret}`}
+                  />
+                )}
+              </motion.button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    if (stepperCompleted && stageIdx === steps.length - 1) {
+      return (
+        <div
+          key="all-done"
+          className="relative inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-gradient-to-r from-emerald-50 via-white to-emerald-50 px-2.5 py-1 text-[11px] leading-none text-emerald-900 shadow-[0_6px_18px_-6px_rgba(16,185,129,0.34)]"
+        >
+          <span className="relative inline-flex h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+          <span className="font-bold whitespace-nowrap">
+            Semua Selesai ({stepperItems.length} SPT)
+          </span>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-[5px] left-[11px] h-2.5 w-2.5 rotate-45 border-r border-b border-r-emerald-200 border-b-emerald-200 bg-white"
+          />
+        </div>
+      );
+    }
+
+    return null;
+  });
 
   return (
     <div className="space-y-6">
@@ -584,98 +653,13 @@ export function SpjPageContent() {
           pembayaran selesai.
         </p>
       </div>
-      <div className="relative pt-1">
-        {pendingStepperItems.length > 0 ? (
-          <div className="mb-2.5 flex flex-wrap items-center gap-2 sm:pl-4">
-            {pendingStepperItems.map((item) => {
-              const sptNomor = getSpjSptNumber(item);
-              const isActive = stepperFocusItem?.id === item.id;
-              const isReturned = isReturnedForCompletion(item);
-              const tone = getBalloonTone(item, isActive);
-              return (
-                <motion.div
-                  key={item.id}
-                  animate={isActive ? { y: [0, -2.5, 0] } : { y: 0 }}
-                  transition={
-                    isActive
-                      ? { duration: 3.2, repeat: Infinity, ease: "easeInOut" }
-                      : { duration: 0.2 }
-                  }
-                  className={`relative inline-flex flex-wrap items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-all duration-300 ${tone.pill}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setActiveStepperSpjId(item.id)}
-                    title="Klik untuk menampilkan progres SPT ini pada Stepper"
-                    className="inline-flex cursor-pointer items-center gap-2"
-                  >
-                    <span className="relative flex h-2.5 w-2.5 shrink-0">
-                      {isActive && (
-                        <span
-                          className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${tone.ping}`}
-                        />
-                      )}
-                      <span
-                        className={`relative inline-flex h-2.5 w-2.5 rounded-full ${tone.dot}`}
-                      />
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                      SPT
-                    </span>
-                    <span
-                      className={`font-mono text-xs tracking-tight ${isActive ? "font-extrabold" : "font-semibold"}`}
-                    >
-                      {sptNomor}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${tone.chip}`}
-                    >
-                      {isReturned ? "Perlu Dilengkapi" : item.status}
-                    </span>
-                  </button>
-                  {isActive && (
-                    <button
-                      type="button"
-                      onClick={() => openValidation(item)}
-                      title="Buka detail validasi SPJ ini"
-                      className="ml-0.5 inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-white/90 text-muted-foreground shadow-xs transition-colors hover:bg-primary/10 hover:text-primary"
-                    >
-                      <Eye className="h-3 w-3" />
-                    </button>
-                  )}
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute -bottom-[5px] left-7 h-2.5 w-2.5 rotate-45 border-r border-b ${tone.caret}`}
-                    />
-                  )}
-                </motion.div>
-              );
-            })}
-          </div>
-        ) : (
-          stepperCompleted && (
-            <div className="mb-2.5 flex justify-center sm:justify-start sm:pl-4">
-              <div className="relative inline-flex items-center gap-2 rounded-full border border-emerald-200/90 bg-gradient-to-r from-emerald-50 via-white to-emerald-50 px-3.5 py-1.5 text-xs text-emerald-900 shadow-[0_6px_20px_-6px_rgba(16,185,129,0.32)]">
-                <span className="relative flex h-2.5 w-2.5 shrink-0">
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                </span>
-                <span className="font-bold">
-                  Semua SPJ Telah Pembayaran Selesai
-                </span>
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                  {stepperItems.length} SPT
-                </span>
-              </div>
-            </div>
-          )
-        )}
-        <Stepper
-          steps={steps}
-          currentStep={stepperCurrentStep}
-          completeCurrentStep={stepperCompleted}
-        />
-      </div>
+      <Stepper
+        steps={steps}
+        currentStep={stepperCurrentStep}
+        activeSteps={activeStepIndices}
+        completeCurrentStep={stepperCompleted}
+        stepBadges={stepBadges}
+      />
       {data.error && <Alert variant="error">Gagal memuat data SPJ.</Alert>}
       {!canValidateSpj && (
         <Alert variant="info" title="Akses Terbatas">
