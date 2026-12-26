@@ -242,8 +242,8 @@
 }
 .spby-signature-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 7mm;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.92fr) minmax(0, 1.18fr);
+  column-gap: 4mm;
   overflow: hidden;
 }
 .spby-signature-block {

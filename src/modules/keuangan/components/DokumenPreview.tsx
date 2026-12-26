@@ -100,18 +100,21 @@ function AutoScaleSignatureName({
   name,
   nip,
   maxNameWidthMm,
+  fontSizePt,
 }: {
   name: string;
   nip?: string;
   maxNameWidthMm: number;
+  fontSizePt?: number;
 }) {
+  const computedPt =
+    fontSizePt ?? getAutoScaleFontSize(name, maxNameWidthMm, 11.5, 8.5);
   return (
-    <div className="space-y-0.5 overflow-hidden">
+    <div className="min-w-0 space-y-0.5">
       <p
-        className="whitespace-nowrap font-semibold underline underline-offset-2"
+        className="inline-block max-w-full whitespace-nowrap font-semibold underline underline-offset-2"
         style={{
-          width: `${maxNameWidthMm}mm`,
-          fontSize: `${getAutoScaleFontSize(name, maxNameWidthMm, 11.5, 4)}pt`,
+          fontSize: `${computedPt}pt`,
           lineHeight: "5mm",
         }}
       >
@@ -197,6 +200,29 @@ function SpbyPreview({
     sppdNumber: sppd?.nomor,
     sppdDate: sppd?.tanggalBerangkat,
   });
+  const bendaharaName = bendahara?.nama ?? "Bendahara Pengeluaran";
+  const penerimaName = penerima?.nama ?? "Penerima";
+  const ppkName = ppk?.nama ?? "Pejabat Pembuat Komitmen";
+  // Distribusikan lebar 3 kolom tanda tangan SPBY secara proporsional sesuai panjang nama
+  // (total lebar printable F4 ≈ 197mm dikurangi 2 × 4mm gap = 189mm) agar nama panjang tidak mengecil sendiri.
+  const spbySigWeights = [
+    Math.max(20, Math.min(40, bendaharaName.length)),
+    Math.max(20, Math.min(40, penerimaName.length)),
+    Math.max(22, Math.min(42, ppkName.length)),
+  ];
+  const spbySigWeightTotal =
+    spbySigWeights[0] + spbySigWeights[1] + spbySigWeights[2];
+  const spbyColWidthsMm = spbySigWeights.map(
+    (weight) => (189 * weight) / spbySigWeightTotal,
+  );
+  const spbyCommonNameFontPt = Math.min(
+    getAutoScaleFontSize(bendaharaName, spbyColWidthsMm[0] - 1, 11.5, 8.5),
+    getAutoScaleFontSize(penerimaName, spbyColWidthsMm[1] - 1, 11.5, 8.5),
+    getAutoScaleFontSize(ppkName, spbyColWidthsMm[2] - 1, 11.5, 8.5),
+  );
+  const spbyGridTemplateColumns = spbySigWeights
+    .map((weight) => `minmax(0, ${weight}fr)`)
+    .join(" ");
 
   return (
     <div className="spby-print-sheet bg-white text-[13px] leading-[1.25] text-black">
@@ -316,7 +342,10 @@ function SpbyPreview({
           </div>
         </main>
 
-        <footer className="spby-signature-grid px-1 pt-2 text-[14px]">
+        <footer
+          className="spby-signature-grid px-1 pt-2 text-[14px]"
+          style={{ gridTemplateColumns: spbyGridTemplateColumns }}
+        >
           <div className="spby-signature-block">
             <div>
               <p>Setuju/lunas dibayar,</p>
@@ -325,9 +354,10 @@ function SpbyPreview({
             <p>Bendahara Pengeluaran</p>
             <div aria-hidden="true" />
             <AutoScaleSignatureName
-              name={bendahara?.nama ?? "Bendahara Pengeluaran"}
+              name={bendaharaName}
               nip={bendahara?.nip}
-              maxNameWidthMm={58}
+              maxNameWidthMm={spbyColWidthsMm[0] - 1}
+              fontSizePt={spbyCommonNameFontPt}
             />
           </div>
           <div className="spby-signature-block">
@@ -335,9 +365,10 @@ function SpbyPreview({
             <p>Penerima Uang/Uang Muka Kerja</p>
             <div aria-hidden="true" />
             <AutoScaleSignatureName
-              name={penerima?.nama ?? "Penerima"}
+              name={penerimaName}
               nip={getRecipientNip(penerima)}
-              maxNameWidthMm={58}
+              maxNameWidthMm={spbyColWidthsMm[1] - 1}
+              fontSizePt={spbyCommonNameFontPt}
             />
           </div>
           <div className="spby-signature-block">
@@ -348,9 +379,10 @@ function SpbyPreview({
             </div>
             <div aria-hidden="true" />
             <AutoScaleSignatureName
-              name={ppk?.nama ?? "Pejabat Pembuat Komitmen"}
+              name={ppkName}
               nip={ppk?.nip}
-              maxNameWidthMm={58}
+              maxNameWidthMm={spbyColWidthsMm[2] - 1}
+              fontSizePt={spbyCommonNameFontPt}
             />
           </div>
         </footer>
@@ -380,8 +412,8 @@ function SpbyPreview({
         }
         .spby-signature-grid {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          column-gap: 7mm;
+          grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.92fr) minmax(0, 1.18fr);
+          column-gap: 4mm;
           overflow: hidden;
         }
         .spby-signature-block {
