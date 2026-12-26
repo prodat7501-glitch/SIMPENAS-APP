@@ -543,7 +543,8 @@ export function SpjPageContent() {
         pill: isFocused
           ? "border-rose-300 bg-gradient-to-r from-rose-50 via-white to-rose-50 text-rose-800 shadow-[0_6px_18px_-6px_rgba(225,29,72,0.45)] ring-1 ring-rose-200/80"
           : "border-rose-200/90 bg-gradient-to-r from-rose-50/90 via-white to-rose-50/90 text-rose-800 shadow-[0_4px_14px_-6px_rgba(225,29,72,0.28)] hover:border-rose-300",
-        caret: "border-r-rose-300 border-b-rose-300 bg-white",
+        caretOuter: isFocused ? "border-t-rose-300" : "border-t-rose-200",
+        caretInner: "border-t-rose-50",
         ping: "bg-rose-400",
         dot: "bg-rose-500",
       };
@@ -552,7 +553,8 @@ export function SpjPageContent() {
       pill: isFocused
         ? "border-orange-300 bg-gradient-to-r from-orange-50 via-white to-amber-50 text-slate-900 shadow-[0_6px_18px_-6px_rgba(249,115,22,0.46)] ring-1 ring-orange-200/80"
         : "border-orange-200/90 bg-gradient-to-r from-orange-50/85 via-white to-amber-50/85 text-slate-800 shadow-[0_4px_14px_-6px_rgba(249,115,22,0.3)] hover:border-orange-300",
-      caret: "border-r-orange-300 border-b-orange-300 bg-white",
+      caretOuter: isFocused ? "border-t-orange-300" : "border-t-orange-200",
+      caretInner: "border-t-orange-50",
       ping: "bg-orange-400",
       dot: "bg-primary",
     };
@@ -593,7 +595,7 @@ export function SpjPageContent() {
                   ease: "easeInOut",
                 }}
                 title={`${sptNomor} — ${statusText}${pelaksana ? ` (${pelaksana})` : ""}. Klik untuk membuka detail validasi.`}
-                className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] leading-none transition-all duration-200 ${tone.pill}`}
+                className={`relative inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] leading-none transition-all duration-200 ${tone.pill}`}
               >
                 <span className="relative flex h-2 w-2 shrink-0">
                   <span
@@ -607,10 +609,16 @@ export function SpjPageContent() {
                   {sptNomor}
                 </span>
                 {isBottomBalloon && (
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute -bottom-[5px] left-[11px] h-2.5 w-2.5 rotate-45 border-r border-b ${tone.caret}`}
-                  />
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -bottom-[6px] left-[10px] h-0 w-0 border-x-[6px] border-t-[6px] border-x-transparent ${tone.caretOuter}`}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -bottom-[4.5px] left-[11px] h-0 w-0 border-x-[5px] border-t-[5px] border-x-transparent ${tone.caretInner}`}
+                    />
+                  </>
                 )}
               </motion.button>
             );
@@ -623,15 +631,22 @@ export function SpjPageContent() {
       return (
         <div
           key="all-done"
-          className="relative inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-gradient-to-r from-emerald-50 via-white to-emerald-50 px-2.5 py-1 text-[11px] leading-none text-emerald-900 shadow-[0_6px_18px_-6px_rgba(16,185,129,0.34)]"
+          className="relative inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-gradient-to-r from-emerald-50 via-white to-emerald-50 px-2.5 py-1.5 text-[11px] leading-none text-emerald-900 shadow-[0_6px_18px_-6px_rgba(16,185,129,0.34)]"
         >
-          <span className="relative inline-flex h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+          <span className="relative flex h-2 w-2 shrink-0">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
           <span className="font-bold whitespace-nowrap">
             Semua Selesai ({stepperItems.length} SPT)
           </span>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-[5px] left-[11px] h-2.5 w-2.5 rotate-45 border-r border-b border-r-emerald-200 border-b-emerald-200 bg-white"
+            className="pointer-events-none absolute -bottom-[6px] left-[10px] h-0 w-0 border-x-[6px] border-t-[6px] border-x-transparent border-t-emerald-200"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-[4.5px] left-[11px] h-0 w-0 border-x-[5px] border-t-[5px] border-x-transparent border-t-emerald-50"
           />
         </div>
       );
