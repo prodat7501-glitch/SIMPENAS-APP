@@ -349,7 +349,11 @@ function SpbyPreview({
           <div className="spby-signature-block">
             <div>
               <p>Setuju/lunas dibayar,</p>
-              <p>tanggal {bulanTahunDokumen}</p>
+              <p className="whitespace-nowrap">
+                tanggal
+                <span className="inline-block w-[9mm]" aria-hidden="true" />
+                {bulanTahunDokumen}
+              </p>
             </div>
             <p>Bendahara Pengeluaran</p>
             <div aria-hidden="true" />
@@ -361,7 +365,13 @@ function SpbyPreview({
             />
           </div>
           <div className="spby-signature-block">
-            <p>Diterima tanggal {bulanTahunDokumen}</p>
+            <div>
+              <p>Diterima tanggal</p>
+              <p className="whitespace-nowrap">
+                <span className="inline-block w-[9mm]" aria-hidden="true" />
+                {bulanTahunDokumen}
+              </p>
+            </div>
             <p>Penerima Uang/Uang Muka Kerja</p>
             <div aria-hidden="true" />
             <AutoScaleSignatureName
@@ -372,7 +382,11 @@ function SpbyPreview({
             />
           </div>
           <div className="spby-signature-block">
-            <p>Limboto, {bulanTahunDokumen}</p>
+            <p className="whitespace-nowrap">
+              Limboto,
+              <span className="inline-block w-[9mm]" aria-hidden="true" />
+              {bulanTahunDokumen}
+            </p>
             <div>
               <p>a.n Kuasa Pengguna Anggaran</p>
               <p>Pejabat Pembuat Komitmen</p>
