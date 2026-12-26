@@ -1459,16 +1459,18 @@ function NominatifPreview({
           </div>
 
           <div className="nominatif-top-right">
-            <div className="grid grid-cols-[40mm_6mm_1fr] gap-y-7 px-1 pt-5 text-[12px] font-black uppercase">
+            <div className="grid grid-cols-[36mm_4mm_minmax(0,1fr)] gap-y-7 px-2 pt-5 text-[11.5px] font-black uppercase">
               <span>TAHUN ANGGARAN</span>
               <span>:</span>
               <span>{tahunAnggaran}</span>
               <span>NO. BUKTI</span>
               <span>:</span>
-              <span>{document.nomor || "      /      / K"}</span>
+              <span className="break-words">
+                {document.nomor || "      /      / K"}
+              </span>
               <span>MAK</span>
               <span>:</span>
-              <span>{document.mak}</span>
+              <span className="break-all">{document.mak}</span>
             </div>
           </div>
         </section>
@@ -1609,6 +1611,7 @@ function NominatifPreview({
           z-index: 1;
         }
         .nominatif-print-sheet {
+          box-sizing: border-box;
           width: 330mm;
           height: 215mm;
           overflow: hidden;
@@ -1680,17 +1683,20 @@ function NominatifPreview({
             margin: 0;
           }
           .nominatif-print-preview {
+            box-sizing: border-box !important;
             width: 330mm !important;
-            min-height: 215mm !important;
+            height: 214mm !important;
+            min-height: 0 !important;
             padding: 0 !important;
-            overflow: visible !important;
+            overflow: hidden !important;
           }
           .nominatif-print-preview > .pt-10 {
             padding-top: 0 !important;
           }
           .nominatif-print-sheet {
+            box-sizing: border-box !important;
             width: 330mm !important;
-            height: 215mm !important;
+            height: 214mm !important;
             overflow: hidden !important;
             padding: 5mm !important;
             break-inside: avoid;

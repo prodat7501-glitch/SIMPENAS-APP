@@ -450,6 +450,7 @@
   z-index: 1;
 }
 .nominatif-print-sheet {
+  box-sizing: border-box;
   width: 330mm;
   height: 215mm;
   overflow: hidden;
@@ -557,8 +558,10 @@
     overflow: hidden !important;
   }
   .nominatif-print-preview {
+    box-sizing: border-box !important;
     width: 330mm !important;
-    min-height: 215mm !important;
+    height: 214mm !important;
+    min-height: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;
   }
@@ -589,8 +592,10 @@
     page-break-after: avoid;
   }
   .nominatif-print-sheet {
+    box-sizing: border-box !important;
     width: 330mm !important;
-    height: 215mm !important;
+    height: 214mm !important;
     padding: 5mm !important;
+    overflow: hidden !important;
   }
 }
