@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { ClipboardCheck, Eye, Plus, Trash2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -525,6 +526,36 @@ export function SpjPageContent() {
     stepperItems.length > 0 &&
     stepperItems.every((item) => isCompletedStep(item.status));
 
+  const stepperFocusSptNomor = stepperFocusItem
+    ? getSpjSptNumber(stepperFocusItem)
+    : "-";
+  const stepperFocusIsReturned = stepperFocusItem
+    ? isReturnedForCompletion(stepperFocusItem)
+    : false;
+  const stepperBalloonTone = stepperFocusIsReturned
+    ? {
+        pill: "border-rose-200/90 bg-gradient-to-r from-rose-50 via-white to-rose-50 text-rose-800 shadow-[0_6px_20px_-6px_rgba(225,29,72,0.35)] hover:border-rose-300",
+        caret: "border-r-rose-200/90 border-b-rose-200/90 bg-rose-50",
+        ping: "bg-rose-400",
+        dot: "bg-rose-500",
+        chip: "bg-rose-100/90 text-rose-700",
+      }
+    : stepperCompleted
+      ? {
+          pill: "border-emerald-200/90 bg-gradient-to-r from-emerald-50 via-white to-emerald-50 text-emerald-900 shadow-[0_6px_20px_-6px_rgba(16,185,129,0.35)] hover:border-emerald-300",
+          caret: "border-r-emerald-200/90 border-b-emerald-200/90 bg-emerald-50",
+          ping: "bg-emerald-400",
+          dot: "bg-emerald-500",
+          chip: "bg-emerald-100/90 text-emerald-800",
+        }
+      : {
+          pill: "border-orange-200/90 bg-gradient-to-r from-orange-50 via-white to-amber-50 text-slate-900 shadow-[0_6px_20px_-6px_rgba(249,115,22,0.38)] hover:border-orange-300",
+          caret: "border-r-orange-200/90 border-b-orange-200/90 bg-white",
+          ping: "bg-orange-400",
+          dot: "bg-primary",
+          chip: "bg-primary/10 text-primary",
+        };
+
   return (
     <div className="space-y-6">
       <LoadingOverlay
@@ -538,39 +569,55 @@ export function SpjPageContent() {
           pembayaran selesai.
         </p>
       </div>
-      <div className="space-y-1.5">
+      <div className="relative pt-1">
+        {stepperFocusItem && stepperFocusSptNomor !== "-" && (
+          <div className="mb-2.5 flex justify-center sm:justify-start sm:pl-6">
+            <motion.button
+              type="button"
+              onClick={() => openValidation(stepperFocusItem)}
+              title="Klik untuk membuka detail SPJ ini"
+              animate={{ y: [0, -2.5, 0] }}
+              transition={{
+                duration: 3.2,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              className={`group relative inline-flex cursor-pointer flex-wrap items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition-all duration-300 ${stepperBalloonTone.pill}`}
+            >
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span
+                  className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${stepperBalloonTone.ping}`}
+                />
+                <span
+                  className={`relative inline-flex h-2.5 w-2.5 rounded-full ${stepperBalloonTone.dot}`}
+                />
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                SPT
+              </span>
+              <span className="font-mono text-xs font-extrabold tracking-tight">
+                {stepperFocusSptNomor}
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${stepperBalloonTone.chip}`}
+              >
+                {stepperFocusIsReturned
+                  ? "Perlu Dilengkapi"
+                  : stepperFocusItem.status}
+              </span>
+              {/* Ekor balon kecil mengarah ke Stepper */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute -bottom-[5px] left-7 h-2.5 w-2.5 rotate-45 border-r border-b ${stepperBalloonTone.caret}`}
+              />
+            </motion.button>
+          </div>
+        )}
         <Stepper
           steps={steps}
           currentStep={stepperCurrentStep}
           completeCurrentStep={stepperCompleted}
         />
-        {stepperFocusItem && (
-          <p className="px-1 text-[11px] text-muted-foreground">
-            Tahapan aktif:{" "}
-            <span className="font-semibold text-foreground">
-              {isReturnedForCompletion(stepperFocusItem)
-                ? "SPJ Perlu Dilengkapi"
-                : stepperFocusItem.status}
-            </span>
-            {getSpjSptNumber(stepperFocusItem) !== "-" && (
-              <>
-                {" "}
-                — mengacu pada SPT{" "}
-                <span className="font-mono font-semibold text-foreground">
-                  {getSpjSptNumber(stepperFocusItem)}
-                </span>
-              </>
-            )}
-            {linkedVisibleItems.length > 0 &&
-              visibleItems.length > linkedVisibleItems.length && (
-                <span>
-                  {" "}
-                  ({visibleItems.length - linkedVisibleItems.length} baris lama
-                  tanpa referensi SPT/SPPD tidak menghambat status di atas)
-                </span>
-              )}
-          </p>
-        )}
       </div>
       {data.error && <Alert variant="error">Gagal memuat data SPJ.</Alert>}
       {!canValidateSpj && (
