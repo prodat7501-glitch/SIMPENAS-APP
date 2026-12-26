@@ -403,9 +403,9 @@
   display: grid;
   grid-template-columns: 33mm 6mm 1fr;
   row-gap: 3mm;
-  width: 91mm;
+  width: 112mm;
   margin: 10mm 0 0 auto;
-  padding-right: 22mm;
+  padding-right: 10mm;
 }
 .kuitansi-document-title {
   margin-top: 11mm;

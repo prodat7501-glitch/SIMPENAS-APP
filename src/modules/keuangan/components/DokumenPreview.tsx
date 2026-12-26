@@ -1013,9 +1013,9 @@ function KuitansiPreview({
     sppdDate: sppd?.tanggalBerangkat,
   });
   const bulanTahun = formatBulanTahunIndonesia(document.tanggal);
-  const tanggalPembayaran = document.pembayaran?.tanggalPembayaran
-    ? formatTanggalIndonesia(document.pembayaran.tanggalPembayaran)
-    : "";
+  const bulanTahunPembayaran = document.pembayaran?.tanggalPembayaran
+    ? formatBulanTahunIndonesia(document.pembayaran.tanggalPembayaran)
+    : bulanTahun;
 
   return (
     <div className="kuitansi-print-sheet bg-white text-black">
@@ -1063,7 +1063,11 @@ function KuitansiPreview({
           </div>
 
           <div className="kuitansi-recipient">
-            <p>Limboto, {bulanTahun}</p>
+            <p className="whitespace-nowrap">
+              Limboto,
+              <span className="inline-block w-[9mm]" aria-hidden="true" />
+              {bulanTahun}
+            </p>
             <p className="mt-[2mm]">Penerima Uang</p>
             <div className="h-[20mm]" />
             <RecipientSignature
@@ -1086,10 +1090,11 @@ function KuitansiPreview({
             />
           </div>
           <div>
-            <div className="grid grid-cols-[1fr_auto] gap-x-[5mm]">
-              <span>Lunas dibayar, Tanggal :</span>
-              <span>{tanggalPembayaran}</span>
-            </div>
+            <p className="whitespace-nowrap">
+              Lunas dibayar, Tanggal :
+              <span className="inline-block w-[9mm]" aria-hidden="true" />
+              {bulanTahunPembayaran}
+            </p>
             <p className="mt-[7mm]">Bendahara Pengeluaran</p>
             <div className="h-[15mm]" />
             <SignatureName
@@ -1150,9 +1155,9 @@ function KuitansiPreview({
           display: grid;
           grid-template-columns: 33mm 6mm 1fr;
           row-gap: 3mm;
-          width: 91mm;
+          width: 112mm;
           margin: 10mm 0 0 auto;
-          padding-right: 22mm;
+          padding-right: 10mm;
         }
         .kuitansi-document-title {
           margin-top: 11mm;
