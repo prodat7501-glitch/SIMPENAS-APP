@@ -690,73 +690,62 @@ function TandaTerimaPreview({
             </tr>
           </thead>
           <tbody>
-            {costs.length > 0 ? (
-              costs.map((cost, index) => (
-                <tr key={cost.key} className="tanda-terima-cost-item-row">
-                  {index === 0 && (
-                    <td
-                      rowSpan={costs.length + 1}
-                      className="text-center align-top"
-                    >
-                      1.
-                    </td>
-                  )}
-                  <td className="tanda-terima-inner-cell align-top">
-                    <div className="tanda-terima-cost-row grid h-auto min-h-[6mm] grid-cols-[3.5mm_1fr_6mm_3.5mm_6mm_20mm] items-start gap-x-[0.5mm] leading-[1.35]">
-                      <span aria-hidden="true">•</span>
-                      <span className="break-words pr-1 leading-[1.35]">
-                        {cost.label}
-                      </span>
-                      <span className="text-center">{cost.quantity}</span>
-                      <span className="text-center">x</span>
-                      <span>Rp</span>
-                      <span
-                        className="whitespace-nowrap text-right tabular-nums"
-                        style={{
-                          fontSize: `${getAutoScaleFontSize(formatNominatifCurrency(cost.unitAmount), 20, 11.5, 7)}pt`,
-                        }}
+            <tr className="tanda-terima-detail-row">
+              <td className="text-center align-top">1.</td>
+              <td colSpan={2} className="relative !p-0 align-top">
+                {/* Garis vertikal pemisah kolom PERINCIAN BIAYA (90mm) & JUMLAH (33mm) penuh setinggi baris */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-[90mm] border-l border-black"
+                />
+                {costs.length > 0 ? (
+                  <div className="flex flex-col gap-y-[2.2mm] py-[2mm]">
+                    {costs.map((cost) => (
+                      <div
+                        key={cost.key}
+                        className="grid grid-cols-[90mm_33mm] items-start"
                       >
-                        {formatNominatifCurrency(cost.unitAmount)}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="tanda-terima-inner-cell align-top">
-                    <div className="tanda-terima-cost-row grid h-auto min-h-[6mm] grid-cols-[6.5mm_1fr] items-start leading-[1.35]">
-                      <span>Rp</span>
-                      <span
-                        className="whitespace-nowrap text-right tabular-nums"
-                        style={{
-                          fontSize: `${getAutoScaleFontSize(formatNominatifCurrency(cost.total), 25, 11.5, 7)}pt`,
-                        }}
-                      >
-                        {formatNominatifCurrency(cost.total)}
-                      </span>
-                    </div>
-                  </td>
-                  {index === 0 && (
-                    <td
-                      rowSpan={costs.length + 1}
-                      className="align-top text-justify leading-[1.35]"
-                    >
-                      {keterangan}
-                    </td>
-                  )}
-                </tr>
-              ))
-            ) : (
-              <tr className="tanda-terima-detail-row">
-                <td className="text-center align-top">1.</td>
-                <td className="tanda-terima-inner-cell align-top" />
-                <td className="tanda-terima-inner-cell align-top" />
-                <td className="align-top text-justify">{keterangan}</td>
-              </tr>
-            )}
-            {costs.length > 0 && (
-              <tr className="tanda-terima-detail-spacer">
-                <td className="tanda-terima-inner-cell" />
-                <td className="tanda-terima-inner-cell" />
-              </tr>
-            )}
+                        <div className="px-[2mm]">
+                          <div className="tanda-terima-cost-row grid min-h-[5.5mm] grid-cols-[3.5mm_1fr_6mm_3.5mm_6mm_20mm] items-start gap-x-[0.5mm] leading-[1.35]">
+                            <span aria-hidden="true">•</span>
+                            <span className="break-words pr-1 leading-[1.35]">
+                              {cost.label}
+                            </span>
+                            <span className="text-center">{cost.quantity}</span>
+                            <span className="text-center">x</span>
+                            <span>Rp</span>
+                            <span
+                              className="whitespace-nowrap text-right tabular-nums"
+                              style={{
+                                fontSize: `${getAutoScaleFontSize(formatNominatifCurrency(cost.unitAmount), 20, 11.5, 7)}pt`,
+                              }}
+                            >
+                              {formatNominatifCurrency(cost.unitAmount)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="px-[2mm]">
+                          <div className="tanda-terima-cost-row grid min-h-[5.5mm] grid-cols-[6.5mm_1fr] items-start leading-[1.35]">
+                            <span>Rp</span>
+                            <span
+                              className="whitespace-nowrap text-right tabular-nums"
+                              style={{
+                                fontSize: `${getAutoScaleFontSize(formatNominatifCurrency(cost.total), 25, 11.5, 7)}pt`,
+                              }}
+                            >
+                              {formatNominatifCurrency(cost.total)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </td>
+              <td className="align-top text-left leading-[1.35]">
+                {keterangan}
+              </td>
+            </tr>
             <tr className="tanda-terima-total-row">
               <td />
               <td>JUMLAH</td>
@@ -1751,6 +1740,11 @@ export function DokumenPreview({
       onClose={onClose}
       printPageSize={
         document.jenis === "Daftar Nominatif" ? "330mm 215mm" : "215mm 330mm"
+      }
+      singlePage={
+        document.jenis === "Daftar Nominatif" ||
+        document.jenis === "SPBY" ||
+        document.jenis === "Kuitansi"
       }
       className={
         document.jenis === "SPBY"

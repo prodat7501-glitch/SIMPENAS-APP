@@ -22,15 +22,19 @@ interface PrintPreviewProps {
   overlayClassName?: string;
   portalToBody?: boolean;
   printPageSize?: PrintPageSize;
+  /** Kunci tinggi html/body ke tepat 1 halaman cetak agar tidak muncul halaman kosong ke-2. */
+  singlePage?: boolean;
   children: React.ReactNode;
 }
 
 export function PrintPageSetup({
   printPageSize,
   lockPrintScale = true,
+  singlePage = false,
 }: {
   printPageSize: PrintPageSize;
   lockPrintScale?: boolean;
+  singlePage?: boolean;
 }) {
   if (!lockPrintScale) {
     return (
@@ -72,7 +76,12 @@ export function PrintPageSetup({
     );
   }
 
-  const pageWidth = printPageSize.split(" ")[0];
+  const [pageWidth, rawPageHeight = ""] = printPageSize.split(" ");
+  // Beri toleransi 1mm di bawah ukuran kertas agar browser tidak membuat halaman ke-2 kosong pada skala 100%
+  const parsedHeightMm = /^(\d+(?:\.\d+)?)mm$/i.exec(rawPageHeight.trim());
+  const safePageHeight = parsedHeightMm
+    ? `${Math.max(100, Number(parsedHeightMm[1]) - 1)}mm`
+    : rawPageHeight;
 
   return (
     <style media="print">{`
@@ -86,6 +95,11 @@ export function PrintPageSetup({
         width: ${pageWidth};
         margin: 0 !important;
         padding: 0 !important;
+        ${
+          singlePage && safePageHeight
+            ? `height: ${safePageHeight} !important; max-height: ${safePageHeight} !important; overflow: hidden !important;`
+            : ""
+        }
       }
 
       .print-direct.print-direct {
@@ -100,6 +114,11 @@ export function PrintPageSetup({
         margin-right: auto !important;
         zoom: 1 !important;
         transform: none !important;
+        ${
+          singlePage && safePageHeight
+            ? `height: ${safePageHeight} !important; max-height: ${safePageHeight} !important; overflow: hidden !important;`
+            : ""
+        }
       }
 
       .print-direct .print-container.print-container {
@@ -111,6 +130,11 @@ export function PrintPageSetup({
         padding: var(--document-print-padding, 0mm) !important;
         zoom: 1 !important;
         transform: none !important;
+        ${
+          singlePage && safePageHeight
+            ? `height: ${safePageHeight} !important; max-height: ${safePageHeight} !important; overflow: hidden !important;`
+            : ""
+        }
       }
     `}</style>
   );
@@ -124,6 +148,7 @@ export function PrintPreview({
   overlayClassName,
   portalToBody = false,
   printPageSize,
+  singlePage = false,
   children,
 }: PrintPreviewProps) {
   const mounted = useSyncExternalStore(
@@ -201,7 +226,7 @@ export function PrintPreview({
         }
       `}</style>
       {printPageSize ? (
-        <PrintPageSetup printPageSize={printPageSize} />
+        <PrintPageSetup printPageSize={printPageSize} singlePage={singlePage} />
       ) : null}
     </>
   );
