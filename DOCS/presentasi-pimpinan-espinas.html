@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presentasi Pimpinan — Pengenalan Aplikasi ESPINAS</title>
+  <style>
+  :root {
+    --orange-600: #ea580c;
+    --orange-500: #f97316;
+    --orange-400: #fb923c;
+    --orange-100: #ffedd5;
+    --orange-50: #fff7ed;
+    --slate-950: #020617;
+    --slate-900: #0f172a;
+    --slate-800: #1e293b;
+    --slate-700: #334155;
+    --slate-600: #475569;
+    --slate-500: #64748b;
+    --slate-300: #cbd5e1;
+    --slate-200: #e2e8f0;
+    --slate-100: #f1f5f9;
+    --slate-50: #f8fafc;
+    --emerald-600: #059669;
+    --emerald-500: #10b981;
+    --emerald-100: #d1fae5;
+    --emerald-50: #ecfdf5;
+    --amber-500: #f59e0b;
+    --amber-100: #fef3c7;
+    --amber-50: #fffbeb;
+    --rose-600: #e11d48;
+    --rose-100: #ffe4e6;
+    --rose-50: #fff1f2;
+    --violet-600: #7c3aed;
+    --violet-100: #ede9fe;
+    --violet-50: #f5f3ff;
+    --sky-600: #0284c7;
+    --sky-100: #e0f2fe;
+    --sky-50: #f0f9ff;
+    --slide-w: 1280px;
+    --slide-h: 720px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #0b1120;
+    color: var(--slate-900);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono {
+    font-family: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+  }
+
+  /* Viewport stage that scales 1280x720 nicely */
+  .stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(249, 115, 22, 0.16), transparent 45%),
+      radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.12), transparent 45%),
+      #0b1120;
+  }
+
+  .deck {
+    position: relative;
+    width: var(--slide-w);
+    height: var(--slide-h);
+    transform-origin: center center;
+    box-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.65);
+    border-radius: 18px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    width: var(--slide-w);
+    height: var(--slide-h);
+    padding: 46px 56px 54px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(36px) scale(0.985);
+    transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0) scale(1);
+    z-index: 2;
+  }
+
+  .slide.prev {
+    transform: translateX(-36px) scale(0.985);
+  }
+
+  .slide-dark {
+    background:
+      radial-gradient(circle at 82% 18%, rgba(249, 115, 22, 0.28), transparent 40%),
+      radial-gradient(circle at 14% 86%, rgba(234, 88, 12, 0.22), transparent 42%),
+      radial-gradient(circle at 50% 50%, rgba(30, 41, 59, 0.7), transparent 68%),
+      linear-gradient(135deg, #0f172a 0%, #111827 55%, #1e1b4b 100%);
+    color: #ffffff;
+  }
+
+  .slide-soft {
+    background:
+      radial-gradient(circle at 92% 10%, rgba(255, 237, 213, 0.85), transparent 36%),
+      radial-gradient(circle at 6% 94%, rgba(224, 242, 254, 0.65), transparent 34%),
+      #fbfdff;
+  }
+
+  .slide-warm {
+    background:
+      radial-gradient(circle at 8% 12%, rgba(255, 237, 213, 0.9), transparent 36%),
+      radial-gradient(circle at 94% 92%, rgba(209, 250, 229, 0.6), transparent 34%),
+      #fffcfa;
+  }
+
+  /* Grid decoration */
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none;
+  }
+
+  .bg-dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(15, 23, 42, 0.055) 1.2px, transparent 1.2px);
+    background-size: 24px 24px;
+    pointer-events: none;
+  }
+
+  /* Top header & footer inside content slides */
+  .slide-header {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .brand-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--slate-200);
+    box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.12);
+    flex-shrink: 0;
+  }
+
+  .brand-mini img {
+    height: 26px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .brand-mini span {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--slate-800);
+  }
+
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--orange-600);
+    background: var(--orange-50);
+    border: 1px solid #fed7aa;
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+
+  .kicker .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--orange-500);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  .slide-title {
+    font-size: 32px;
+    line-height: 1.16;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--slate-900);
+  }
+
+  .slide-subtitle {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--slate-600);
+    font-weight: 500;
+  }
+
+  .slide-body {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin: 18px 0 12px;
+  }
+
+  .slide-footer {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--slate-500);
+    font-weight: 600;
+    border-top: 1px solid rgba(203, 213, 225, 0.7);
+    padding-top: 10px;
+  }
+
+  .slide-dark .slide-footer {
+    color: rgba(226, 232, 240, 0.72);
+    border-top-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .presenter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--orange-600);
+  }
+
+  .slide-dark .presenter-pill {
+    color: #fdba74;
+  }
+
+  .presenter-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .presenter-badge strong {
+    color: #fb923c;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  /* Reusable layout cards */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-asym { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 28px; align-items: center; }
+
+  .card {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid var(--slate-200);
+    border-radius: 18px;
+    padding: 20px 22px;
+    box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.22);
+  }
+
+  .card-orange { border-color: #fed7aa; background: linear-gradient(155deg, #fff7ed 0%, #ffffff 70%); }
+  .card-emerald { border-color: #a7f3d0; background: linear-gradient(155deg, #ecfdf5 0%, #ffffff 70%); }
+  .card-amber { border-color: #fde68a; background: linear-gradient(155deg, #fffbeb 0%, #ffffff 70%); }
+  .card-rose { border-color: #fecdd3; background: linear-gradient(155deg, #fff1f2 0%, #ffffff 70%); }
+  .card-sky { border-color: #bae6fd; background: linear-gradient(155deg, #f0f9ff 0%, #ffffff 70%); }
+  .card-violet { border-color: #ddd6fe; background: linear-gradient(155deg, #f5f3ff 0%, #ffffff 70%); }
+
+  .pill-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+  }
+
+  .list-clean { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .list-clean li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--slate-700);
+  }
+  .list-clean li strong { color: var(--slate-900); }
+
+  .check-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* QR box */
+  .qr-card {
+    background: #ffffff;
+    border-radius: 26px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 24px 60px -18px rgba(249, 115, 22, 0.45);
+    border: 2px solid #fed7aa;
+    position: relative;
+  }
+
+  .qr-frame {
+    position: relative;
+    padding: 8px;
+    border-radius: 16px;
+    border: 2px dashed #fb923c;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .qr-frame svg { display: block; width: 206px; height: 206px; }
+
+  .qr-scan-line {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #f97316, #fb923c, #f97316, transparent);
+    box-shadow: 0 0 12px rgba(249, 115, 22, 0.9);
+    animation: qr-scan 2.8s ease-in-out infinite;
+  }
+
+  /* Floating presentation toolbar */
+  .toolbar {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(12px);
+    color: #ffffff;
+    box-shadow: 0 14px 40px -12px rgba(0, 0, 0, 0.6);
+  }
+
+  .toolbar button {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .toolbar button:hover {
+    background: var(--orange-500);
+    border-color: var(--orange-400);
+    color: #ffffff;
+  }
+
+  .toolbar button.active {
+    background: var(--orange-600);
+    border-color: var(--orange-400);
+  }
+
+  .counter {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 0 6px;
+    color: #fdba74;
+    min-width: 56px;
+    text-align: center;
+  }
+
+  .progress-wrap {
+    width: 110px;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 10%;
+    background: linear-gradient(90deg, #fb923c, #ea580c);
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Live SVG & UI Animations                                         */
+  /* ---------------------------------------------------------------- */
+  @keyframes float-y {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+  @keyframes float-slow {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-7px) rotate(1.6deg); }
+  }
+  @keyframes wave-arm {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-16deg); }
+    50% { transform: rotate(8deg); }
+    75% { transform: rotate(-12deg); }
+  }
+  @keyframes pulse-dot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.25); opacity: 0.72; }
+  }
+  @keyframes ping-ring {
+    0% { transform: scale(0.9); opacity: 0.85; }
+    80%, 100% { transform: scale(2.15); opacity: 0; }
+  }
+  @keyframes grow-bar {
+    0%, 100% { transform: scaleY(0.86); }
+    50% { transform: scaleY(1.06); }
+  }
+  @keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes orbit-dash {
+    to { stroke-dashoffset: -48; }
+  }
+  @keyframes flow-dot {
+    0% { offset-distance: 0%; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { offset-distance: 100%; opacity: 0; }
+  }
+  @keyframes slide-x {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(10px); }
+  }
+  @keyframes blink-eye {
+    0%, 46%, 50%, 100% { transform: scaleY(1); }
+    48% { transform: scaleY(0.1); }
+  }
+  @keyframes paper-print {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(8px); }
+  }
+  @keyframes stamp-pop {
+    0%, 40%, 100% { transform: scale(1) rotate(-6deg); }
+    55% { transform: scale(1.09) rotate(-2deg); }
+    70% { transform: scale(0.97) rotate(-8deg); }
+  }
+  @keyframes breathe-balloon {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  @keyframes qr-scan {
+    0%, 100% { top: 10px; }
+    50% { top: calc(100% - 14px); }
+  }
+  @keyframes fill-meter {
+    0% { width: 52%; }
+    50% { width: 68%; }
+    100% { width: 52%; }
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.4; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+  @keyframes travel-packet {
+    0% { left: 4%; opacity: 0; }
+    8% { opacity: 1; }
+    92% { opacity: 1; }
+    100% { left: 93%; opacity: 0; }
+  }
+
+  .anim-float { animation: float-y 4s ease-in-out infinite; }
+  .anim-float-slow { animation: float-slow 5.2s ease-in-out infinite; }
+  .anim-wave { transform-box: fill-box; transform-origin: bottom right; animation: wave-arm 2.6s ease-in-out infinite; }
+  .anim-wave-left { transform-box: fill-box; transform-origin: bottom left; animation: wave-arm 2.8s ease-in-out infinite; }
+  .anim-bar { transform-box: fill-box; transform-origin: bottom center; animation: grow-bar 3.2s ease-in-out infinite; }
+  .anim-spin { transform-box: fill-box; transform-origin: center; animation: spin-slow 18s linear infinite; }
+  .anim-dash { animation: orbit-dash 2.2s linear infinite; }
+  .anim-eye { transform-box: fill-box; transform-origin: center; animation: blink-eye 4.8s ease-in-out infinite; }
+  .anim-print { animation: paper-print 3s ease-in-out infinite; }
+  .anim-stamp { transform-box: fill-box; transform-origin: center; animation: stamp-pop 3.2s ease-in-out infinite; }
+  .anim-breathe { animation: breathe-balloon 3s ease-in-out infinite; }
+  .anim-twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 2.4s ease-in-out infinite; }
+
+  /* Stepper live mockup */
+  .mock-stepper {
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: 20px;
+    padding: 34px 28px 26px;
+    box-shadow: 0 18px 42px -24px rgba(15, 23, 42, 0.25);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mock-step {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    position: relative;
+  }
+  .mock-step:last-child { flex: none; }
+
+  .mock-step-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .mock-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+    border: 1.5px solid var(--slate-200);
+    background: var(--slate-100);
+    color: var(--slate-500);
+  }
+  .mock-circle.done { background: var(--emerald-500); border-color: var(--emerald-500); color: #fff; }
+  .mock-circle.active {
+    background: var(--orange-500);
+    border-color: var(--orange-500);
+    color: #fff;
+    box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.2);
+  }
+
+  .mock-label { font-size: 12.5px; font-weight: 800; color: var(--slate-800); white-space: nowrap; }
+  .mock-label.muted { color: var(--slate-400, #94a3b8); }
+  .mock-line { flex: 1; height: 2px; background: var(--slate-200); min-width: 18px; }
+  .mock-line.done { background: var(--emerald-500); }
+
+  .mock-balloon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    border: 1.5px solid #fdba74;
+    background: linear-gradient(90deg, #fff7ed, #ffffff, #fffbeb);
+    color: var(--slate-900);
+    box-shadow: 0 8px 20px -8px rgba(249, 115, 22, 0.5);
+  }
+  .mock-balloon.done {
+    border-color: #6ee7b7;
+    background: linear-gradient(90deg, #ecfdf5, #ffffff, #ecfdf5);
+    color: #065f46;
+    box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.45);
+  }
+  .mock-balloon::before {
+    content: "";
+    position: absolute;
+    bottom: -6px;
+    left: 12px;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 6px solid #fdba74;
+  }
+  .mock-balloon.done::before { border-top-color: #6ee7b7; }
+  .mock-balloon::after {
+    content: "";
+    position: absolute;
+    bottom: -4px;
+    left: 13px;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid #fff7ed;
+  }
+  .mock-balloon.done::after { border-top-color: #ecfdf5; }
+
+  .live-dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .live-dot .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: #fb923c;
+    animation: ping-ring 1.6s ease-out infinite;
+  }
+  .live-dot .core {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f97316;
+  }
+  .live-dot.green .ring { background: #34d399; }
+  .live-dot.green .core { background: #10b981; }
+
+  /* ---------------------------------------------------------------- */
+  /* Print / PDF (True 16:9 full-bleed landscape slides)              */
+  /* ---------------------------------------------------------------- */
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+
+  @media print {
+    html, body {
+      width: 1280px;
+      height: auto;
+      overflow: visible;
+      background: #ffffff;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .stage {
+      position: static;
+      display: block;
+      background: none;
+    }
+    .deck {
+      width: 1280px;
+      height: auto;
+      transform: none !important;
+      box-shadow: none;
+      border-radius: 0;
+      overflow: visible;
+    }
+    .slide {
+      position: relative !important;
+      opacity: 1 !important;
+      transform: none !important;
+      pointer-events: auto !important;
+      page-break-after: always;
+      break-after: page;
+      margin: 0;
+    }
+    .slide:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+    .toolbar { display: none !important; }
+    * { animation: none !important; transition: none !important; }
+    .qr-scan-line { display: none !important; }
+    .live-dot .ring { opacity: 0.3 !important; transform: scale(1.6) !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="deck" id="deck">
+      
+  <!-- SLIDE 1: COVER -->
+  <section class="slide slide-dark active">
+    <div class="bg-grid"></div>
+    <div style="position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div style="background:#fff;padding:8px 14px;border-radius:16px;display:flex;align-items:center;gap:12px;box-shadow:0 12px 30px -10px rgba(0,0,0,0.4);">
+          <img src="../public/images/logo-kpu.png" alt="KPU" style="height:44px;width:auto;">
+          <div style="width:1.5px;height:34px;background:#e2e8f0;"></div>
+          <img src="../public/images/logo-espinas.png" alt="ESPINAS" style="height:44px;width:auto;">
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:800;letter-spacing:0.14em;color:#fdba74;text-transform:uppercase;">KPU Kabupaten Gorontalo</div>
+          <div style="font-size:13px;color:rgba(241,245,249,0.82);font-weight:600;">Paparan Eksekutif Pimpinan</div>
+        </div>
+      </div>
+      <div class="presenter-badge">Presented by <strong>EM_DATIN</strong></div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-asym">
+        <div>
+          <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(249,115,22,0.18);border:1px solid rgba(251,146,60,0.45);color:#fed7aa;font-size:12px;font-weight:800;letter-spacing:0.09em;text-transform:uppercase;margin-bottom:18px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:#fb923c;display:inline-block;"></span>
+            Transformasi Digital Perjalanan Dinas
+          </div>
+          <h1 style="font-size:66px;font-weight:900;letter-spacing:-0.03em;line-height:1.02;background:linear-gradient(120deg,#ffffff 30%,#fdba74 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">ESPINAS</h1>
+          <p style="margin-top:14px;font-size:21px;line-height:1.42;color:#f1f5f9;font-weight:600;max-width:560px;">
+            Sarana Pemantauan Informasi dan Pengelolaan Perjalanan Dinas secara elektronik
+          </p>
+          <p style="margin-top:16px;font-size:14.5px;line-height:1.6;color:rgba(203,213,225,0.88);max-width:540px;">
+            Satu platform terpadu untuk mengendalikan pengajuan, pencegahan benturan jadwal, pagu anggaran DIPA, penomoran resmi, pencetakan presisi, hingga pemantauan SPJ secara <strong>real-time</strong>.
+          </p>
+          <div style="margin-top:26px;display:flex;gap:12px;flex-wrap:wrap;">
+            <span style="padding:8px 14px;border-radius:12px;background:rgba(255,255,255,0.09);border:1px solid rgba(255,255,255,0.16);font-size:12.5px;font-weight:700;color:#e2e8f0;">&#10003; Real-Time Server</span>
+            <span style="padding:8px 14px;border-radius:12px;background:rgba(255,255,255,0.09);border:1px solid rgba(255,255,255,0.16);font-size:12.5px;font-weight:700;color:#e2e8f0;">&#10003; 4 Peran RBAC</span>
+            <span style="padding:8px 14px;border-radius:12px;background:rgba(255,255,255,0.09);border:1px solid rgba(255,255,255,0.16);font-size:12.5px;font-weight:700;color:#e2e8f0;">&#10003; Siap Desktop &amp; HP</span>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:center;">
+<svg viewBox="0 0 460 400" width="460" height="400" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gOrange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="gCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="gGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Orbit halo -->
+  <circle cx="230" cy="200" r="172" fill="none" stroke="rgba(251,146,60,0.28)" stroke-width="1.5" stroke-dasharray="8 10" class="anim-spin"/>
+  <circle cx="230" cy="200" r="140" fill="rgba(249,115,22,0.08)"/>
+
+  <!-- Floating executive dashboard card -->
+  <g class="anim-float-slow">
+    <rect x="130" y="68" width="265" height="190" rx="18" fill="url(#gCard)" stroke="rgba(251,146,60,0.55)" stroke-width="2"/>
+    <circle cx="154" cy="92" r="5" fill="#f97316"/>
+    <circle cx="172" cy="92" r="5" fill="#f59e0b"/>
+    <circle cx="190" cy="92" r="5" fill="#10b981"/>
+    <rect x="218" y="87" width="150" height="10" rx="5" fill="rgba(255,255,255,0.14)"/>
+
+    <!-- Animated bar chart -->
+    <rect x="160" y="176" width="28" height="58" rx="6" fill="#334155" class="anim-bar" style="animation-delay:0s"/>
+    <rect x="200" y="152" width="28" height="82" rx="6" fill="url(#gOrange)" class="anim-bar" style="animation-delay:0.35s"/>
+    <rect x="240" y="164" width="28" height="70" rx="6" fill="#38bdf8" class="anim-bar" style="animation-delay:0.7s"/>
+    <rect x="280" y="132" width="28" height="102" rx="6" fill="url(#gOrange)" class="anim-bar" style="animation-delay:1.05s"/>
+    <rect x="320" y="114" width="28" height="120" rx="6" fill="url(#gGreen)" class="anim-bar" style="animation-delay:1.4s"/>
+    <line x1="148" y1="236" x2="368" y2="236" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+  </g>
+
+  <!-- Floating status badge top right -->
+  <g class="anim-float" style="animation-delay:0.4s">
+    <rect x="292" y="34" width="142" height="44" rx="22" fill="#ffffff" stroke="#fed7aa" stroke-width="2"/>
+    <circle cx="315" cy="56" r="6" fill="#10b981"/>
+    <text x="328" y="53" font-size="10" font-weight="800" fill="#0f172a">REAL-TIME</text>
+    <text x="328" y="65" font-size="9" font-weight="600" fill="#64748b">Server Basis Data</text>
+  </g>
+
+  <!-- Pimpinan Avatar -->
+  <g transform="translate(26, 132)" class="anim-float">
+    <!-- Shadow -->
+    <ellipse cx="96" cy="222" rx="68" ry="12" fill="rgba(0,0,0,0.28)"/>
+    <!-- Torso / Batik/Suit -->
+    <path d="M40 215 C40 162, 152 162, 152 215 Z" fill="#1e293b" stroke="#fb923c" stroke-width="2"/>
+    <path d="M84 162 L96 196 L108 162 Z" fill="#ffffff"/>
+    <path d="M93 170 L99 170 L102 198 L96 208 L90 198 Z" fill="#ea580c"/>
+    <!-- Waving / pointing arm -->
+    <g class="anim-wave">
+      <path d="M138 176 L186 138" stroke="#1e293b" stroke-width="18" stroke-linecap="round"/>
+      <circle cx="190" cy="135" r="11" fill="#f1c29b"/>
+      <rect x="188" y="128" width="44" height="5" rx="2.5" fill="#fb923c" transform="rotate(-18 188 128)"/>
+    </g>
+    <!-- Head -->
+    <rect x="86" y="138" width="20" height="26" rx="8" fill="#e5b085"/>
+    <circle cx="96" cy="106" r="42" fill="#f1c29b"/>
+    <!-- Peci / Hair -->
+    <path d="M54 98 C56 58, 136 58, 138 98 Z" fill="#0f172a"/>
+    <rect x="52" y="92" width="88" height="10" rx="5" fill="#1e293b"/>
+    <!-- Eyes -->
+    <circle cx="81" cy="112" r="4" fill="#0f172a" class="anim-eye"/>
+    <circle cx="111" cy="112" r="4" fill="#0f172a" class="anim-eye"/>
+    <!-- Glasses -->
+    <rect x="70" y="103" width="22" height="17" rx="5" fill="none" stroke="#334155" stroke-width="2.2"/>
+    <rect x="100" y="103" width="22" height="17" rx="5" fill="none" stroke="#334155" stroke-width="2.2"/>
+    <line x1="92" y1="111" x2="100" y2="111" stroke="#334155" stroke-width="2.2"/>
+    <!-- Warm smile -->
+    <path d="M84 128 Q96 138 108 128" fill="none" stroke="#9a3412" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+
+  <!-- Sparkle stars -->
+  <g class="anim-twinkle" style="animation-delay:0.2s">
+    <path d="M108 70 L112 82 L124 86 L112 90 L108 102 L104 90 L92 86 L104 82 Z" fill="#fb923c"/>
+  </g>
+  <g class="anim-twinkle" style="animation-delay:1.1s">
+    <path d="M402 282 L405 291 L414 294 L405 297 L402 306 L399 297 L390 294 L399 291 Z" fill="#34d399"/>
+  </g>
+
+  <!-- Floating approved pill bottom right -->
+  <g class="anim-float" style="animation-delay:1s">
+    <rect x="266" y="294" width="154" height="48" rx="16" fill="rgba(16,185,129,0.16)" stroke="#34d399" stroke-width="1.8"/>
+    <circle cx="292" cy="318" r="11" fill="#10b981"/>
+    <path d="M287 318 L291 322 L298 313" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="311" y="314" font-size="11" font-weight="800" fill="#d1fae5">100% Akuntabel</text>
+    <text x="311" y="328" font-size="9.5" font-weight="600" fill="#a7f3d0">Siap Audit &amp; Cetak</text>
+  </g>
+</svg></div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+    <span>Pengenalan Aplikasi ESPINAS (Pimpinan) &bull; KPU Kabupaten Gorontalo &bull; 26 Desember 2026</span>
+    <span class="presenter-pill">Presented by <strong style="letter-spacing:0.06em;">EM_DATIN</strong> &bull; 1 / 9</span>
+  </div>
+  </section>
+
+  <!-- SLIDE 2: TANTANGAN VS SOLUSI -->
+  <section class="slide slide-soft">
+    <div class="bg-dots"></div>
+    <div class="slide-header">
+      <div>
+        <div class="kicker"><span class="dot"></span>Latar Belakang</div>
+        <h2 class="slide-title">Mengapa ESPINAS Hadir untuk Pimpinan?</h2>
+        <p class="slide-subtitle">Mengubah administrasi manual yang tersebar menjadi kendali terpusat, akurat, dan terukur.</p>
+      </div>
+      <div class="brand-mini">
+    <img src="../public/images/logo-kpu.png" alt="KPU">
+    <img src="../public/images/logo-espinas.png" alt="ESPINAS">
+    <span>ESPINAS</span>
+  </div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="card card-rose">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <div>
+              <span class="pill-tag" style="background:#ffe4e6;color:#be123c;">KONDISI SEBELUMNYA</span>
+              <h3 style="margin-top:8px;font-size:20px;font-weight:800;color:#881337;">Proses Manual &amp; Berisiko</h3>
+            </div>
+            <svg viewBox="0 0 80 80" width="72" height="72" class="anim-float-slow">
+              <circle cx="40" cy="40" r="36" fill="#ffe4e6"/>
+              <rect x="20" y="34" width="32" height="24" rx="4" fill="#fff" stroke="#fb7185" stroke-width="2" transform="rotate(-10 36 46)"/>
+              <rect x="28" y="24" width="32" height="24" rx="4" fill="#fff" stroke="#e11d48" stroke-width="2" transform="rotate(8 44 36)"/>
+              <text x="43" y="42" text-anchor="middle" font-size="16" font-weight="900" fill="#e11d48">!</text>
+            </svg>
+          </div>
+          <ul class="list-clean">
+            <li><span class="check-icon" style="background:#ffe4e6;color:#e11d48;">&#10005;</span><span><strong>Dokumen tercecer</strong> antar unit sehingga sulit melacak status persetujuan dan SPJ.</span></li>
+            <li><span class="check-icon" style="background:#ffe4e6;color:#e11d48;">&#10005;</span><span><strong>Risiko perjalanan ganda</strong> karena tidak ada peringatan benturan jadwal otomatis.</span></li>
+            <li><span class="check-icon" style="background:#ffe4e6;color:#e11d48;">&#10005;</span><span><strong>Penomoran rawan loncat/dobel</strong> terutama saat terdapat kegiatan mendadak.</span></li>
+            <li><span class="check-icon" style="background:#ffe4e6;color:#e11d48;">&#10005;</span><span><strong>Kontrol pagu DIPA lambat</strong> dan format dokumen cetak kerap tidak seragam.</span></li>
+          </ul>
+        </div>
+
+        <div class="card card-emerald">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <div>
+              <span class="pill-tag" style="background:#d1fae5;color:#065f46;">DENGAN ESPINAS</span>
+              <h3 style="margin-top:8px;font-size:20px;font-weight:800;color:#064e3b;">Terpadu, Cepat &amp; Akuntabel</h3>
+            </div>
+            <svg viewBox="0 0 80 80" width="72" height="72" class="anim-float">
+              <circle cx="40" cy="40" r="36" fill="#d1fae5"/>
+              <rect x="22" y="18" width="36" height="44" rx="7" fill="#fff" stroke="#10b981" stroke-width="2.2"/>
+              <rect x="30" y="28" width="20" height="4" rx="2" fill="#a7f3d0"/>
+              <rect x="30" y="36" width="14" height="4" rx="2" fill="#a7f3d0"/>
+              <circle cx="52" cy="52" r="13" fill="#10b981"/>
+              <path d="M46 52 L50 56 L58 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <ul class="list-clean">
+            <li><span class="check-icon" style="background:#d1fae5;color:#059669;">&#10003;</span><span><strong>Satu sumber data real-time</strong> langsung ke server tanpa penumpukan lokal.</span></li>
+            <li><span class="check-icon" style="background:#d1fae5;color:#059669;">&#10003;</span><span><strong>Deteksi benturan 2 tingkat</strong> otomatis menjaga ketertiban penugasan personil.</span></li>
+            <li><span class="check-icon" style="background:#d1fae5;color:#059669;">&#10003;</span><span><strong>Penomoran cerdas + Sisipan Desimal</strong> untuk tugas mendadak tetap rapi &amp; tertib.</span></li>
+            <li><span class="check-icon" style="background:#d1fae5;color:#059669;">&#10003;</span><span><strong>Pemantauan pagu &amp; Stepper SPJ live</strong> dengan format cetak resmi siap audit.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+    <span>Pengenalan Aplikasi ESPINAS (Pimpinan) &bull; KPU Kabupaten Gorontalo &bull; 26 Desember 2026</span>
+    <span class="presenter-pill">Presented by <strong style="letter-spacing:0.06em;">EM_DATIN</strong> &bull; 2 / 9</span>
+  </div>
+  </section>
+
+  <!-- SLIDE 3: 4 NILAI STRATEGIS -->
+  <section class="slide slide-warm">
+    <div class="bg-dots"></div>
+    <div class="slide-header">
+      <div>
+        <div class="kicker"><span class="dot"></span>Nilai Strategis</div>
+        <h2 class="slide-title">Empat Pilar Manfaat Utama bagi Organisasi</h2>
+        <p class="slide-subtitle">Dirancang khusus mengikuti tata kelola perjalanan dinas KPU Kabupaten Gorontalo.</p>
+      </div>
+      <div class="brand-mini">
+    <img src="../public/images/logo-kpu.png" alt="KPU">
+    <img src="../public/images/logo-espinas.png" alt="ESPINAS">
+    <span>ESPINAS</span>
+  </div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-4">
+        <div class="card card-orange" style="display:flex;flex-direction:column;gap:12px;">
+          <svg viewBox="0 0 64 64" width="54" height="54" class="anim-float">
+            <rect width="64" height="64" rx="18" fill="#ffedd5"/>
+            <path d="M16 44 L26 32 L36 37 L48 20" fill="none" stroke="#ea580c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="48" cy="20" r="5" fill="#f97316"/>
+          </svg>
+          <h3 style="font-size:17px;font-weight:800;">Transparansi Real-Time</h3>
+          <p style="font-size:13px;line-height:1.5;color:#475569;">Setiap perubahan Nota Dinas, SPT, SPPD, hingga SPJ langsung tersimpan ke server dan dapat dipantau lintas perangkat.</p>
+        </div>
+
+        <div class="card card-emerald" style="display:flex;flex-direction:column;gap:12px;">
+          <svg viewBox="0 0 64 64" width="54" height="54" class="anim-float" style="animation-delay:0.4s">
+            <rect width="64" height="64" rx="18" fill="#d1fae5"/>
+            <path d="M32 14 L48 21 V34 C48 45 32 52 32 52 C32 52 16 45 16 34 V21 Z" fill="#10b981"/>
+            <path d="M25 33 L30 38 L40 27" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+          <h3 style="font-size:17px;font-weight:800;">Kendali Pagu DIPA</h3>
+          <p style="font-size:13px;line-height:1.5;color:#475569;">Menghitung komitmen, usulan aktif, dan sisa anggaran otomatis serta mencegah pengajuan yang melampaui pagu.</p>
+        </div>
+
+        <div class="card card-sky" style="display:flex;flex-direction:column;gap:12px;">
+          <svg viewBox="0 0 64 64" width="54" height="54" class="anim-float" style="animation-delay:0.8s">
+            <rect width="64" height="64" rx="18" fill="#e0f2fe"/>
+            <circle cx="32" cy="32" r="16" fill="none" stroke="#0284c7" stroke-width="3.5" stroke-dasharray="6 5" class="anim-spin"/>
+            <path d="M32 23 V32 L38 36" fill="none" stroke="#0369a1" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+          <h3 style="font-size:17px;font-weight:800;">Efisiensi Waktu Kerja</h3>
+          <p style="font-size:13px;line-height:1.5;color:#475569;">Isian otomatis Menimbang &amp; Dasar SPT dari histori akun, hitung nominal bertitik otomatis, dan ekspor Excel cepat.</p>
+        </div>
+
+        <div class="card card-violet" style="display:flex;flex-direction:column;gap:12px;">
+          <svg viewBox="0 0 64 64" width="54" height="54" class="anim-float" style="animation-delay:1.2s">
+            <rect width="64" height="64" rx="18" fill="#ede9fe"/>
+            <rect x="20" y="16" width="24" height="32" rx="5" fill="#7c3aed"/>
+            <rect x="25" y="23" width="14" height="3.5" rx="1.7" fill="#fff"/>
+            <rect x="25" y="30" width="14" height="3.5" rx="1.7" fill="#ddd6fe"/>
+            <rect x="25" y="37" width="9" height="3.5" rx="1.7" fill="#ddd6fe"/>
+          </svg>
+          <h3 style="font-size:17px;font-weight:800;">Siap Audit &amp; Tertib</h3>
+          <p style="font-size:13px;line-height:1.5;color:#475569;">Riwayat addendum tersimpan utuh, log aktivitas tercatat, penandatangan terkunci sesuai akun, dan arsip PDF rapi.</p>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;background:#0f172a;color:#fff;border-radius:18px;padding:18px 26px;display:flex;align-items:center;justify-content:space-between;gap:24px;">
+        <div style="font-size:14px;font-weight:600;color:#e2e8f0;">
+          <strong style="color:#fb923c;">Keandalan Teknis:</strong> Setiap transaksi disimpan langsung ke server basis data dengan mekanisme <strong>percobaan ulang otomatis</strong> bila koneksi tidak stabil.
+        </div>
+        <span style="padding:7px 14px;border-radius:999px;background:rgba(16,185,129,0.2);border:1px solid #34d399;color:#a7f3d0;font-size:12px;font-weight:800;white-space:nowrap;">&#10003; Data Selalu Sinkron</span>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+    <span>Pengenalan Aplikasi ESPINAS (Pimpinan) &bull; KPU Kabupaten Gorontalo &bull; 26 Desember 2026</span>
+    <span class="presenter-pill">Presented by <strong style="letter-spacing:0.06em;">EM_DATIN</strong> &bull; 3 / 9</span>
+  </div>
+  </section>
+
+  <!-- SLIDE 4: ALUR END-TO-END -->
+  <section class="slide slide-soft">
+    <div class="bg-dots"></div>
+    <div class="slide-header">
+      <div>
+        <div class="kicker"><span class="dot"></span>Arsitektur Proses Bisnis</div>
+        <h2 class="slide-title">Alur Terpadu Perjalanan Dinas (BP-01 s.d. BP-08)</h2>
+        <p class="slide-subtitle">Satu rangkaian data saling terhubung — tanpa input ulang dari awal hingga arsip.</p>
+      </div>
+      <div class="brand-mini">
+    <img src="../public/images/logo-kpu.png" alt="KPU">
+    <img src="../public/images/logo-espinas.png" alt="ESPINAS">
+    <span>ESPINAS</span>
+  </div>
+    </div>
+
+    <div class="slide-body">
+      <div style="position:relative;padding:30px 18px;background:#fff;border:1px solid #e2e8f0;border-radius:22px;box-shadow:0 16px 40px -24px rgba(15,23,42,0.22);">
+        <!-- Animated flowing packet track -->
+        <div style="position:relative;height:4px;background:#fed7aa;border-radius:999px;margin:0 44px 28px;overflow:visible;">
+          <div style="position:absolute;top:-5px;width:14px;height:14px;border-radius:50%;background:#ea580c;box-shadow:0 0 14px rgba(249,115,22,0.9);animation:travel-packet 5.5s linear infinite;"></div>
+          <div style="position:absolute;top:-4px;width:12px;height:12px;border-radius:50%;background:#10b981;box-shadow:0 0 12px rgba(16,185,129,0.85);animation:travel-packet 5.5s linear 2.7s infinite;"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:14px;">
+          
+            <div style="background:#fff7ed;border:1.5px solid #fed7aa;border-radius:16px;padding:16px 14px;text-align:center;">
+              <div style="width:36px;height:36px;margin:0 auto 10px;border-radius:11px;background:#ea580c;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;">01</div>
+              <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:5px;">Nota Dinas</div>
+              <div style="font-size:11.5px;line-height:1.4;color:#475569;">Usulan personil, biaya & sumber DIPA</div>
+            </div>
+            <div style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:16px;padding:16px 14px;text-align:center;">
+              <div style="width:36px;height:36px;margin:0 auto 10px;border-radius:11px;background:#d97706;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;">02</div>
+              <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:5px;">Approval</div>
+              <div style="font-size:11.5px;line-height:1.4;color:#475569;">Verifikasi pimpinan & catatan revisi</div>
+            </div>
+            <div style="background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:16px;padding:16px 14px;text-align:center;">
+              <div style="width:36px;height:36px;margin:0 auto 10px;border-radius:11px;background:#0284c7;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;">03</div>
+              <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:5px;">SPT & SPPD</div>
+              <div style="font-size:11.5px;line-height:1.4;color:#475569;">Auto-fill histori & nomor per personil</div>
+            </div>
+            <div style="background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:16px;padding:16px 14px;text-align:center;">
+              <div style="width:36px;height:36px;margin:0 auto 10px;border-radius:11px;background:#7c3aed;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;">04</div>
+              <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:5px;">Laporan</div>
+              <div style="font-size:11.5px;line-height:1.4;color:#475569;">Bookman Old Style 12pt & dokumentasi</div>
+            </div>
+            <div style="background:#fff7ed;border:1.5px solid #fdba74;border-radius:16px;padding:16px 14px;text-align:center;">
+              <div style="width:36px;height:36px;margin:0 auto 10px;border-radius:11px;background:#f97316;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;">05</div>
+              <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:5px;">Validasi SPJ</div>
+              <div style="font-size:11.5px;line-height:1.4;color:#475569;">Cek kelengkapan & rincian volume biaya</div>
+            </div>
+            <div style="background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:16px;padding:16px 14px;text-align:center;">
+              <div style="width:36px;height:36px;margin:0 auto 10px;border-radius:11px;background:#059669;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;">06</div>
+              <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:5px;">Bayar & Arsip</div>
+              <div style="font-size:11.5px;line-height:1.4;color:#475569;">SPBY, Nominatif, Kuitansi & Rekap</div>
+            </div>
+        </div>
+
+        <div style="margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+          <div style="padding:12px 16px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#334155;">
+            <strong style="color:#ea580c;">Addendum Tercatat:</strong> Perubahan durasi/biaya tetap menjaga riwayat dokumen sebelum revisi.
+          </div>
+          <div style="padding:12px 16px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#334155;">
+            <strong style="color:#0284c7;">Nomor Sisipan Desimal:</strong> Kegiatan mendadak disisipkan rapi (<span class="mono">020.1/...</span>) khusus Admin.
+          </div>
+          <div style="padding:12px 16px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;color:#334155;">
+            <strong style="color:#059669;">Rekapitulasi Personal:</strong> Setiap pegawai melihat riwayat &amp; nominal kuitansinya secara akurat.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+    <span>Pengenalan Aplikasi ESPINAS (Pimpinan) &bull; KPU Kabupaten Gorontalo &bull; 26 Desember 2026</span>
+    <span class="presenter-pill">Presented by <strong style="letter-spacing:0.06em;">EM_DATIN</strong> &bull; 4 / 9</span>
+  </div>
+  </section>
+
+  <!-- SLIDE 5: KONTROL DIPA & BENTURAN JADWAL -->
+  <section class="slide slide-warm">
+    <div class="bg-dots"></div>
+    <div class="slide-header">
+      <div>
+        <div class="kicker"><span class="dot"></span>Pengawasan Otomatis</div>
+        <h2 class="slide-title">Kontrol Pagu DIPA &amp; Pencegahan Benturan Jadwal</h2>
+        <p class="slide-subtitle">Sistem bertindak sebagai pengaman dini sebelum dokumen ditandatangani pimpinan.</p>
+      </div>
+      <div class="brand-mini">
+    <img src="../public/images/logo-kpu.png" alt="KPU">
+    <img src="../public/images/logo-espinas.png" alt="ESPINAS">
+    <span>ESPINAS</span>
+  </div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="card card-orange">
+          <span class="pill-tag" style="background:#ffedd5;color:#c2410c;">PENGAMAN ANGGARAN</span>
+          <h3 style="margin-top:8px;font-size:20px;font-weight:800;">Kendali Sumber Anggaran DIPA</h3>
+          <p style="font-size:13px;color:#475569;margin:6px 0 18px;">Setiap Nota Dinas terhubung langsung ke akun KRO/MAK DIPA aktif.</p>
+          <div style="background:#fff;border:1px solid #fed7aa;border-radius:14px;padding:16px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#334155;margin-bottom:8px;">
+              <span>Serapan Komitmen + Usulan</span>
+              <span style="color:#ea580c;">Terpantau Otomatis</span>
+            </div>
+            <div style="height:18px;background:#f1f5f9;border-radius:999px;overflow:hidden;border:1px solid #e2e8f0;">
+              <div style="height:100%;border-radius:999px;background:linear-gradient(90deg,#10b981,#f59e0b,#ea580c);animation:fill-meter 4s ease-in-out infinite;"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;text-align:center;">
+              <div style="padding:10px;border-radius:10px;background:#f8fafc;">
+                <div style="font-size:10.5px;color:#64748b;font-weight:700;">PAGU</div>
+                <div style="font-size:13px;font-weight:800;color:#0f172a;margin-top:2px;">Terkunci</div>
+              </div>
+              <div style="padding:10px;border-radius:10px;background:#fff7ed;">
+                <div style="font-size:10.5px;color:#c2410c;font-weight:700;">KOMITMEN</div>
+                <div style="font-size:13px;font-weight:800;color:#ea580c;margin-top:2px;">Otomatis</div>
+              </div>
+              <div style="padding:10px;border-radius:10px;background:#ecfdf5;">
+                <div style="font-size:10.5px;color:#047857;font-weight:700;">SISA DIPA</div>
+                <div style="font-size:13px;font-weight:800;color:#059669;margin-top:2px;">Real-Time</div>
+              </div>
+            </div>
+          </div>
+          <p style="margin-top:14px;font-size:12.5px;color:#9a3412;font-weight:700;">&#9888; Usulan yang melebihi sisa pagu otomatis ditolak sistem.</p>
+        </div>
+
+        <div class="card">
+          <span class="pill-tag" style="background:#fef3c7;color:#92400e;">PENGAMAN PENUGASAN</span>
+          <h3 style="margin-top:8px;font-size:20px;font-weight:800;">Deteksi Benturan Jadwal 2 Tingkat</h3>
+          <p style="font-size:13px;color:#475569;margin:6px 0 16px;">Mencegah 1 personil ditugaskan pada 2 kegiatan berbeda di tanggal yang sama.</p>
+
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;gap:14px;align-items:flex-start;padding:15px 16px;border-radius:14px;background:#fffbeb;border:2px solid #f59e0b;">
+              <svg viewBox="0 0 40 40" width="38" height="38" style="flex-shrink:0;" class="anim-float-slow">
+                <path d="M20 4 L37 34 H3 Z" fill="#f59e0b"/>
+                <text x="20" y="29" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">!</text>
+              </svg>
+              <div>
+                <div style="font-size:13.5px;font-weight:800;color:#92400e;">Tingkat 1 &mdash; Peringatan Kuning (Amber)</div>
+                <div style="font-size:12.5px;color:#78350f;margin-top:3px;line-height:1.45;">Bila personil tercatat di Nota Dinas lain berstatus <strong>Menunggu Approval</strong>: tampil peringatan tegas, dokumen masih dapat disimpan untuk koordinasi.</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:14px;align-items:flex-start;padding:15px 16px;border-radius:14px;background:#fff1f2;border:2px solid #e11d48;">
+              <svg viewBox="0 0 40 40" width="38" height="38" style="flex-shrink:0;" class="anim-stamp">
+                <circle cx="20" cy="20" r="17" fill="#e11d48"/>
+                <path d="M13 13 L27 27 M27 13 L13 27" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+              </svg>
+              <div>
+                <div style="font-size:13.5px;font-weight:800;color:#9f1239;">Tingkat 2 &mdash; Blokir Keras Merah</div>
+                <div style="font-size:12.5px;color:#881337;margin-top:3px;line-height:1.45;">Bila personil sudah berada di Nota Dinas <strong>Disetujui / Selesai</strong> pada tanggal sama: sistem <strong>memblokir penyimpanan</strong> &amp; menandai label <em>Potensi Ganda</em>.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+    <span>Pengenalan Aplikasi ESPINAS (Pimpinan) &bull; KPU Kabupaten Gorontalo &bull; 26 Desember 2026</span>
+    <span class="presenter-pill">Presented by <strong style="letter-spacing:0.06em;">EM_DATIN</strong> &bull; 5 / 9</span>
+  </div>
+  </section>
+
+  <!-- SLIDE 6: RBAC 4 PERAN -->
+  <section class="slide slide-soft">
+    <div class="bg-dots"></div>
+    <div class="slide-header">
+      <div>
+        <div class="kicker"><span class="dot"></span>Tata Kelola Akses</div>
+        <h2 class="slide-title">Empat Peran Pengguna Terkendali (RBAC)</h2>
+        <p class="slide-subtitle">Hak akses diturunkan otomatis dari Master Pegawai — setiap akun hanya melihat sesuai kewenangannya.</p>
+      </div>
+      <div class="brand-mini">
+    <img src="../public/images/logo-kpu.png" alt="KPU">
+    <img src="../public/images/logo-espinas.png" alt="ESPINAS">
+    <span>ESPINAS</span>
+  </div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-4">
+        <div class="card card-violet" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg viewBox="0 0 110 110" width="84" height="84" xmlns="http://www.w3.org/2000/svg" class="anim-float" style="animation-duration:4.6s">
+    <circle cx="55" cy="55" r="50" fill="#ede9fe"/>
+    <path d="M22 96 C22 70, 88 70, 88 96 Z" fill="#7c3aed"/>
+    <path d="M46 72 L55 86 L64 72 Z" fill="#ffffff"/>
+    <rect x="49" y="58" width="12" height="16" rx="5" fill="#f1c29b"/>
+    <circle cx="55" cy="44" r="22" fill="#f1c29b"/>
+    <path d="M33 42 C33 18, 77 18, 77 42 Z" fill="#312e81"/>
+    <circle cx="47" cy="46" r="2.6" fill="#0f172a" class="anim-eye"/>
+    <circle cx="63" cy="46" r="2.6" fill="#0f172a" class="anim-eye"/>
+    <path d="M49 54 Q55 60 61 54" fill="none" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>
+    <g class="anim-spin" style="transform-origin:86px 82px"><circle cx="86" cy="82" r="14" fill="#ffffff" stroke="#7c3aed" stroke-width="2.2"/><circle cx="86" cy="82" r="5" fill="#7c3aed"/><path d="M86 71v3M86 90v3M75 82h3M94 82h3" stroke="#7c3aed" stroke-width="2.2" stroke-linecap="round"/></g>
+  </svg>
+          <span class="pill-tag" style="background:#ede9fe;color:#6d28d9;">ADMINISTRATOR</span>
+          <ul class="list-clean" style="text-align:left;width:100%;margin-top:4px;">
+            <li><span class="check-icon" style="background:#ede9fe;color:#7c3aed;">&#8226;</span><span>Kelola seluruh Master Data &amp; Akun Pengguna.</span></li>
+            <li><span class="check-icon" style="background:#ede9fe;color:#7c3aed;">&#8226;</span><span>Atur format, Booking &amp; <strong>Nomor Sisipan Desimal</strong>.</span></li>
+            <li><span class="check-icon" style="background:#ede9fe;color:#7c3aed;">&#8226;</span><span>Pantau log aktivitas &amp; konfigurasi template.</span></li>
+          </ul>
+        </div>
+
+        <div class="card card-orange" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg viewBox="0 0 110 110" width="84" height="84" xmlns="http://www.w3.org/2000/svg" class="anim-float" style="animation-duration:4.6s">
+    <circle cx="55" cy="55" r="50" fill="#ffedd5"/>
+    <path d="M22 96 C22 70, 88 70, 88 96 Z" fill="#ea580c"/>
+    <path d="M46 72 L55 86 L64 72 Z" fill="#ffffff"/>
+    <rect x="49" y="58" width="12" height="16" rx="5" fill="#f1c29b"/>
+    <circle cx="55" cy="44" r="22" fill="#f1c29b"/>
+    <path d="M33 38 C34 18, 76 18, 77 38 Z" fill="#0f172a"/><rect x="41" y="40" width="12" height="9" rx="3" fill="none" stroke="#1e293b" stroke-width="1.6"/><rect x="57" y="40" width="12" height="9" rx="3" fill="none" stroke="#1e293b" stroke-width="1.6"/>
+    <circle cx="47" cy="46" r="2.6" fill="#0f172a" class="anim-eye"/>
+    <circle cx="63" cy="46" r="2.6" fill="#0f172a" class="anim-eye"/>
+    <path d="M49 54 Q55 60 61 54" fill="none" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>
+    <g class="anim-stamp"><path d="M86 68 L98 73 V84 C98 92 86 97 86 97 C86 97 74 92 74 84 V73 Z" fill="#10b981" stroke="#fff" stroke-width="2"/><path d="M81 82 L85 86 L92 78" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g>
+  </svg>
+          <span class="pill-tag" style="background:#ffedd5;color:#c2410c;">SUPERVISOR</span>
+          <ul class="list-clean" style="text-align:left;width:100%;margin-top:4px;">
+            <li><span class="check-icon" style="background:#ffedd5;color:#ea580c;">&#8226;</span><span>Meninjau &amp; memutuskan approval Nota Dinas, SPT, &amp; Laporan.</span></li>
+            <li><span class="check-icon" style="background:#ffedd5;color:#ea580c;">&#8226;</span><span>Memberikan catatan revisi yang langsung tampil di tabel.</span></li>
+            <li><span class="check-icon" style="background:#ffedd5;color:#ea580c;">&#8226;</span><span>Pantau dashboard &amp; laporan rekapitulasi.</span></li>
+          </ul>
+        </div>
+
+        <div class="card card-sky" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg viewBox="0 0 110 110" width="84" height="84" xmlns="http://www.w3.org/2000/svg" class="anim-float" style="animation-duration:4.6s">
+    <circle cx="55" cy="55" r="50" fill="#e0f2fe"/>
+    <path d="M22 96 C22 70, 88 70, 88 96 Z" fill="#0284c7"/>
+    <path d="M46 72 L55 86 L64 72 Z" fill="#ffffff"/>
+    <rect x="49" y="58" width="12" height="16" rx="5" fill="#f1c29b"/>
+    <circle cx="55" cy="44" r="22" fill="#f1c29b"/>
+    <path d="M33 42 C36 20, 76 20, 77 42 C68 32, 46 32, 33 42 Z" fill="#1e293b"/>
+    <circle cx="47" cy="46" r="2.6" fill="#0f172a" class="anim-eye"/>
+    <circle cx="63" cy="46" r="2.6" fill="#0f172a" class="anim-eye"/>
+    <path d="M49 54 Q55 60 61 54" fill="none" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>
+    <g><rect x="70" y="72" width="28" height="20" rx="4" fill="#0f172a" stroke="#fff" stroke-width="2"/><rect x="66" y="91" width="36" height="4" rx="2" fill="#64748b"/><rect x="75" y="77" width="18" height="10" rx="2" fill="#38bdf8"/></g>
+  </svg>
+          <span class="pill-tag" style="background:#e0f2fe;color:#0369a1;">PEGAWAI</span>
+          <ul class="list-clean" style="text-align:left;width:100%;margin-top:4px;">
+            <li><span class="check-icon" style="background:#e0f2fe;color:#0284c7;">&#8226;</span><span>Mengajukan Nota Dinas &amp; melengkapi SPT/SPPD/Laporan.</span></li>
+            <li><span class="check-icon" style="background:#e0f2fe;color:#0284c7;">&#8226;</span><span>Update profil mandiri &amp; foto (maks. 500 KB).</span></li>
+            <li><span class="check-icon" style="background:#e0f2fe;color:#0284c7;">&#8226;</span><span>Memantau progres SPJ &amp; rekapitulasi pribadi.</span></li>
+          </ul>
+        </div>
+
+        <div class="card card-emerald" style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg viewBox="0 0 110 110" width="84" height="84" xmlns="http://www.w3.org/2000/svg" class="anim-float" style="animation-duration:4.6s">
+    <circle cx="55" cy="55" r="50" fill="#d1fae5"/>
+    <path d="M22 96 C22 70, 88 70, 88 96 Z" fill="#059669"/>
+    <path d="M46 72 L55 86 L64 72 Z" fill="#ffffff"/>
+    <rect x="49" y="58" width="12" height="16" rx="5" fill="#f1c29b"/>
+    <circle cx="55" cy="44" r="22" fill="#f1c29b"/>
+    <path d="M31 44 C31 18, 79 18, 79 44 C79 58, 74 62, 68 62 L68 50 C68 34, 42 34, 42 50 L42 62 C36 62, 31 58, 31 44 Z" fill="#065f46"/>
+    <circle cx="47" cy="46" r="2.6" fill="#0f172a" class="anim-eye"/>
+    <circle cx="63" cy="46" r="2.6" fill="#0f172a" class="anim-eye"/>
+    <path d="M49 54 Q55 60 61 54" fill="none" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>
+    <g><circle cx="86" cy="82" r="14" fill="#f59e0b" stroke="#fff" stroke-width="2"/><text x="86" y="86" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">Rp</text></g>
+  </svg>
+          <span class="pill-tag" style="background:#d1fae5;color:#065f46;">SUB BAG. KEUANGAN</span>
+          <ul class="list-clean" style="text-align:left;width:100%;margin-top:4px;">
+            <li><span class="check-icon" style="background:#d1fae5;color:#059669;">&#8226;</span><span>Validasi SPJ &amp; rincian biaya volume &times; harga satuan.</span></li>
+            <li><span class="check-icon" style="background:#d1fae5;color:#059669;">&#8226;</span><span>Terbitkan SPBY, Daftar Nominatif, Tanda Terima, &amp; Kuitansi.</span></li>
+            <li><span class="check-icon" style="background:#d1fae5;color:#059669;">&#8226;</span><span>Tandai pembayaran selesai &amp; arsipkan PDF SPJ.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+    <span>Pengenalan Aplikasi ESPINAS (Pimpinan) &bull; KPU Kabupaten Gorontalo &bull; 26 Desember 2026</span>
+    <span class="presenter-pill">Presented by <strong style="letter-spacing:0.06em;">EM_DATIN</strong> &bull; 6 / 9</span>
+  </div>
+  </section>
+
+  <!-- SLIDE 7: LIVE STEPPER MONITORING SPJ -->
+  <section class="slide slide-warm">
+    <div class="bg-dots"></div>
+    <div class="slide-header">
+      <div>
+        <div class="kicker"><span class="dot"></span>Monitoring Visual</div>
+        <h2 class="slide-title">Balon Indikator Nomor SPT di Atas Stepper SPJ</h2>
+        <p class="slide-subtitle">Sekali lihat, pimpinan dan pelaksana langsung tahu setiap Nomor SPT sedang berada di tahap mana.</p>
+      </div>
+      <div class="brand-mini">
+    <img src="../public/images/logo-kpu.png" alt="KPU">
+    <img src="../public/images/logo-espinas.png" alt="ESPINAS">
+    <span>ESPINAS</span>
+  </div>
+    </div>
+
+    <div class="slide-body">
+      <div class="mock-stepper">
+        <div class="mock-step">
+          <div class="mock-step-row">
+            <div class="mock-circle done">&#10003;</div>
+            <div class="mock-label">SPJ Diterima</div>
+            <div class="mock-line done"></div>
+          </div>
+        </div>
+
+        <div class="mock-step">
+          <div class="mock-balloon anim-breathe">
+            <span class="live-dot"><span class="ring"></span><span class="core"></span></span>
+            <span class="mono">004/RT.02.1-SPT/7501/2026</span>
+          </div>
+          <div class="mock-step-row">
+            <div class="mock-circle active">2</div>
+            <div class="mock-label">Validasi SPJ</div>
+            <div class="mock-line"></div>
+          </div>
+        </div>
+
+        <div class="mock-step">
+          <div class="mock-step-row">
+            <div class="mock-circle">3</div>
+            <div class="mock-label muted">Validasi Selesai</div>
+            <div class="mock-line"></div>
+          </div>
+        </div>
+
+        <div class="mock-step">
+          <div class="mock-balloon anim-breathe" style="animation-delay:0.7s;">
+            <span class="live-dot"><span class="ring"></span><span class="core"></span></span>
+            <span class="mono">003/RT.02.1-SPT/7501/2026</span>
+          </div>
+          <div class="mock-step-row">
+            <div class="mock-circle active">4</div>
+            <div class="mock-label">Proses Pembayaran</div>
+            <div class="mock-line"></div>
+          </div>
+        </div>
+
+        <div class="mock-step">
+          <div class="mock-balloon done anim-breathe" style="animation-delay:1.2s;">
+            <span class="live-dot green"><span class="ring"></span><span class="core"></span></span>
+            <span>Semua Selesai (contoh)</span>
+          </div>
+          <div class="mock-step-row">
+            <div class="mock-circle done">&#10003;</div>
+            <div class="mock-label">Pembayaran Selesai</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:22px;">
+        <div class="card card-orange">
+          <div style="font-size:14px;font-weight:800;color:#9a3412;margin-bottom:5px;">Berpindah Otomatis</div>
+          <p style="font-size:12.5px;color:#475569;line-height:1.5;">Saat Sub Bagian Keuangan memperbarui status SPJ, balon Nomor SPT langsung berpindah ke atas tahap berikutnya.</p>
+        </div>
+        <div class="card card-sky">
+          <div style="font-size:14px;font-weight:800;color:#075985;margin-bottom:5px;">Dukung Multi-SPT</div>
+          <p style="font-size:12.5px;color:#475569;line-height:1.5;">Beberapa SPT pada tahap yang sama maupun berbeda tetap tertata rapi tanpa saling menimpa informasi.</p>
+        </div>
+        <div class="card card-emerald">
+          <div style="font-size:14px;font-weight:800;color:#065f46;margin-bottom:5px;">Klik untuk Detail</div>
+          <p style="font-size:12.5px;color:#475569;line-height:1.5;">Cukup arahkan kursor untuk ringkasan atau klik balon guna membuka rincian validasi dan sorotan baris tabel.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+    <span>Pengenalan Aplikasi ESPINAS (Pimpinan) &bull; KPU Kabupaten Gorontalo &bull; 26 Desember 2026</span>
+    <span class="presenter-pill">Presented by <strong style="letter-spacing:0.06em;">EM_DATIN</strong> &bull; 7 / 9</span>
+  </div>
+  </section>
+
+  <!-- SLIDE 8: STANDAR DOKUMEN CETAK -->
+  <section class="slide slide-soft">
+    <div class="bg-dots"></div>
+    <div class="slide-header">
+      <div>
+        <div class="kicker"><span class="dot"></span>Keluaran Resmi</div>
+        <h2 class="slide-title">Dokumen Resmi Presisi &amp; Siap Cetak Skala 100%</h2>
+        <p class="slide-subtitle">Seluruh format administrasi perjalanan dinas mengikuti standar resmi KPU Kabupaten Gorontalo.</p>
+      </div>
+      <div class="brand-mini">
+    <img src="../public/images/logo-kpu.png" alt="KPU">
+    <img src="../public/images/logo-espinas.png" alt="ESPINAS">
+    <span>ESPINAS</span>
+  </div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-asym">
+        <div class="grid-2" style="gap:14px;">
+          
+            <div style="background:#fff7ed;border:1px solid #e2e8f0;border-left:4px solid #ea580c;border-radius:14px;padding:15px 16px;">
+              <div style="font-size:14.5px;font-weight:800;color:#0f172a;margin-bottom:4px;">Nota Dinas</div>
+              <div style="font-size:12px;color:#475569;line-height:1.45;">Tanggal format Indonesia, sumber anggaran DIPA & lampiran rapi.</div>
+            </div>
+            <div style="background:#f0f9ff;border:1px solid #e2e8f0;border-left:4px solid #0284c7;border-radius:14px;padding:15px 16px;">
+              <div style="font-size:14.5px;font-weight:800;color:#0f172a;margin-bottom:4px;">SPT & SPPD</div>
+              <div style="font-size:12px;color:#475569;line-height:1.45;">Nomor otomatis/sisipan; tanda tangan Hal. 2 kiri-kanan sejajar.</div>
+            </div>
+            <div style="background:#f5f3ff;border:1px solid #e2e8f0;border-left:4px solid #7c3aed;border-radius:14px;padding:15px 16px;">
+              <div style="font-size:14.5px;font-weight:800;color:#0f172a;margin-bottom:4px;">Laporan Perjalanan</div>
+              <div style="font-size:12px;color:#475569;line-height:1.45;">Bookman Old Style 12pt; Poin G dokumentasi di halaman baru.</div>
+            </div>
+            <div style="background:#ecfdf5;border:1px solid #e2e8f0;border-left:4px solid #059669;border-radius:14px;padding:15px 16px;">
+              <div style="font-size:14.5px;font-weight:800;color:#0f172a;margin-bottom:4px;">SPBY & Kuitansi</div>
+              <div style="font-size:12px;color:#475569;line-height:1.45;">1 halaman penuh skala 100%, spasi tanggal manual siap tulis.</div>
+            </div>
+            <div style="background:#fffbeb;border:1px solid #e2e8f0;border-left:4px solid #d97706;border-radius:14px;padding:15px 16px;">
+              <div style="font-size:14.5px;font-weight:800;color:#0f172a;margin-bottom:4px;">Daftar Nominatif</div>
+              <div style="font-size:12px;color:#475569;line-height:1.45;">F4 Landscape 1 halaman presisi tanpa halaman kedua kosong.</div>
+            </div>
+            <div style="background:#fff1f2;border:1px solid #e2e8f0;border-left:4px solid #e11d48;border-radius:14px;padding:15px 16px;">
+              <div style="font-size:14.5px;font-weight:800;color:#0f172a;margin-bottom:4px;">Tanda Terima</div>
+              <div style="font-size:12px;color:#475569;line-height:1.45;">Rincian biaya lengkap volume &times; harga tanpa footer bawaan.</div>
+            </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+          
+<svg viewBox="0 0 260 220" width="250" height="212" xmlns="http://www.w3.org/2000/svg">
+  <rect x="66" y="20" width="128" height="60" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="82" y="34" width="60" height="7" rx="3.5" fill="#fb923c"/>
+  <rect x="82" y="48" width="96" height="5" rx="2.5" fill="#cbd5e1"/>
+  <rect x="82" y="60" width="80" height="5" rx="2.5" fill="#e2e8f0"/>
+  <!-- Body -->
+  <rect x="28" y="68" width="204" height="76" rx="18" fill="#1e293b"/>
+  <rect x="44" y="84" width="172" height="10" rx="5" fill="#0f172a"/>
+  <circle cx="198" cy="116" r="6" fill="#10b981" class="anim-twinkle"/>
+  <circle cx="178" cy="116" r="6" fill="#fb923c"/>
+  <rect x="52" y="109" width="106" height="14" rx="7" fill="#334155"/>
+  <!-- Output animated sheet -->
+  <g class="anim-print">
+    <rect x="66" y="128" width="128" height="76" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="2"/>
+    <rect x="82" y="142" width="44" height="6" rx="3" fill="#0f172a"/>
+    <rect x="82" y="154" width="96" height="4" rx="2" fill="#cbd5e1"/>
+    <rect x="82" y="164" width="88" height="4" rx="2" fill="#cbd5e1"/>
+    <rect x="82" y="174" width="64" height="4" rx="2" fill="#fed7aa"/>
+    <circle cx="170" cy="182" r="11" fill="#10b981"/>
+    <path d="M165 182 L169 186 L176 178" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>
+          <div style="text-align:center;background:#fff;border:1px solid #fed7aa;padding:12px 18px;border-radius:14px;max-width:300px;">
+            <div style="font-size:13px;font-weight:800;color:#9a3412;">Bebas Footer Otomatis</div>
+            <div style="font-size:12px;color:#475569;margin-top:3px;">Ekspor PDF, DOC, dan Excel modern siap langsung dipakai untuk SPJ fisik maupun arsip digital.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+    <span>Pengenalan Aplikasi ESPINAS (Pimpinan) &bull; KPU Kabupaten Gorontalo &bull; 26 Desember 2026</span>
+    <span class="presenter-pill">Presented by <strong style="letter-spacing:0.06em;">EM_DATIN</strong> &bull; 8 / 9</span>
+  </div>
+  </section>
+
+  <!-- SLIDE 9: PENUTUP & QR CODE -->
+  <section class="slide slide-dark">
+    <div class="bg-grid"></div>
+    <div style="position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;">
+      <div style="background:#fff;padding:7px 13px;border-radius:14px;display:flex;align-items:center;gap:10px;">
+        <img src="../public/images/logo-kpu.png" alt="KPU" style="height:34px;width:auto;">
+        <img src="../public/images/logo-espinas.png" alt="ESPINAS" style="height:34px;width:auto;">
+      </div>
+      <div class="presenter-badge">Presented by <strong>EM_DATIN</strong></div>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-asym" style="gap:40px;">
+        <div>
+          <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.45);color:#a7f3d0;font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:16px;">Terima Kasih</span>
+          <h2 style="font-size:46px;font-weight:900;line-height:1.12;letter-spacing:-0.025em;color:#fff;">
+            Wujudkan Perjalanan Dinas yang <span style="color:#fb923c;">Tertib &amp; Transparan</span>
+          </h2>
+          <p style="margin-top:16px;font-size:16px;line-height:1.58;color:rgba(226,232,240,0.88);max-width:560px;">
+            Pindai QR Code di samping atau kunjungi tautan resmi untuk langsung mengakses aplikasi <strong>ESPINAS</strong> melalui laptop maupun ponsel.
+          </p>
+          <div style="margin-top:22px;display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(251,146,60,0.45);">
+            <span style="width:10px;height:10px;border-radius:50%;background:#10b981;animation:pulse-dot 1.8s infinite;"></span>
+            <span class="mono" style="font-size:14px;font-weight:700;color:#fed7aa;">https://espinaskpu-kabgor.vercel.app/login</span>
+          </div>
+          <div style="margin-top:24px;display:flex;align-items:center;gap:14px;">
+            <div style="font-size:13px;color:rgba(203,213,225,0.85);">Presented by</div>
+            <div style="font-size:26px;font-weight:900;letter-spacing:0.08em;color:#fb923c;">EM_DATIN</div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+          <div class="qr-card anim-float-slow">
+            <div style="font-size:12px;font-weight:800;letter-spacing:0.09em;color:#c2410c;text-transform:uppercase;">Pindai untuk Login</div>
+            <div class="qr-frame">
+              <svg height="220" width="220" viewBox="0 0 37 37" role="img"><path fill="#ffffff" d="M0,0 h37v37H0z" shape-rendering="crispEdges"></path><path fill="#0f172a" d="M4 4h7v1H4zM15 4h6v1H15zM22 4h2v1H22zM26,4 h7v1H26zM4 5h1v1H4zM10 5h1v1H10zM12 5h1v1H12zM15 5h2v1H15zM18 5h2v1H18zM22 5h2v1H22zM26 5h1v1H26zM32,5 h1v1H32zM4 6h1v1H4zM6 6h3v1H6zM10 6h1v1H10zM15 6h2v1H15zM20 6h1v1H20zM23 6h2v1H23zM26 6h1v1H26zM28 6h3v1H28zM32,6 h1v1H32zM4 7h1v1H4zM6 7h3v1H6zM10 7h1v1H10zM14 7h1v1H14zM18 7h3v1H18zM22 7h2v1H22zM26 7h1v1H26zM28 7h3v1H28zM32,7 h1v1H32zM4 8h1v1H4zM6 8h3v1H6zM10 8h1v1H10zM12 8h1v1H12zM14 8h2v1H14zM17 8h3v1H17zM21 8h3v1H21zM26 8h1v1H26zM28 8h3v1H28zM32,8 h1v1H32zM4 9h1v1H4zM10 9h1v1H10zM13 9h7v1H13zM22 9h3v1H22zM26 9h1v1H26zM32,9 h1v1H32zM4 10h7v1H4zM12 10h1v1H12zM14 10h1v1H14zM16 10h1v1H16zM18 10h1v1H18zM20 10h1v1H20zM22 10h1v1H22zM24 10h1v1H24zM26,10 h7v1H26zM13 11h2v1H13zM16 11h2v1H16zM19 11h1v1H19zM21 11h3v1H21zM4 12h1v1H4zM6 12h1v1H6zM8 12h1v1H8zM10 12h1v1H10zM14 12h4v1H14zM21 12h1v1H21zM24 12h1v1H24zM28 12h1v1H28zM31 12h1v1H31zM6 13h2v1H6zM9 13h1v1H9zM11 13h1v1H11zM14 13h1v1H14zM20 13h3v1H20zM24 13h3v1H24zM29 13h1v1H29zM32,13 h1v1H32zM4 14h2v1H4zM8 14h5v1H8zM15 14h3v1H15zM21 14h2v1H21zM25 14h1v1H25zM27 14h2v1H27zM30,14 h3v1H30zM6 15h2v1H6zM9 15h1v1H9zM11 15h1v1H11zM13 15h7v1H13zM21 15h1v1H21zM25 15h4v1H25zM31 15h1v1H31zM4 16h3v1H4zM8 16h1v1H8zM10 16h1v1H10zM12 16h1v1H12zM14 16h1v1H14zM17 16h1v1H17zM20 16h7v1H20zM29 16h1v1H29zM31,16 h2v1H31zM7 17h3v1H7zM13 17h1v1H13zM15 17h3v1H15zM20 17h1v1H20zM24 17h3v1H24zM29 17h1v1H29zM32,17 h1v1H32zM4 18h2v1H4zM7 18h2v1H7zM10 18h5v1H10zM16 18h2v1H16zM20 18h2v1H20zM26 18h1v1H26zM28 18h2v1H28zM31,18 h2v1H31zM4 19h2v1H4zM8 19h2v1H8zM11 19h1v1H11zM13 19h6v1H13zM20 19h2v1H20zM23 19h2v1H23zM27 19h1v1H27zM29 19h1v1H29zM31 19h1v1H31zM4 20h4v1H4zM10 20h3v1H10zM14 20h1v1H14zM16 20h2v1H16zM19 20h3v1H19zM23 20h5v1H23zM29 20h1v1H29zM31,20 h2v1H31zM6 21h1v1H6zM8 21h1v1H8zM13 21h2v1H13zM16 21h1v1H16zM21 21h2v1H21zM26 21h1v1H26zM29 21h2v1H29zM32,21 h1v1H32zM4 22h1v1H4zM7 22h2v1H7zM10 22h1v1H10zM13 22h1v1H13zM15 22h2v1H15zM18 22h1v1H18zM20 22h2v1H20zM26 22h2v1H26zM31,22 h2v1H31zM5 23h3v1H5zM9 23h1v1H9zM11 23h1v1H11zM15 23h7v1H15zM23 23h2v1H23zM26 23h2v1H26zM29 23h1v1H29zM31 23h1v1H31zM4 24h1v1H4zM8 24h1v1H8zM10 24h1v1H10zM13 24h1v1H13zM17 24h1v1H17zM19 24h3v1H19zM24 24h5v1H24zM12 25h2v1H12zM20 25h2v1H20zM24 25h1v1H24zM28 25h1v1H28zM30,25 h3v1H30zM4 26h7v1H4zM15 26h3v1H15zM23 26h2v1H23zM26 26h1v1H26zM28 26h2v1H28zM31,26 h2v1H31zM4 27h1v1H4zM10 27h1v1H10zM13 27h3v1H13zM17 27h1v1H17zM19 27h4v1H19zM24 27h1v1H24zM28 27h2v1H28zM31,27 h2v1H31zM4 28h1v1H4zM6 28h3v1H6zM10 28h1v1H10zM12 28h4v1H12zM18 28h1v1H18zM20 28h2v1H20zM24 28h5v1H24zM4 29h1v1H4zM6 29h3v1H6zM10 29h1v1H10zM13 29h1v1H13zM15 29h1v1H15zM17 29h1v1H17zM20 29h4v1H20zM28 29h1v1H28zM30,29 h3v1H30zM4 30h1v1H4zM6 30h3v1H6zM10 30h1v1H10zM12 30h2v1H12zM15 30h1v1H15zM21 30h2v1H21zM24 30h1v1H24zM27 30h3v1H27zM32,30 h1v1H32zM4 31h1v1H4zM10 31h1v1H10zM18 31h1v1H18zM21 31h1v1H21zM24 31h3v1H24zM31 31h1v1H31zM4 32h7v1H4zM12 32h1v1H12zM15 32h1v1H15zM18 32h1v1H18zM20 32h2v1H20zM23 32h3v1H23zM27 32h2v1H27zM31,32 h2v1H31z" shape-rendering="crispEdges"></path></svg>
+              <div class="qr-scan-line"></div>
+            </div>
+            <div style="font-size:12px;font-weight:800;color:#0f172a;">ESPINAS &bull; KPU Kab. Gorontalo</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+    <span>Pengenalan Aplikasi ESPINAS (Pimpinan) &bull; KPU Kabupaten Gorontalo &bull; 26 Desember 2026</span>
+    <span class="presenter-pill">Presented by <strong style="letter-spacing:0.06em;">EM_DATIN</strong> &bull; 9 / 9</span>
+  </div>
+  </section>
+
+    </div>
+  </div>
+  <div class="toolbar">
+    <button id="btnPrev" title="Slide sebelumnya (Panah Kiri)">&#8592; Prev</button>
+    <div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+    <span class="counter" id="counter">1 / 1</span>
+    <button id="btnNext" title="Slide berikutnya (Panah Kanan)">Next &#8594;</button>
+    <button id="btnAuto" title="Putar otomatis (P)">Auto</button>
+    <button id="btnFull" title="Layar penuh (F)">Layar Penuh</button>
+    <button id="btnPrint" title="Cetak / Simpan PDF">PDF</button>
+  </div>
+  <script>
+  (function () {
+    const deck = document.getElementById("deck");
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const counter = document.getElementById("counter");
+    const progress = document.getElementById("progress");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const btnAuto = document.getElementById("btnAuto");
+    const btnFull = document.getElementById("btnFull");
+    const btnPrint = document.getElementById("btnPrint");
+    let current = 0;
+    let timer = null;
+
+    function fitDeck() {
+      if (window.matchMedia("print").matches) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const scale = Math.min((vw - 24) / 1280, (vh - 24) / 720, 1.35);
+      deck.style.transform = "scale(" + Math.max(0.28, scale) + ")";
+    }
+
+    function show(idx) {
+      current = (idx + slides.length) % slides.length;
+      slides.forEach((s, i) => {
+        s.classList.remove("active", "prev");
+        if (i === current) s.classList.add("active");
+        else if (i < current) s.classList.add("prev");
+      });
+      counter.textContent = (current + 1) + " / " + slides.length;
+      progress.style.width = (((current + 1) / slides.length) * 100) + "%";
+    }
+
+    function toggleAuto() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+        btnAuto.classList.remove("active");
+        btnAuto.textContent = "Auto";
+      } else {
+        btnAuto.classList.add("active");
+        btnAuto.textContent = "Pause";
+        timer = setInterval(() => show(current + 1), 6500);
+      }
+    }
+
+    function toggleFull() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    btnPrev.addEventListener("click", () => show(current - 1));
+    btnNext.addEventListener("click", () => show(current + 1));
+    btnAuto.addEventListener("click", toggleAuto);
+    btnFull.addEventListener("click", toggleFull);
+    btnPrint.addEventListener("click", () => window.print());
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); show(current + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(current - 1); }
+      else if (e.key === "f" || e.key === "F") toggleFull();
+      else if (e.key === "p" || e.key === "P") toggleAuto();
+      else if (e.key === "Home") show(0);
+      else if (e.key === "End") show(slides.length - 1);
+    });
+
+    window.addEventListener("resize", fitDeck);
+    fitDeck();
+    show(0);
+  })();
+</script>
+</body>
+</html>
