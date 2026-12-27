@@ -71,12 +71,17 @@
   }
 
   .deck {
-    position: relative;
+    position: absolute;
+    top: 50%;
+    left: 50%;
     width: var(--slide-w);
     height: var(--slide-h);
+    min-width: var(--slide-w);
+    min-height: var(--slide-h);
     transform-origin: center center;
-    box-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.65);
-    border-radius: 18px;
+    transform: translate(-50%, -50%) scale(1);
+    box-shadow: 0 24px 70px -20px rgba(0, 0, 0, 0.55);
+    border-radius: 0;
     overflow: hidden;
     background: #ffffff;
   }
@@ -381,21 +386,24 @@
   /* Floating presentation toolbar */
   .toolbar {
     position: fixed;
-    bottom: 18px;
+    bottom: 10px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 50;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 14px;
+    gap: 8px;
+    padding: 6px 12px;
     border-radius: 999px;
-    background: rgba(15, 23, 42, 0.84);
+    background: rgba(15, 23, 42, 0.82);
     border: 1px solid rgba(255, 255, 255, 0.16);
     backdrop-filter: blur(12px);
     color: #ffffff;
     box-shadow: 0 14px 40px -12px rgba(0, 0, 0, 0.6);
+    opacity: 0.78;
+    transition: opacity 0.2s ease;
   }
+  .toolbar:hover { opacity: 1; }
 
   .toolbar button {
     appearance: none;
@@ -453,7 +461,7 @@
   /* Compact presenter notes / contekan pemateri (hidden by default & on print) */
   .notes-panel {
     position: fixed;
-    bottom: 68px;
+    bottom: 58px;
     left: 50%;
     transform: translateX(-50%) translateY(10px);
     z-index: 49;
@@ -800,6 +808,9 @@
       background: none;
     }
     .deck {
+      position: static !important;
+      top: auto !important;
+      left: auto !important;
       width: 1280px;
       height: auto;
       transform: none !important;
@@ -1601,10 +1612,11 @@
 
     function fitDeck() {
       if (window.matchMedia("print").matches) return;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const scale = Math.min((vw - 24) / 1280, (vh - 24) / 720, 1.35);
-      deck.style.transform = "scale(" + Math.max(0.28, scale) + ")";
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const vh = document.documentElement.clientHeight || window.innerHeight;
+      const scale = Math.min(vw / 1280, vh / 720);
+      deck.style.transform =
+        "translate(-50%, -50%) scale(" + Math.max(0.25, scale) + ")";
     }
 
     function renderNotes() {
@@ -1684,6 +1696,8 @@
     });
 
     window.addEventListener("resize", fitDeck);
+    document.addEventListener("fullscreenchange", fitDeck);
+    window.addEventListener("load", fitDeck);
     fitDeck();
     show(0);
   })();
