@@ -599,3 +599,25 @@
     overflow: hidden !important;
   }
 }
+
+/* Layar pembuka mobile/PWA tanpa kilatan halaman login sebelum hidrasi */
+.espinas-splash-overlay {
+  display: none;
+}
+html[data-espinas-splash="show"] .espinas-splash-overlay {
+  display: flex;
+}
+@media print {
+  html[data-espinas-splash="show"] .espinas-splash-overlay,
+  .espinas-splash-overlay {
+    display: none !important;
+  }
+}
+@keyframes espinas-splash-bar {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}

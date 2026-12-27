@@ -45,6 +45,13 @@ export default function RootLayout({
       className={`${inter.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(sessionStorage.getItem("espinas_splash_seen"))return;var s=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;var m=window.matchMedia("(max-width: 767px)").matches;if(s||m){document.documentElement.setAttribute("data-espinas-splash","show");sessionStorage.setItem("espinas_splash_seen","1");}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="font-sans min-h-full flex flex-col">
         <AppProviders>{children}</AppProviders>
       </body>
