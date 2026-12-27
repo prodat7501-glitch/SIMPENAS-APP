@@ -450,6 +450,114 @@
     transition: width 0.35s ease;
   }
 
+  /* Compact presenter notes / contekan pemateri (hidden by default & on print) */
+  .notes-panel {
+    position: fixed;
+    bottom: 68px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    z-index: 49;
+    width: min(720px, calc(100vw - 28px));
+    max-height: 185px;
+    display: flex;
+    flex-direction: column;
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(251, 146, 60, 0.38);
+    border-left: 4px solid var(--orange-500);
+    border-radius: 14px;
+    padding: 11px 14px 12px;
+    color: #f1f5f9;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 18px 46px -14px rgba(0, 0, 0, 0.72);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  .notes-panel.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .notes-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .notes-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fdba74;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .notes-time {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(249, 115, 22, 0.22);
+    color: #fed7aa;
+  }
+
+  .notes-close {
+    appearance: none;
+    border: 0;
+    background: rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .notes-close:hover {
+    background: var(--orange-500);
+    color: #fff;
+  }
+
+  .notes-body {
+    overflow-y: auto;
+    font-size: 12.2px;
+    line-height: 1.5;
+    color: #e2e8f0;
+    padding-right: 4px;
+  }
+
+  .notes-body ul {
+    margin: 0;
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .notes-body strong {
+    color: #ffedd5;
+  }
+
+  .notes-tip {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #7dd3fc;
+    font-style: italic;
+  }
+
   /* ---------------------------------------------------------------- */
   /* Live SVG & UI Animations                                         */
   /* ---------------------------------------------------------------- */
@@ -713,6 +821,7 @@
       break-after: auto;
     }
     .toolbar { display: none !important; }
+    .notes-panel { display: none !important; }
     * { animation: none !important; transition: none !important; }
     .qr-scan-line { display: none !important; }
     .live-dot .ring { opacity: 0.3 !important; transform: scale(1.6) !important; }
@@ -1447,15 +1556,27 @@
 
     </div>
   </div>
+  <div class="notes-panel" id="notesPanel" aria-hidden="true" role="region" aria-label="Catatan Pemateri">
+    <div class="notes-head">
+      <div class="notes-title">
+        <span id="notesLabel">Contekan Pemateri</span>
+        <span class="notes-time" id="notesTime"></span>
+      </div>
+      <button type="button" class="notes-close" id="notesClose" title="Tutup catatan (Esc)">&times;</button>
+    </div>
+    <div class="notes-body" id="notesBody"></div>
+  </div>
   <div class="toolbar">
     <button id="btnPrev" title="Slide sebelumnya (Panah Kiri)">&#8592; Prev</button>
     <div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
     <span class="counter" id="counter">1 / 1</span>
     <button id="btnNext" title="Slide berikutnya (Panah Kanan)">Next &#8594;</button>
+    <button id="btnNotes" aria-expanded="false" title="Tampilkan/sembunyikan catatan pemateri (N)">Catatan</button>
     <button id="btnAuto" title="Putar otomatis (P)">Auto</button>
     <button id="btnFull" title="Layar penuh (F)">Layar Penuh</button>
     <button id="btnPrint" title="Cetak / Simpan PDF">PDF</button>
   </div>
+  <script>window.__SPEAKER_NOTES__ = [{"title":"Pembukaan Bimtek","time":"±1 menit","points":["Sapa peserta dengan santai dan semangat; jelaskan bahwa sesi ini fokus pada <strong>praktik langsung</strong> dari login hingga SPJ selesai.","Arahkan peserta untuk menyiapkan laptop/HP masing-masing agar bisa mencoba sembari mengikuti materi.","Tekankan bahwa semua perubahan disimpan langsung ke server basis data secara real-time."]},{"title":"Kenali Antarmuka","time":"±1,5 menit","points":["Tunjukkan tombol <strong>Minimize Sidebar</strong> di header kiri agar ruang kerja tabel lebih lega saat membuka data panjang.","Perkenalkan kartu profil persegi besar di kiri bawah dan dropdown modern (pencarian otomatis di desktop, <em>Bottom Sheet</em> nyaman di HP).","Informasikan fitur <strong>Install ESPINAS</strong> di HP (sekarang dengan logo transparan bersih &amp; layar sambutan 2 detik)."]},{"title":"Langkah 1: Login & Profil","time":"±1,5 menit","points":["Ingatkan peserta: cukup isi <strong>Username &amp; Password</strong> — role tidak perlu dipilih manual.","Minta seluruh pegawai segera melengkapi profil mandiri: <strong>Nama (otomatis HURUF BESAR)</strong>, <strong>NIP 18 digit</strong>, Jabatan &amp; Pangkat (<em>Proper Text</em>).","Untuk foto profil: gunakan <code>.jpg/.jpeg/.png</code> maks. <strong>500 KB</strong> dan geser posisinya hingga wajah tepat di tengah."]},{"title":"Langkah 2: Nota Dinas Baru","time":"±2 menit","points":["Jelaskan bedanya <strong>Draft</strong> (boleh disimpan dulu tanpa ambil nomor) vs <strong>Kirim Approval</strong> (wajib nomor &amp; pagu cukup).","Tunjukkan bahwa 1 pegawai bisa dicentang <strong>banyak peran sekaligus</strong> dan seluruh angka otomatis diberi titik ribuan.","Ingatkan arti peringatan: <strong>Kuning</strong> = ada Nota Dinas lain masih menunggu approval; <strong>Merah</strong> = bentrok dengan jadwal yang sudah disetujui (otomatis ditolak)."],"tip":"Tekankan bahwa pembuat SPT pertama otomatis menjadi pengelola rangkaian Nota Dinas tersebut."},{"title":"Langkah 3: Approval & Revisi","time":"±1 menit","points":["Tunjukkan alur status dari <code>Draft</code> &rarr; <code>Menunggu Approval</code> &rarr; <code>Disetujui</code>.","Jika berstatus <strong>Perlu Revisi</strong>, minta pegawai membaca catatan pejabat tepat <strong>di bawah Badge status</strong> di tabel sebelum memperbaiki dan mengirim ulang.","Semua keputusan approval langsung dibaca/disimpan dari server agar konsisten di semua perangkat."]},{"title":"Langkah 4: SPT & SPPD","time":"±1,5 menit","points":["Soroti fitur penghemat waktu: kalimat <strong>Menimbang &amp; Dasar</strong> otomatis terisi dari SPT terakhir akun masing-masing (bisa pindah antara <em>Pakai Terakhir</em> / <em>Default</em>).","Nomor SPPD dibuat otomatis per personil saat klik Simpan; jika batal form, nomor tidak terpakai.","Jika ada kegiatan mendadak, <strong>Nomor Sisipan Desimal</strong> (020.1/...) akan muncul otomatis di form bila sudah dibuatkan Admin."]},{"title":"Langkah 5: Laporan Perjalanan","time":"±1,5 menit","points":["Pastikan peserta tahu bahwa <strong>Judul Laporan</strong> mendukung tombol <code>Enter</code> untuk pemisah baris.","Ingatkan perbedaan tanda tangan: <strong>Sekretariat</strong> memakai NIP; <strong>Ketua/Anggota KPU</strong> memakai Jabatan tanpa NIP.","Poin <strong>G. Dokumentasi</strong> otomatis dipindahkan ke halaman baru agar foto tidak terpotong."]},{"title":"Langkah 6: Validasi SPJ & Stepper","time":"±1,5 menit","points":["Khusus <strong>Sub Bag. Keuangan</strong>: tunjukkan pengisian <strong>volume &times; harga satuan</strong> (penginapan multi-lokasi, tiket pergi/pulang terpisah, transport bandara PP 2&times;).","Item pesawat/hotel otomatis hanya muncul bila ada pada usulan Nota Dinas.","Ajari seluruh pegawai membaca <strong>balon Nomor SPT</strong> tepat di atas Stepper: cukup klik balon untuk membuka detail status SPJ."]},{"title":"6 Tips Praktis","time":"±1,5 menit","points":["Saat mencetak SPBY, Daftar Nominatif F4 Landscape, Tanda Terima, dan Kuitansi: biarkan <strong>skala 100%</strong>.","<strong>Booking Nomor</strong> hanya berlaku mulai <strong>hari ini ke atas</strong>; nomor loncat yang tidak terpakai otomatis dirapikan sistem.","Selalu tunggu notifikasi berhasil sebelum menutup halaman, dan gunakan <code>Ctrl + F5</code> bila tampilan baru belum muncul."]},{"title":"Penutup & Tanya Jawab","time":"±1–5 menit","points":["Ajak peserta langsung memindai <strong>QR Code</strong> di layar untuk login dan mencoba langsung satu alur dokumen.","Buka sesi tanya jawab; catat jika ada kendala data pegawai, akun, atau penomoran yang perlu dibantu Admin.","Tutup dengan ucapan terima kasih dari <strong>EM_DATIN</strong>."],"tip":"Tekan N untuk menyembunyikan catatan ini saat peserta memindai QR Code."}];</script>
   <script>
   (function () {
     const deck = document.getElementById("deck");
@@ -1467,8 +1588,16 @@
     const btnAuto = document.getElementById("btnAuto");
     const btnFull = document.getElementById("btnFull");
     const btnPrint = document.getElementById("btnPrint");
+    const btnNotes = document.getElementById("btnNotes");
+    const notesPanel = document.getElementById("notesPanel");
+    const notesLabel = document.getElementById("notesLabel");
+    const notesTime = document.getElementById("notesTime");
+    const notesBody = document.getElementById("notesBody");
+    const notesClose = document.getElementById("notesClose");
+    const speakerNotes = window.__SPEAKER_NOTES__ || [];
     let current = 0;
     let timer = null;
+    let notesOpen = false;
 
     function fitDeck() {
       if (window.matchMedia("print").matches) return;
@@ -1476,6 +1605,30 @@
       const vh = window.innerHeight;
       const scale = Math.min((vw - 24) / 1280, (vh - 24) / 720, 1.35);
       deck.style.transform = "scale(" + Math.max(0.28, scale) + ")";
+    }
+
+    function renderNotes() {
+      const note = speakerNotes[current];
+      if (!note) {
+        notesLabel.textContent = "Catatan Slide " + (current + 1);
+        notesTime.textContent = "";
+        notesBody.innerHTML = "<p>Tidak ada catatan untuk slide ini.</p>";
+        return;
+      }
+      notesLabel.textContent = "Contekan Slide " + (current + 1) + "/" + slides.length + " — " + note.title;
+      notesTime.textContent = note.time || "";
+      const bullets = (note.points || []).map((p) => "<li>" + p + "</li>").join("");
+      const tip = note.tip ? '<div class="notes-tip">Tips: ' + note.tip + "</div>" : "";
+      notesBody.innerHTML = "<ul>" + bullets + "</ul>" + tip;
+      notesBody.scrollTop = 0;
+    }
+
+    function setNotesOpen(open) {
+      notesOpen = Boolean(open);
+      notesPanel.classList.toggle("open", notesOpen);
+      btnNotes.classList.toggle("active", notesOpen);
+      btnNotes.setAttribute("aria-expanded", String(notesOpen));
+      notesPanel.setAttribute("aria-hidden", String(!notesOpen));
     }
 
     function show(idx) {
@@ -1487,6 +1640,7 @@
       });
       counter.textContent = (current + 1) + " / " + slides.length;
       progress.style.width = (((current + 1) / slides.length) * 100) + "%";
+      renderNotes();
     }
 
     function toggleAuto() {
@@ -1515,12 +1669,16 @@
     btnAuto.addEventListener("click", toggleAuto);
     btnFull.addEventListener("click", toggleFull);
     btnPrint.addEventListener("click", () => window.print());
+    btnNotes.addEventListener("click", () => setNotesOpen(!notesOpen));
+    notesClose.addEventListener("click", () => setNotesOpen(false));
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); show(current + 1); }
       else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(current - 1); }
       else if (e.key === "f" || e.key === "F") toggleFull();
       else if (e.key === "p" || e.key === "P") toggleAuto();
+      else if (e.key === "n" || e.key === "N") setNotesOpen(!notesOpen);
+      else if (e.key === "Escape" && notesOpen) setNotesOpen(false);
       else if (e.key === "Home") show(0);
       else if (e.key === "End") show(slides.length - 1);
     });
