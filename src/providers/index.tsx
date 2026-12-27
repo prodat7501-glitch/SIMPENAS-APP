@@ -5,6 +5,7 @@ import { ThemeProvider } from "./ThemeProvider";
 import { QueryProvider } from "./QueryProvider";
 import { ToastContainer } from "@/components/ui/toast";
 import { ConfirmDialogContainer } from "@/components/ui/confirm-dialog";
+import { AppSplashScreen } from "@/components/pwa/AppSplashScreen";
 import { TemplateProvider } from "./TemplateProvider";
 
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -17,6 +18,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     >
       <QueryProvider>
         <TemplateProvider>
+          <AppSplashScreen />
           {children}
           <ToastContainer />
           <ConfirmDialogContainer />
