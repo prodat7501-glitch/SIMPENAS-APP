@@ -980,11 +980,11 @@ export function AppLayout({ children }: AppLayoutProps) {
               </button>
 
               {notifDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-card border border-border rounded-xl shadow-lg z-50 py-2">
+                <div className="fixed left-3 right-3 top-[4.25rem] w-auto sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 bg-card border border-border rounded-xl shadow-lg z-50 py-2">
                   <div className="px-4 py-2 border-b border-border font-bold text-sm">
                     Notifikasi Terbaru
                   </div>
-                  <div className="max-h-60 overflow-y-auto">
+                  <div className="max-h-[60vh] sm:max-h-60 overflow-y-auto">
                     {visibleNotifications.length === 0 ? (
                       <div className="px-4 py-6 text-center text-xs text-muted-foreground">
                         Tidak ada notifikasi baru

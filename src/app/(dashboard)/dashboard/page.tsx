@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Database, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -171,13 +171,6 @@ export default function DashboardPage() {
         <motion.div variants={itemVariants}>
           <DashboardActivity items={data.activities} />
         </motion.div>
-      </div>
-
-      <div className="flex items-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-[10px] text-muted-foreground">
-        <Database className="h-4 w-4 text-primary" />
-        Sumber saat ini adalah data input pada localStorage browser. Setelah
-        backend tersedia, service Dashboard dapat diarahkan ke API tanpa
-        mengubah layout ini.
       </div>
     </motion.div>
   );
