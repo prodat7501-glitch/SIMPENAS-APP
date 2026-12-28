@@ -38,6 +38,7 @@ import {
 } from "@/stores/notification.store";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { usePegawai } from "@/modules/pegawai/usePegawai";
+import { approvalService } from "@/modules/approval/approval.service";
 import { penomoranService } from "@/modules/pengaturan/penomoran.service";
 import { useJabatan } from "@/modules/jabatan/useJabatan";
 import { usePangkat } from "@/modules/pangkat/usePangkat";
@@ -127,6 +128,39 @@ export function AppLayout({ children }: AppLayoutProps) {
   const visibleUnreadCount = visibleNotifications.filter(
     (notification) => !notification.read,
   ).length;
+
+  // Sinkronkan notifikasi real-time dari server & riwayat approval untuk perangkat aktif
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    const syncNotifications = async () => {
+      try {
+        await useNotificationStore.getState().load();
+        const history = await approvalService.listHistory();
+        if (!active) return;
+        useNotificationStore
+          .getState()
+          .syncFromApprovalHistory(history, user.pegawaiId);
+      } catch {
+        // Biarkan berjalan diam-diam agar tidak mengganggu navigasi pengguna
+      }
+    };
+    void syncNotifications();
+    const handleFocus = () => {
+      void syncNotifications();
+    };
+    window.addEventListener("focus", handleFocus);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void syncNotifications();
+      }
+    }, 60000);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", handleFocus);
+      window.clearInterval(interval);
+    };
+  }, [user?.id, user?.pegawaiId]);
 
   // Avoid hydration mismatch
   useEffect(() => {

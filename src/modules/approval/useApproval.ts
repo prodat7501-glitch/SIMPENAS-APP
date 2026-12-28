@@ -32,19 +32,19 @@ export function useApproval() {
       if (!user) throw new Error("Sesi pengguna tidak ditemukan.");
       return approvalService.decide(input, user);
     },
-    onSuccess: (item) => {
+    onSuccess: async (item) => {
       queryClient.invalidateQueries({ queryKey: KEY });
       queryClient.invalidateQueries({ queryKey: ["nota-dinas"] });
       queryClient.invalidateQueries({ queryKey: ["spt"] });
       void useNotaDinasStore.getState().load();
       void useSptStore.getState().load();
-      useNotificationStore
+      await useNotificationStore
         .getState()
         .addNotification(
           `${item.documentType} ${item.status}`,
           item.status === "Perlu Revisi"
             ? `${item.nomorDokumen} perlu direvisi. Catatan: ${item.catatan}`
-            : `${item.nomorDokumen} telah disetujui.`,
+            : `${item.nomorDokumen} telah disetujui oleh ${item.approver}.`,
           item.status === "Disetujui" ? "success" : "warning",
           {
             recipientPegawaiId: item.recipientPegawaiId,

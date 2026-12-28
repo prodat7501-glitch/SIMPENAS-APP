@@ -1,4 +1,5 @@
 "use client";
+import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, Bell, CheckCheck, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useAuth } from "@/hooks/useAuth";
 import { formatTableDateTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import { approvalService } from "@/modules/approval/approval.service";
 import {
   isNotificationVisibleFor,
   useNotificationStore,
@@ -15,6 +17,25 @@ import {
 export default function NotifikasiPage() {
   const { user } = useAuth();
   const store = useNotificationStore();
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        await useNotificationStore.getState().load();
+        const history = await approvalService.listHistory();
+        if (!active) return;
+        useNotificationStore
+          .getState()
+          .syncFromApprovalHistory(history, user?.pegawaiId);
+      } catch {
+        // abaikan jika sedang offline
+      }
+    };
+    void refresh();
+    return () => {
+      active = false;
+    };
+  }, [user?.pegawaiId]);
   const notifications = store.notifications.filter((notification) =>
     isNotificationVisibleFor(notification, user?.pegawaiId),
   );

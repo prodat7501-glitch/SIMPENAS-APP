@@ -77,7 +77,7 @@ var SCHEMA_DEFINITIONS = {
     "id", "user_id", "user_name", "action", "module", "description", "ip_address", "created_at"
   ],
   notifikasi: [
-    "id", "user_id", "title", "message", "link", "is_read", "created_at"
+    "id", "user_id", "recipient_pegawai_id", "title", "message", "type", "link", "action_url", "event_key", "is_read", "created_at", "data_json"
   ],
   app_roles: [
     "id", "name", "description", "permissions_json", "created_at", "updated_at"
@@ -1103,7 +1103,9 @@ function handleCreate(sheet, data, userId) {
       ? ensureSheetHeader(sheet, "avatar_url")
       : (sheet.getName() === "riwayat_penomoran"
         ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.riwayat_penomoran)
-        : getHeaders(sheet));
+        : (sheet.getName() === "notifikasi"
+          ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.notifikasi)
+          : getHeaders(sheet)));
 
     if (sheet.getName() === "riwayat_penomoran" && String(data.status || "") === "Booking") {
       var createBookingDate = normalizeDateOnlyGas(data.booking_date || data.bookingDate || data.date);
@@ -1193,7 +1195,9 @@ function handleUpdate(sheet, id, data, userId) {
       ? ensureSheetHeader(sheet, "avatar_url")
       : (sheet.getName() === "riwayat_penomoran"
         ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.riwayat_penomoran)
-        : getHeaders(sheet));
+        : (sheet.getName() === "notifikasi"
+          ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.notifikasi)
+          : getHeaders(sheet)));
 
     if (sheet.getName() === "riwayat_penomoran" && String(data.status || "") === "Booking") {
       var createBookingDate = normalizeDateOnlyGas(data.booking_date || data.bookingDate || data.date);
@@ -1412,7 +1416,9 @@ function handleBulkInsertOrUpdate(sheet, items) {
     
     var headers = sheet.getName() === "riwayat_penomoran"
       ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.riwayat_penomoran)
-      : getHeaders(sheet);
+      : (sheet.getName() === "notifikasi"
+        ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.notifikasi)
+        : getHeaders(sheet));
     var idColIdx = headers.indexOf("id");
     if (idColIdx === -1) idColIdx = 0;
     
@@ -1985,6 +1991,16 @@ function rowValuesToObject(rowValues, headers) {
   if (!obj.tanggal) obj.tanggal = obj.created_at || new Date().toISOString();
   if (obj.recipient_pegawai_id !== undefined && !obj.recipientPegawaiId) obj.recipientPegawaiId = obj.recipient_pegawai_id;
 
+  // Kompatibilitas cerdas untuk tabel notifikasi
+  if (obj.is_read !== undefined && obj.read === undefined) {
+    obj.read = obj.is_read === true || obj.is_read === "true" || obj.is_read === 1 || obj.is_read === "1";
+  }
+  if (obj.action_url !== undefined && !obj.actionUrl) obj.actionUrl = obj.action_url;
+  if (obj.link !== undefined && !obj.actionUrl) obj.actionUrl = obj.link;
+  if (obj.event_key !== undefined && !obj.eventKey) obj.eventKey = obj.event_key;
+  if (obj.created_at !== undefined && !obj.createdAt) obj.createdAt = obj.created_at;
+  if (!obj.type) obj.type = "info";
+
   // Kompatibilitas cerdas untuk tabel penandatangan
   if (obj.role_pejabat !== undefined && !obj.peran) obj.peran = obj.role_pejabat;
   if (obj.pegawai_id !== undefined && !obj.pegawaiId) obj.pegawaiId = obj.pegawai_id;
@@ -2143,6 +2159,16 @@ function objectToRowValues(obj, headers) {
   if (obj.approver && !obj.user_name) obj.user_name = obj.approver;
   if (obj.recipientPegawaiId && !obj.recipient_pegawai_id) obj.recipient_pegawai_id = obj.recipientPegawaiId;
   if (obj.tanggal && !obj.created_at) obj.created_at = obj.tanggal;
+
+  // Mapping fallback jika input notifikasi dari frontend
+  if (obj.read !== undefined && obj.is_read === undefined) obj.is_read = Boolean(obj.read);
+  if (obj.actionUrl !== undefined) {
+    if (!obj.action_url) obj.action_url = obj.actionUrl;
+    if (!obj.link) obj.link = obj.actionUrl;
+  }
+  if (obj.eventKey !== undefined && !obj.event_key) obj.event_key = obj.eventKey;
+  if (obj.recipientPegawaiId !== undefined && !obj.user_id) obj.user_id = obj.recipientPegawaiId;
+  if (obj.createdAt !== undefined && !obj.created_at) obj.created_at = obj.createdAt;
 
   // Mapping fallback jika input penandatangan dari frontend
   if (obj.peran && !obj.role_pejabat) obj.role_pejabat = obj.peran;
