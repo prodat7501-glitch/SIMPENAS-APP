@@ -5,15 +5,13 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSpt } from "@/modules/spt/useSpt";
 import { usePegawai } from "@/modules/pegawai/usePegawai";
-import {
-  isPegawaiKomisioner as checkIsPegawaiKomisioner,
-  sortByPegawaiOrder,
-} from "@/modules/pegawai/pegawai-order";
+import { isPegawaiKomisioner as checkIsPegawaiKomisioner } from "@/modules/pegawai/pegawai-order";
 import { useJabatan } from "@/modules/jabatan/useJabatan";
 import { usePangkat } from "@/modules/pangkat/usePangkat";
 import { usePenandatangan } from "@/modules/penandatangan/usePenandatangan";
 import { SptTable } from "@/modules/spt/components/SptTable";
 import { SptForm } from "@/modules/spt/components/SptForm";
+import { SptPrintSheet } from "@/modules/spt/components/SptPrintSheet";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ExportDataButton } from "@/components/ui/export-data-button";
@@ -38,10 +36,7 @@ import {
   resolveCurrentPegawai,
   resolveNotaDinasChainManagerId,
 } from "@/lib/document-access";
-import {
-  TemplateFooter,
-  useTemplateDocumentStyle,
-} from "@/components/document/DocumentTemplate";
+import { useTemplateDocumentStyle } from "@/components/document/DocumentTemplate";
 import { useDocumentTemplate } from "@/providers/TemplateProvider";
 import { PrintExportActions } from "@/components/ui/print-export-actions";
 import { PrintPageSetup } from "@/components/ui/print-preview";
@@ -57,31 +52,6 @@ const formatTanggalIndonesia = (dateStr: string) =>
     month: "long",
     year: "numeric",
   }).format(new Date(dateStr));
-
-function SptTemplateHeader() {
-  const template = useDocumentTemplate();
-  return (
-    <header
-      className="pb-3 text-center"
-      style={{ textAlign: template.alignment }}
-    >
-      <Image
-        src={template.logo}
-        alt="Logo instansi"
-        width={56}
-        height={56}
-        className="mx-auto mb-2 h-14 w-14 object-contain"
-      />
-      <h1 className="spt-kop-title text-base tracking-wide uppercase">
-        KOMISI PEMILIHAN UMUM
-      </h1>
-      <p className="spt-kop-title text-base tracking-wide uppercase">
-        KABUPATEN GORONTALO
-      </p>
-      <p className="mt-1 text-[10px] italic text-gray-500">{template.alamat}</p>
-    </header>
-  );
-}
 
 export default function SptPage() {
   const { user, hasPermission } = useAuth();
@@ -499,37 +469,9 @@ export default function SptPage() {
     setEditingItem(null);
   };
 
-  const getPegawaiNameAndNip = (id: string) => {
-    const p = pegawais.find((x) => x.id === id);
-    return p ? `${p.nama} / NIP. ${p.nip || "-"}` : "-";
-  };
-
-  const getPegawaiPangkatGol = (id: string) => {
-    const p = pegawais.find((x) => x.id === id);
-    if (!p) return "-";
-    const pk = pangkats.find((x) => x.id === p.pangkatId);
-    return pk ? `${pk.namaPangkat} (${pk.golongan})` : "-";
-  };
-
-  const getPegawaiJabatan = (id: string) => {
-    const p = pegawais.find((x) => x.id === id);
-    if (!p) return "-";
-    const j = jabatans.find((x) => x.id === p.jabatanId);
-    return j ? j.nama : "-";
-  };
-
   const getPenandatanganDetail = (id: string) => {
     const p = penandatangans.find((x) => x.id === id);
     return p ? p : null;
-  };
-  const isSptKomisioner = (item: Spt) => {
-    const signer = getSptSigningOfficial(item);
-    const signerText = `${signer?.jabatanPenandatangan ?? ""} ${signer?.peran ?? ""}`.toLowerCase();
-    if (signerText.includes("ketua")) return true;
-    return (
-      item.personil.length > 0 &&
-      item.personil.some((person) => isPegawaiKomisioner(person.pegawaiId))
-    );
   };
   const getSptSigningOfficial = (item: Spt): Penandatangan | null => {
     if (item.penandatanganSnapshot) {
@@ -543,7 +485,9 @@ export default function SptPage() {
       (pegawai) =>
         checkIsPegawaiKomisioner(pegawai, jabatans) &&
         (pegawai.kategoriPegawai === "Ketua KPU" ||
-          (jabatans.find((j) => j.id === pegawai.jabatanId)?.nama || "").toLowerCase().includes("ketua")),
+          (jabatans.find((j) => j.id === pegawai.jabatanId)?.nama || "")
+            .toLowerCase()
+            .includes("ketua")),
     );
     return ketuaPegawai
       ? {
@@ -560,20 +504,15 @@ export default function SptPage() {
         }
       : signer;
   };
-  const getSptSignatureTitleLines = (item: Spt) => {
+  const isSptKomisioner = (item: Spt) => {
     const signer = getSptSigningOfficial(item);
     const signerText =
       `${signer?.jabatanPenandatangan ?? ""} ${signer?.peran ?? ""}`.toLowerCase();
-
-    if (isSptKomisioner(item) || signerText.includes("ketua")) {
-      return ["Ketua Komisi Pemilihan Umum", "Kabupaten Gorontalo"];
-    }
-
-    if (signerText.includes("sekretaris")) {
-      return ["Sekretaris Komisi Pemilihan Umum", "Kabupaten Gorontalo"];
-    }
-
-    return [signer?.jabatanPenandatangan || "Kuasa Pengguna Anggaran (KPA)"];
+    if (signerText.includes("ketua")) return true;
+    return (
+      item.personil.length > 0 &&
+      item.personil.some((person) => isPegawaiKomisioner(person.pegawaiId))
+    );
   };
   const getNotaDinasNumber = (id: string) =>
     notaDinasItems.find((item) => item.id === id)?.nomor ?? "-";
@@ -736,211 +675,14 @@ export default function SptPage() {
               </Button>
             </div>
 
-            {/* Kop Surat Resmi */}
-            <SptTemplateHeader />
-
-            {/* Judul SPT */}
-            <div className="text-center space-y-1">
-              <h3 className="text-[14pt] font-normal underline tracking-wider uppercase">
-                SURAT TUGAS
-              </h3>
-              <p className="text-[12pt]">Nomor: {previewItem.nomor}</p>
-            </div>
-
-            {/* Menimbang */}
-            <div className="grid grid-cols-[92px_12px_1fr] gap-x-1 text-[12pt] leading-relaxed">
-              <div className="font-normal">Menimbang</div>
-              <div>:</div>
-              <div className="space-y-1.5 text-justify">
-                {previewItem.menimbang.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-[18px_1fr] gap-x-1.5 align-top"
-                  >
-                    <span className="font-normal text-right">
-                      {String.fromCharCode(97 + idx)}.
-                    </span>
-                    <p>{m.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Dasar */}
-            <div className="grid grid-cols-[92px_12px_1fr] gap-x-1 text-[12pt] leading-relaxed pt-2">
-              <div className="font-normal">Dasar</div>
-              <div>:</div>
-              <div className="space-y-1.5 text-justify">
-                {previewItem.dasar.map((d, idx) => (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-[18px_1fr] gap-x-1.5 align-top"
-                  >
-                    <span className="font-normal text-right">{idx + 1}.</span>
-                    <p>{d.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Perintah Tengah */}
-            <div className="text-center pt-2">
-              <h4 className="text-[12pt] font-normal tracking-widest uppercase">
-                Memberi Tugas :
-              </h4>
-            </div>
-
-            {/* Kepada */}
-            <div className="grid grid-cols-[92px_12px_1fr] gap-x-1 text-[12pt] leading-relaxed pt-2">
-              <div className="font-normal">Kepada</div>
-              <div>:</div>
-              <div>
-                {isSptKomisioner(previewItem) ? (
-                  <table className="w-full table-fixed border-collapse text-[12pt] leading-normal">
-                    <colgroup>
-                      <col className="w-[6%]" />
-                      <col className="w-[47%]" />
-                      <col className="w-[47%]" />
-                    </colgroup>
-                    <thead>
-                      <tr className="font-normal">
-                        <th className="border-0 px-1 py-0.5 text-center font-normal">No</th>
-                        <th className="border-0 px-2 py-0.5 text-left font-normal">
-                          Nama
-                        </th>
-                        <th className="border-0 pl-6 pr-2 py-0.5 text-left font-normal">
-                          Jabatan
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sortByPegawaiOrder(
-                        previewItem.personil,
-                        (person) => person.pegawaiId,
-                        pegawais,
-                      ).map((p, idx) => {
-                        const [nama] = getPegawaiNameAndNip(p.pegawaiId).split(
-                          " / NIP. ",
-                        );
-
-                        return (
-                          <tr key={idx}>
-                            <td className="border-0 px-1 py-0.5 text-center align-top">
-                              {idx + 1}
-                            </td>
-                            <td className="border-0 px-2 py-0.5 text-left align-top font-normal">
-                              {nama}
-                            </td>
-                            <td className="border-0 pl-6 pr-2 py-0.5 text-left align-top">
-                              {getPegawaiJabatan(p.pegawaiId)}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                ) : (
-                  <table className="w-full table-fixed border-collapse text-[12pt] leading-normal">
-                    <colgroup>
-                      <col className="w-[6%]" />
-                      <col className="w-[34%]" />
-                      <col className="w-[30%]" />
-                      <col className="w-[30%]" />
-                    </colgroup>
-                    <thead>
-                      <tr className="font-normal">
-                        <th className="border-0 px-1 py-0.5 text-center font-normal">No</th>
-                        <th className="border-0 px-2 py-0.5 text-left font-normal">
-                          Nama
-                        </th>
-                        <th className="border-0 px-2 py-0.5 text-center font-normal">
-                          NIP
-                        </th>
-                        <th className="border-0 pl-6 pr-2 py-0.5 text-left font-normal">
-                          Pangkat
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sortByPegawaiOrder(
-                        previewItem.personil,
-                        (person) => person.pegawaiId,
-                        pegawais,
-                      ).map((p, idx) => {
-                        const [nama, nip = "-"] = getPegawaiNameAndNip(
-                          p.pegawaiId,
-                        ).split(" / NIP. ");
-
-                        return (
-                          <tr key={idx}>
-                            <td className="border-0 px-1 py-0.5 text-center align-top">
-                              {idx + 1}
-                            </td>
-                            <td className="border-0 px-2 py-0.5 text-left align-top font-normal">
-                              {nama}
-                            </td>
-                            <td className="border-0 px-2 py-0.5 text-center align-top whitespace-nowrap">
-                              {nip}
-                            </td>
-                            <td className="border-0 pl-6 pr-2 py-0.5 text-left align-top">
-                              {getPegawaiPangkatGol(p.pegawaiId)}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            </div>
-
-            {/* Untuk */}
-            <div className="grid grid-cols-[92px_12px_1fr] gap-x-1 text-[12pt] leading-relaxed pt-2">
-              <div className="font-normal">Untuk</div>
-              <div>:</div>
-              <div className="space-y-1.5 text-justify">
-                {previewItem.untuk.map((u, idx) => (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-[18px_1fr] gap-x-1.5 align-top"
-                  >
-                    <span className="font-normal text-right">{idx + 1}.</span>
-                    <p>{u.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Penandatanganan & Tanggal Terbit */}
-            <div className="pt-8">
-              <div className="flex justify-between text-[12pt]">
-                <div className="w-1/3"></div>
-                <div className="w-80 space-y-16 text-center">
-                  <div className="space-y-1 text-center">
-                    <p>
-                      Limboto,{" "}
-                      {formatTanggalIndonesia(previewItem.tanggalMulai)}
-                    </p>
-                    <div className="font-normal text-center mt-2">
-                      {getSptSignatureTitleLines(previewItem).map((line) => (
-                        <p key={line}>{line}</p>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="space-y-0.5">
-                    <p className="font-normal underline uppercase">
-                      {getSptSigningOfficial(previewItem)?.nama || "-"}
-                    </p>
-                    {!isSptKomisioner(previewItem) && (
-                      <p className="text-gray-700 text-[12pt]">
-                        NIP. {getSptSigningOfficial(previewItem)?.nip || "-"}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-            <TemplateFooter />
+            {/* Pratinjau Dokumen Resmi SPT */}
+            <SptPrintSheet
+              item={previewItem}
+              pegawais={pegawais}
+              jabatans={jabatans}
+              pangkats={pangkats}
+              penandatangans={penandatangans}
+            />
           </div>
         </div>
       )}

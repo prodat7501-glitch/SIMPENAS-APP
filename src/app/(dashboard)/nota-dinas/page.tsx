@@ -5,7 +5,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { userAccountService } from "@/modules/user-account/user-account.service";
 import { useNotaDinas } from "@/modules/nota-dinas/useNotaDinas";
 import { usePegawai } from "@/modules/pegawai/usePegawai";
-import { sortByPegawaiOrder } from "@/modules/pegawai/pegawai-order";
 import { useJabatan } from "@/modules/jabatan/useJabatan";
 import { usePenandatangan } from "@/modules/penandatangan/usePenandatangan";
 import { useSbm } from "@/modules/sbm/useSbm";
@@ -14,6 +13,7 @@ import { useSppd } from "@/modules/sppd/useSppd";
 import { useDipa } from "@/modules/dipa/useDipa";
 import { NotaDinasTable } from "@/modules/nota-dinas/components/NotaDinasTable";
 import { NotaDinasForm } from "@/modules/nota-dinas/components/NotaDinasForm";
+import { NotaDinasPrintSheet } from "@/modules/nota-dinas/components/NotaDinasPrintSheet";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -27,17 +27,9 @@ import {
   NotaDinas,
   type NotaDinasRevision,
 } from "@/modules/nota-dinas/nota-dinas.schema";
-import {
-  getLampiranCostLines,
-  type LampiranCostLine,
-} from "@/modules/nota-dinas/nota-dinas-calculation";
 import type { NotaDinasTravelConflict } from "@/modules/nota-dinas/nota-dinas.service";
 import { getDipaBudgetAvailability } from "@/modules/nota-dinas/nota-dinas-budget";
-import {
-  TemplateFooter,
-  TemplateHeader,
-  useTemplateDocumentStyle,
-} from "@/components/document/DocumentTemplate";
+import { useTemplateDocumentStyle } from "@/components/document/DocumentTemplate";
 import { PrintExportActions } from "@/components/ui/print-export-actions";
 import { PrintPageSetup } from "@/components/ui/print-preview";
 import { useActivityStore } from "@/stores/activity.store";
@@ -68,21 +60,6 @@ const normalizeName = (value: unknown) =>
 
 const normalizeNip = (value: unknown) =>
   String(value || "").replace(/\D/g, "");
-
-const getPrintableCostColumns = (item: NotaDinas): LampiranCostLine[] => {
-  const columns = new Map<LampiranCostLine["key"], LampiranCostLine>();
-  const list = Array.isArray(item.lampiran) ? item.lampiran : [];
-  list.forEach((row) => {
-    if (row && typeof row === "object") {
-      getLampiranCostLines(row, item.jenis).forEach((line) => {
-        if (line && line.subtotal > 0 && !columns.has(line.key)) {
-          columns.set(line.key, line);
-        }
-      });
-    }
-  });
-  return Array.from(columns.values());
-};
 
 export default function NotaDinasPage() {
   const { user, hasPermission } = useAuth();
@@ -596,26 +573,6 @@ export default function NotaDinasPage() {
     );
   };
 
-  const getPegawaiNameAndNip = (id: string) => {
-    const p = pegawais.find((x) => x.id === id);
-    return p ? `${p.nama} / NIP. ${p.nip || "-"}` : "-";
-  };
-
-  const getPegawaiJabatan = (id: string) => {
-    const p = pegawais.find((x) => x.id === id);
-    if (!p) return "-";
-    const j = jabatans.find((x) => x.id === p.jabatanId);
-    return j ? j.nama : "-";
-  };
-
-  const getPenandatanganDetail = (id: string, item?: NotaDinas | null) => {
-    if (item?.penandatanganSnapshot) {
-      return snapshotToPenandatangan(item.penandatanganSnapshot);
-    }
-    const p = penandatangans.find((x) => x.id === id);
-    return p ? p : null;
-  };
-
   const formatRupiah = (val: number) => {
     return new Intl.NumberFormat("id-ID", {
       style: "currency",
@@ -623,10 +580,6 @@ export default function NotaDinasPage() {
       minimumFractionDigits: 0,
     }).format(val);
   };
-
-  const previewCostColumns = previewItem
-    ? getPrintableCostColumns(previewItem)
-    : [];
 
   return (
     <div className="space-y-6">
@@ -1028,209 +981,14 @@ export default function NotaDinasPage() {
               </div>
             )}
 
-            {/* Kop Surat Resmi */}
-            <TemplateHeader />
-
-            {/* Judul Nota Dinas */}
-            <div className="text-center space-y-1">
-              <h3 className="text-base font-bold underline tracking-wider uppercase">
-                NOTA DINAS
-              </h3>
-              <p className="text-xs font-mono">Nomor: {previewItem.nomor}</p>
-            </div>
-
-            {/* Memo Headers */}
-            <div className="grid grid-cols-12 gap-x-2 gap-y-2 text-xs border-b border-black pb-4">
-              <div className="col-span-2 font-bold">Kepada</div>
-              <div className="col-span-10">: {previewItem.kepada}</div>
-
-              <div className="col-span-2 font-bold">Dari</div>
-              <div className="col-span-10">: {previewItem.dari}</div>
-
-              <div className="col-span-2 font-bold">Tanggal</div>
-              <div className="col-span-10">
-                : {formatTanggal(previewItem.tanggal)}
-              </div>
-
-              <div className="col-span-2 font-bold">Sifat</div>
-              <div className="col-span-10">: {previewItem.sifat}</div>
-
-              <div className="col-span-2 font-bold">Perihal</div>
-              <div className="col-span-10 font-bold uppercase">
-                : {previewItem.perihal}
-              </div>
-
-              {previewItem.tembusan && (
-                <>
-                  <div className="col-span-2 font-bold">Tembusan</div>
-                  <div className="col-span-10">: {previewItem.tembusan}</div>
-                </>
-              )}
-            </div>
-
-            {/* Isi Ringkasan */}
-            <div className="text-xs leading-relaxed space-y-4 min-h-[100px] text-justify whitespace-pre-line">
-              {previewItem.isi}
-            </div>
-
-            {/* Lampiran Personil & Anggaran (Tabel Resmi) */}
-            <div className="space-y-2">
-              <div className="text-xs font-bold uppercase">
-                <h4>Lampiran Rincian Personil & Anggaran</h4>
-                <p className="normal-case">
-                  Sumber Anggaran :{" "}
-                  {dipas.find((dipa) => dipa.id === previewItem.dipaId)
-                    ?.kodeDipa ?? "-"}
-                </p>
-              </div>
-              <div className="overflow-x-auto print:overflow-visible">
-                <table className="w-full border-collapse border border-black text-[9px] nota-dinas-print-table">
-                  <thead>
-                    <tr className="bg-gray-100">
-                      <th className="border border-black p-1.5 text-center w-8">
-                        No
-                      </th>
-                      <th className="border border-black p-1.5 text-center">
-                        Nama / NIP
-                      </th>
-                      <th className="border border-black p-1.5 text-center">
-                        Jabatan
-                      </th>
-                      {previewCostColumns.map((column) => (
-                        <th
-                          key={column.key}
-                          className="border border-black p-1.5 text-center"
-                        >
-                          {column.label}
-                        </th>
-                      ))}
-                      <th className="border border-black p-1.5 text-center w-28">
-                        Total Biaya
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortByPegawaiOrder(
-                      previewItem.lampiran || [],
-                      (item) => item.pegawaiId,
-                      pegawais,
-                    ).map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="border border-black p-1.5 text-center">
-                          {idx + 1}
-                        </td>
-                        <td className="border border-black p-1.5 font-bold">
-                          {getPegawaiNameAndNip(item.pegawaiId)}
-                        </td>
-                        <td className="border border-black p-1.5">
-                          {getPegawaiJabatan(item.pegawaiId)}
-                        </td>
-                        {previewCostColumns.map((column) => {
-                          const line = getLampiranCostLines(
-                            item,
-                            previewItem.jenis,
-                          ).find((candidate) => candidate.key === column.key);
-                          return (
-                            <td
-                              key={column.key}
-                              className="border border-black p-1.5 text-right"
-                            >
-                              {line && line.subtotal > 0 ? (
-                                <div className="space-y-0.5">
-                                  <div>{formatRupiah(line.rate)}</div>
-                                  <div>
-                                    × {line.quantity} {line.unit}
-                                  </div>
-                                  <div className="font-bold">
-                                    = {formatRupiah(line.subtotal)}
-                                  </div>
-                                </div>
-                              ) : null}
-                            </td>
-                          );
-                        })}
-                        <td className="border border-black p-1.5 text-right font-bold">
-                          {formatRupiah(item.total)}
-                        </td>
-                      </tr>
-                    ))}
-                    <tr className="bg-gray-50 font-bold">
-                      <td
-                        colSpan={3 + previewCostColumns.length}
-                        className="border border-black p-2 text-right uppercase"
-                      >
-                        Total Anggaran:
-                      </td>
-                      <td className="border border-black p-2 text-right text-primary">
-                        {formatRupiah(previewItem.totalBiaya)}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Paraf & Tanda Tangan */}
-            <div className="pt-8">
-              <div className="flex items-end justify-between gap-6">
-                <table className="w-80 border-collapse border border-black text-[9px] nota-dinas-paraf-table">
-                  <thead>
-                    <tr>
-                      <th className="border border-black p-1 text-center">
-                        Jabatan
-                      </th>
-                      <th className="border border-black p-1 text-center">
-                        Paraf
-                      </th>
-                      <th className="border border-black p-1 text-center">
-                        Tanggal
-                      </th>
-                      <th className="border border-black p-1 text-center">
-                        Keterangan
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {["Sekretaris (KPA)", "PPK", "PPSPM"].map((jabatan) => (
-                      <tr key={jabatan}>
-                        <td className="border border-black p-1 h-6">
-                          {jabatan}
-                        </td>
-                        <td className="border border-black p-1 h-6" />
-                        <td className="border border-black p-1 h-6" />
-                        <td className="border border-black p-1 h-6" />
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <div className="w-72 space-y-16 text-center text-xs">
-                  <div className="space-y-1">
-                    <p className="font-bold">
-                      {getPenandatanganDetail(
-                        previewItem.penandatanganId,
-                        previewItem,
-                      )?.jabatanPenandatangan || previewItem.dari || "-"}
-                    </p>
-                  </div>
-                  <div className="space-y-0.5">
-                    <p className="font-extrabold underline uppercase">
-                      {getPenandatanganDetail(
-                        previewItem.penandatanganId,
-                        previewItem,
-                      )?.nama || "-"}
-                    </p>
-                    <p className="text-gray-500 font-mono text-[10px]">
-                      NIP.{" "}
-                      {getPenandatanganDetail(
-                        previewItem.penandatanganId,
-                        previewItem,
-                      )?.nip || "-"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <TemplateFooter />
+            {/* Pratinjau Dokumen Resmi Nota Dinas */}
+            <NotaDinasPrintSheet
+              item={previewItem}
+              pegawais={pegawais}
+              jabatans={jabatans}
+              dipas={dipas}
+              penandatangans={penandatangans}
+            />
           </div>
         </div>
       )}

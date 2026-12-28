@@ -12,9 +12,12 @@ import { ApprovalDetail } from "@/modules/approval/components/ApprovalDetail";
 import { ApprovalTable } from "@/modules/approval/components/ApprovalTable";
 import type { ApprovalDecision } from "@/modules/approval/approval.schema";
 import { useApproval } from "@/modules/approval/useApproval";
+import { useDipa } from "@/modules/dipa/useDipa";
 import { useJabatan } from "@/modules/jabatan/useJabatan";
 import { useNotaDinas } from "@/modules/nota-dinas/useNotaDinas";
+import { usePangkat } from "@/modules/pangkat/usePangkat";
 import { usePegawai } from "@/modules/pegawai/usePegawai";
+import { usePenandatangan } from "@/modules/penandatangan/usePenandatangan";
 import { useSppd } from "@/modules/sppd/useSppd";
 import { useSpt } from "@/modules/spt/useSpt";
 
@@ -25,6 +28,9 @@ export default function ApprovalPage() {
   const approval = useApproval();
   const { items: pegawais } = usePegawai();
   const { items: jabatans } = useJabatan();
+  const { items: pangkats } = usePangkat();
+  const { items: dipas } = useDipa();
+  const { items: penandatangans } = usePenandatangan();
   const { items: notas } = useNotaDinas();
   const { items: spts } = useSpt();
   const { items: sppds } = useSppd();
@@ -204,6 +210,9 @@ export default function ApprovalPage() {
         item={approval.selected}
         pegawais={pegawais}
         jabatans={jabatans}
+        pangkats={pangkats}
+        dipas={dipas}
+        penandatangans={penandatangans}
         notas={notas}
         spts={spts}
         sppds={sppds}

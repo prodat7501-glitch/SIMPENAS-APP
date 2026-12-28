@@ -1,18 +1,32 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle, FileDiff, FileText, RotateCcw, Users } from "lucide-react";
+import {
+  CheckCircle,
+  FileCheck2,
+  FileDiff,
+  FileText,
+  ListChecks,
+  RotateCcw,
+  Users,
+} from "lucide-react";
 import { useForm } from "react-hook-form";
+import { useTemplateDocumentStyle } from "@/components/document/DocumentTemplate";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { formatTableDate } from "@/lib/formatters";
+import type { DIPA } from "@/modules/dipa/dipa.schema";
 import type { Jabatan } from "@/modules/jabatan/jabatan.schema";
+import { NotaDinasPrintSheet } from "@/modules/nota-dinas/components/NotaDinasPrintSheet";
 import type { NotaDinas } from "@/modules/nota-dinas/nota-dinas.schema";
 import { notaDinasService } from "@/modules/nota-dinas/nota-dinas.service";
+import type { Pangkat } from "@/modules/pangkat/pangkat.schema";
 import type { Pegawai } from "@/modules/pegawai/pegawai.schema";
+import type { Penandatangan } from "@/modules/penandatangan/penandatangan.schema";
 import type { Sppd } from "@/modules/sppd/sppd.schema";
+import { SptPrintSheet } from "@/modules/spt/components/SptPrintSheet";
 import type { Spt } from "@/modules/spt/spt.schema";
 import { sortByPegawaiOrder } from "@/modules/pegawai/pegawai-order";
 import {
@@ -29,6 +43,9 @@ export function ApprovalDetail({
   item,
   pegawais,
   jabatans,
+  pangkats = [],
+  dipas = [],
+  penandatangans = [],
   notas = [],
   spts = [],
   sppds = [],
@@ -40,6 +57,9 @@ export function ApprovalDetail({
   item: ApprovalItem | null;
   pegawais: Pegawai[];
   jabatans: Jabatan[];
+  pangkats?: Pangkat[];
+  dipas?: DIPA[];
+  penandatangans?: Penandatangan[];
   notas?: NotaDinas[];
   spts?: Spt[];
   sppds?: Sppd[];
@@ -48,6 +68,13 @@ export function ApprovalDetail({
   onClose: () => void;
   onSubmit: (data: ApprovalDecision) => Promise<void>;
 }) {
+  const [viewMode, setViewMode] = useState<"document" | "summary">("document");
+  const templateStyle = useTemplateDocumentStyle();
+  const sptTemplateStyle = {
+    ...templateStyle,
+    fontFamily: "Tahoma, Geneva, sans-serif",
+    fontSize: "12pt",
+  };
   const {
     register,
     handleSubmit,
@@ -264,7 +291,69 @@ export function ApprovalDetail({
             );
           })()}
 
-        {item.documentType === "SPT" ? (
+        {/* Bar beralih tampilan: default Dokumen Resmi seperti fisik cetak */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Badge variant="outline" className="font-bold text-xs">
+              {item.documentType}
+            </Badge>
+            <span className="font-mono font-bold text-foreground">
+              {item.nomor}
+            </span>
+          </div>
+          <div className="inline-flex rounded-xl border border-border bg-muted/60 p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("document")}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${viewMode === "document"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+                }`}
+            >
+              <FileCheck2 className="h-3.5 w-3.5" /> Dokumen Resmi
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("summary")}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${viewMode === "summary"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+                }`}
+            >
+              <ListChecks className="h-3.5 w-3.5" /> Ringkasan Data
+            </button>
+          </div>
+        </div>
+
+        {viewMode === "document" ? (
+          <div className="overflow-x-auto rounded-2xl border border-border bg-slate-200/75 p-3 sm:p-6 dark:bg-slate-900/60">
+            <div
+              style={
+                item.documentType === "SPT" ? sptTemplateStyle : templateStyle
+              }
+              className={`mx-auto w-full max-w-[215mm] rounded-sm border border-slate-300 bg-white text-black shadow-xl ${item.documentType === "SPT" ? "spt-print-document" : ""
+                }`}
+            >
+              {item.documentType === "SPT" ? (
+                <SptPrintSheet
+                  item={item}
+                  pegawais={pegawais}
+                  jabatans={jabatans}
+                  pangkats={pangkats}
+                  penandatangans={penandatangans}
+                />
+              ) : (
+                <NotaDinasPrintSheet
+                  item={item}
+                  pegawais={pegawais}
+                  jabatans={jabatans}
+                  dipas={dipas}
+                  penandatangans={penandatangans}
+                />
+              )}
+            </div>
+          </div>
+        ) : item.documentType === "SPT" ? (
           <>
             <Section
               title="Menimbang"
