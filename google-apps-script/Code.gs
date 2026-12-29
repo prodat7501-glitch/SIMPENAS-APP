@@ -1873,7 +1873,7 @@ function ensureSheetHeaders(sheet, expectedHeaders) {
     sheet.getRange(1, 1, 1, expectedHeaders.length).setValues([expectedHeaders]);
     sheet.getRange(1, 1, 1, expectedHeaders.length).setFontWeight("bold").setBackground("#1e293b").setFontColor("#ffffff");
     sheet.setFrozenRows(1);
-    return;
+    return getHeaders(sheet);
   }
   var currentHeaders = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var missing = [];
@@ -1886,6 +1886,7 @@ function ensureSheetHeaders(sheet, expectedHeaders) {
     sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
     sheet.getRange(1, lastCol + 1, 1, missing.length).setFontWeight("bold").setBackground("#1e293b").setFontColor("#ffffff");
   }
+  return getHeaders(sheet);
 }
 
 function getHeaders(sheet) {
