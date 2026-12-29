@@ -11,6 +11,10 @@ import { useSpt } from "@/modules/spt/useSpt";
 import { useSppd } from "@/modules/sppd/useSppd";
 import { usePegawai } from "@/modules/pegawai/usePegawai";
 import { sortByPegawaiOrder } from "@/modules/pegawai/pegawai-order";
+import {
+  buildArsipSpjFileName,
+  getArsipSpjFolderName,
+} from "@/modules/arsip-spj/arsip-spj.service";
 import { useArsipSpj } from "@/modules/arsip-spj/useArsipSpj";
 import type { ArsipSpjRow } from "@/modules/arsip-spj/arsip-spj.types";
 import { ArsipSpjTable } from "@/modules/arsip-spj/components/ArsipSpjTable";
@@ -48,31 +52,51 @@ export default function ArsipSpjPage() {
       .filter((nota) => Boolean(nota.id))
       .map((nota) => {
         const relatedSpts = spts.filter((spt) => spt.notaDinasId === nota.id);
+        const primarySpt = relatedSpts[0];
         const relatedSptIds = new Set(
           relatedSpts.map((spt) => spt.id).filter(Boolean),
         );
         const relatedSppds = sppds.filter((sppd) =>
           relatedSptIds.has(sppd.sptId),
         );
+        const primarySppd = relatedSppds[0];
         const personilIds = Array.from(
           new Set(nota.lampiran.map((item) => item.pegawaiId)),
         );
+        const nomorSptList = Array.from(
+          new Set(relatedSpts.map((item) => item.nomor).filter(Boolean)),
+        );
+        const tanggalSpt = primarySpt?.tanggalMulai || nota.tanggal || "";
+        const namaKegiatan =
+          nota.perihal ||
+          primarySpt?.untuk?.[0]?.text ||
+          primarySppd?.maksud ||
+          "Kegiatan";
+        const lokasiPerjalanan =
+          nota.lokasiTujuan || primarySppd?.tempatTujuan || "Lokasi";
+        const folderName = getArsipSpjFolderName(tanggalSpt);
+        const suggestedFileName = buildArsipSpjFileName({
+          nomorSpt: nomorSptList[0] || nota.nomor,
+          tanggalSpt,
+          namaKegiatan,
+          lokasiPerjalanan,
+        });
+
         return {
           notaDinasId: nota.id!,
           nomorNotaDinas: nota.nomor,
-          nomorSpt: Array.from(
-            new Set(relatedSpts.map((item) => item.nomor).filter(Boolean)),
-          ),
+          nomorSpt: nomorSptList,
           nomorSppd: Array.from(
             new Set(relatedSppds.map((item) => item.nomor).filter(Boolean)),
           ),
-          personil: sortByPegawaiOrder(
-            personilIds,
-            (id) => id,
-            pegawais,
-          ).map(
+          tanggalSpt,
+          namaKegiatan,
+          lokasiPerjalanan,
+          personil: sortByPegawaiOrder(personilIds, (id) => id, pegawais).map(
             (id) => pegawais.find((pegawai) => pegawai.id === id)?.nama ?? id,
           ),
+          folderName,
+          suggestedFileName,
           arsip: archiveByNota.get(nota.id!),
         };
       })
@@ -87,6 +111,9 @@ export default function ArsipSpjPage() {
       ...row.nomorSpt,
       ...row.nomorSppd,
       ...row.personil,
+      row.namaKegiatan,
+      row.lokasiPerjalanan,
+      row.folderName,
     ].some((value) => value.toLowerCase().includes(needle));
   });
 
@@ -102,18 +129,27 @@ export default function ArsipSpjPage() {
 
   const handleUpload = async (file: File) => {
     if (!selectedRow || !canUpload) return;
-    await upload({
+    const saved = await upload({
       notaDinasId: selectedRow.notaDinasId,
       file,
-      diunggahOleh: user?.name ?? "Bagian Keuangan",
+      diunggahOleh: user?.name ?? "Sub Bagian Keuangan",
+      nomorSpt: selectedRow.nomorSpt[0] || selectedRow.nomorNotaDinas,
+      tanggalSpt: selectedRow.tanggalSpt,
+      namaKegiatan: selectedRow.namaKegiatan,
+      lokasiPerjalanan: selectedRow.lokasiPerjalanan,
+      existingDriveFileId: selectedRow.arsip?.driveFileId,
+      existingArchiveId: selectedRow.arsip?.id,
     });
-    addToast("Dokumen fisik SPJ berhasil disimpan", "success");
+    addToast(
+      `Arsip PDF berhasil disimpan ke folder ${saved.folderName || selectedRow.folderName}.`,
+      "success",
+    );
     setSelectedRow(null);
   };
 
   const handleDownload = async (row: ArsipSpjRow) => {
     try {
-      await download(row.notaDinasId);
+      await download(row.notaDinasId, row.arsip);
     } catch (downloadError) {
       addToast(
         downloadError instanceof Error
@@ -133,7 +169,8 @@ export default function ArsipSpjPage() {
             <h1 className="text-2xl font-black">Arsip SPJ</h1>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Arsip PDF dokumen fisik perjalanan dinas yang telah ditandatangani.
+            Arsip PDF hasil scan dokumen fisik SPJ (maks. 2 MB), otomatis
+            tersimpan per folder Tahun-Bulan.
           </p>
         </div>
         <div className="relative w-full sm:w-80">
@@ -141,7 +178,7 @@ export default function ArsipSpjPage() {
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Cari nomor atau personil..."
+            placeholder="Cari nomor, kegiatan, lokasi, atau personil..."
             className="pl-9"
           />
         </div>

@@ -1,6 +1,13 @@
 "use client";
 
-import { Download, FileCheck2, FileUp } from "lucide-react";
+import {
+  Download,
+  ExternalLink,
+  FileCheck2,
+  FileUp,
+  FolderOpen,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -43,7 +50,7 @@ export function ArsipSpjTable({
 
   return (
     <TableContainer>
-      <Table className="min-w-[1120px]">
+      <Table className="min-w-[1160px]">
         <TableHeader>
           <TableRow>
             <TableHead className="w-14 text-center">No.</TableHead>
@@ -51,18 +58,20 @@ export function ArsipSpjTable({
             <TableHead>Nomor SPT</TableHead>
             <TableHead>Nomor SPPD</TableHead>
             <TableHead>Personil yang Ditugaskan</TableHead>
-            <TableHead className="w-64 text-center">Aksi Arsip PDF</TableHead>
+            <TableHead className="w-72 text-center">Aksi Arsip PDF</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.map((row, index) => (
             <TableRow key={row.notaDinasId}>
               <TableCell className="text-center">{index + 1}</TableCell>
-              <TableCell className="font-bold">{row.nomorNotaDinas}</TableCell>
-              <TableCell>
+              <TableCell className="font-bold font-mono text-xs">
+                {row.nomorNotaDinas}
+              </TableCell>
+              <TableCell className="font-mono text-xs">
                 {row.nomorSpt.length > 0 ? row.nomorSpt.join(", ") : "-"}
               </TableCell>
-              <TableCell>
+              <TableCell className="font-mono text-xs">
                 {row.nomorSppd.length > 0 ? row.nomorSppd.join(", ") : "-"}
               </TableCell>
               <TableCell>
@@ -77,7 +86,7 @@ export function ArsipSpjTable({
                 )}
               </TableCell>
               <TableCell>
-                <div className="flex flex-wrap justify-center gap-2">
+                <div className="flex flex-wrap justify-center gap-1.5">
                   {canUpload && (
                     <Button
                       size="sm"
@@ -87,6 +96,17 @@ export function ArsipSpjTable({
                       <FileUp />
                       {row.arsip ? "Ganti PDF" : "Upload PDF"}
                     </Button>
+                  )}
+                  {row.arsip?.urlFile && (
+                    <a
+                      href={row.arsip.urlFile}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Lihat
+                    </a>
                   )}
                   {row.arsip && (
                     <Button
@@ -100,11 +120,28 @@ export function ArsipSpjTable({
                   )}
                 </div>
                 {row.arsip ? (
-                  <div className="mt-2 text-center text-[10px] text-muted-foreground">
-                    <p className="truncate" title={row.arsip.namaFile}>
-                      {row.arsip.namaFile} · {formatSize(row.arsip.ukuranFile)}
+                  <div className="mt-2 space-y-1 text-center text-[10px] text-muted-foreground">
+                    {row.arsip.folderName && (
+                      <div className="flex justify-center">
+                        <Badge
+                          variant="outline"
+                          className="gap-1 px-1.5 py-0 font-mono text-[10px]"
+                        >
+                          <FolderOpen className="h-2.5 w-2.5 text-primary" />
+                          {row.arsip.folderName}
+                        </Badge>
+                      </div>
+                    )}
+                    <p
+                      className="max-w-[260px] truncate mx-auto font-mono"
+                      title={row.arsip.namaFile}
+                    >
+                      {row.arsip.namaFile}
                     </p>
-                    <p>{formatTableDateTime(row.arsip.diunggahPada)}</p>
+                    <p>
+                      {formatSize(row.arsip.ukuranFile)} ·{" "}
+                      {formatTableDateTime(row.arsip.diunggahPada)}
+                    </p>
                   </div>
                 ) : (
                   <p className="mt-2 text-center text-[10px] text-muted-foreground">

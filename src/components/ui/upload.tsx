@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 interface UploadProps {
   onFileSelect?: (files: File[]) => void;
+  onFileRejected?: (message: string) => void;
   accept?: string;
   multiple?: boolean;
   className?: string;
@@ -23,6 +24,7 @@ interface UploadingFile {
 
 export function Upload({
   onFileSelect,
+  onFileRejected,
   accept,
   multiple = false,
   className,
@@ -75,7 +77,21 @@ export function Upload({
     const selected: File[] = [];
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      if (maxSizeMb && file.size > maxSizeMb * 1024 * 1024) continue;
+      if (maxSizeMb && file.size > maxSizeMb * 1024 * 1024) {
+        onFileRejected?.(
+          `Ukuran file "${file.name}" (${(file.size / 1024 / 1024).toFixed(2)} MB) melebihi batas maksimal ${maxSizeMb} MB.`,
+        );
+        continue;
+      }
+      if (
+        accept &&
+        accept.includes("pdf") &&
+        file.type !== "application/pdf" &&
+        !file.name.toLowerCase().endsWith(".pdf")
+      ) {
+        onFileRejected?.(`File "${file.name}" wajib berformat PDF.`);
+        continue;
+      }
       selected.push(file);
       simulateUpload(file);
     }

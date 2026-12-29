@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useActivityStore } from "@/stores/activity.store";
 import { SPPD_QUERY_KEY } from "@/modules/sppd/sppd.constants";
 import { sppdService } from "@/modules/sppd/sppd.service";
+import type { ArsipSpj } from "./arsip-spj.schema";
 import { arsipSpjService } from "./arsip-spj.service";
 import type { UploadArsipSpjInput } from "./arsip-spj.types";
 
@@ -29,13 +30,32 @@ export function useArsipSpj() {
       addActivity({
         action: "Update",
         module: "Arsip SPJ",
-        description: `Mengunggah arsip fisik untuk Nota Dinas ${archive.notaDinasId}`,
+        description: `Mengunggah arsip PDF ${archive.namaFile}${archive.folderName ? ` ke folder ${archive.folderName}` : ""}`,
         user: archive.diunggahOleh,
       });
     },
   });
 
-  const download = async (notaDinasId: string) => {
+  const download = async (notaDinasId: string, archive?: ArsipSpj) => {
+    const driveUrl = archive?.downloadUrl || archive?.urlFile;
+    if (driveUrl) {
+      const anchor = document.createElement("a");
+      anchor.href = driveUrl;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      if (archive?.namaFile) anchor.download = archive.namaFile;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      addActivity({
+        action: "Export",
+        module: "Arsip SPJ",
+        description: `Mengunduh ${archive?.namaFile ?? "arsip SPJ"}`,
+        user: archive?.diunggahOleh ?? "Pengguna",
+      });
+      return;
+    }
+
     const record = await arsipSpjService.getFile(notaDinasId);
     const url = URL.createObjectURL(record.file);
     const anchor = document.createElement("a");

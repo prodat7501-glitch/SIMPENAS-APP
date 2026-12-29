@@ -71,7 +71,7 @@ var SCHEMA_DEFINITIONS = {
     "id", "document_type", "document_id", "nomor_dokumen", "status", "action", "from_status", "to_status", "catatan", "note", "approver", "user_id", "user_name", "recipient_pegawai_id", "tanggal", "created_at", "updated_at"
   ],
   arsip_spj: [
-    "id", "sppd_id", "nomor_sppd", "nama_file", "file_size", "url_file", "hash_file", "uploaded_by", "created_at"
+    "id", "nota_dinas_id", "sppd_id", "nomor_sppd", "nomor_spt", "tanggal_spt", "nama_kegiatan", "lokasi_perjalanan", "folder_name", "folder_id", "drive_file_id", "nama_file", "file_size", "url_file", "download_url", "hash_file", "uploaded_by", "created_at", "updated_at", "data_json"
   ],
   log_aktivitas: [
     "id", "user_id", "user_name", "action", "module", "description", "ip_address", "created_at"
@@ -649,6 +649,11 @@ function doPost(e) {
     if (route.resource === "pengaturan-penomoran" && route.subPath === "ambil-nomor") {
       return jsonResponse(handleAmbilNomor(data));
     }
+
+    // 4b. Upload Arsip SPJ PDF (maks. 2 MB) ke Google Drive Folder ESPINAS_ARSIP_SPJ / YYYY-MM
+    if ((route.resource === "arsip-spj" || route.resource === "arsip_spj") && route.subPath === "upload-drive") {
+      return jsonResponse(handleUploadArsipSpj(data, userId));
+    }
     
     // 5. Dashboard Stats
     if (route.resource === "stats" && route.subPath === "dashboard") {
@@ -1088,6 +1093,182 @@ function saveFileToDriveIfBase64(fileObj) {
       dataUrl: "",
       data_url: ""
     };
+  }
+}
+
+/**
+ * Upload PDF Arsip SPJ (maks. 2 MB) ke Google Drive:
+ * ESPINAS_ARSIP_SPJ / <YYYY-MM> / <NomorSPT>_<TanggalSPT>_<NamaKegiatan>_<LokasiPerjalanan>.pdf
+ */
+function sanitizeDriveFilePart(value, maxLen, fallback) {
+  var cleaned = String(value || "")
+    .replace(/[\\/:*?"<>|\r\n\t]+/g, "-")
+    .replace(/\s+/g, " ")
+    .replace(/-+/g, "-")
+    .replace(/^[-\s_.]+|[-\s_.]+$/g, "")
+    .trim();
+  if (!cleaned) return fallback;
+  if (cleaned.length > maxLen) return cleaned.substring(0, maxLen).trim();
+  return cleaned;
+}
+
+function getOrCreateChildFolder(parentFolder, folderName) {
+  var iter = parentFolder.getFoldersByName(folderName);
+  return iter.hasNext() ? iter.next() : parentFolder.createFolder(folderName);
+}
+
+function handleUploadArsipSpj(data, userId) {
+  if (!data || typeof data !== "object") {
+    return { success: false, message: "Payload upload arsip SPJ tidak valid." };
+  }
+
+  var notaDinasId = String(data.notaDinasId || data.nota_dinas_id || "").trim();
+  var dUrl = String(data.dataUrl || data.data_url || "").trim();
+  if (!notaDinasId) {
+    return { success: false, message: "ID Nota Dinas wajib diisi." };
+  }
+  if (!dUrl || dUrl.indexOf("data:") !== 0) {
+    return { success: false, message: "File PDF tidak ditemukan pada permintaan upload." };
+  }
+
+  var commaIdx = dUrl.indexOf(",");
+  if (commaIdx === -1) {
+    return { success: false, message: "Format data file PDF tidak valid." };
+  }
+  var b64Data = dUrl.substring(commaIdx + 1);
+  var decoded = Utilities.base64Decode(b64Data);
+  var maxBytes = 2 * 1024 * 1024;
+  if (decoded.length <= 0) {
+    return { success: false, message: "File PDF yang diunggah kosong." };
+  }
+  if (decoded.length > maxBytes) {
+    return { success: false, message: "Ukuran file PDF maksimal 2 MB." };
+  }
+
+  var rawTanggal = String(data.tanggalSpt || data.tanggal_spt || "").trim();
+  var dateMatch = rawTanggal.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  var tanggalIso = dateMatch
+    ? dateMatch[1] + "-" + ("0" + dateMatch[2]).slice(-2) + "-" + ("0" + dateMatch[3]).slice(-2)
+    : Utilities.formatDate(new Date(), "Asia/Makassar", "yyyy-MM-dd");
+  var folderName = tanggalIso.substring(0, 7); // Tahun-Bulan (YYYY-MM)
+
+  var nomorSptPart = sanitizeDriveFilePart(data.nomorSpt || data.nomor_spt || "TanpaNomorSPT", 45, "TanpaNomorSPT");
+  var kegiatanPart = sanitizeDriveFilePart(data.namaKegiatan || data.nama_kegiatan || "Kegiatan", 60, "Kegiatan");
+  var lokasiPart = sanitizeDriveFilePart(data.lokasiPerjalanan || data.lokasi_perjalanan || "Lokasi", 45, "Lokasi");
+  var finalFileName = nomorSptPart + "_" + tanggalIso + "_" + kegiatanPart + "_" + lokasiPart + ".pdf";
+
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(25000);
+
+    // 1. Siapkan folder induk ESPINAS_ARSIP_SPJ & subfolder Tahun-Bulan
+    var rootName = "ESPINAS_ARSIP_SPJ";
+    var rootIter = DriveApp.getFoldersByName(rootName);
+    var rootFolder = rootIter.hasNext() ? rootIter.next() : DriveApp.createFolder(rootName);
+    var monthFolder = getOrCreateChildFolder(rootFolder, folderName);
+
+    // 2. Cek apakah sudah ada arsip lama untuk Nota Dinas ini
+    var sheet = getOrCreateSheet("arsip_spj");
+    var headers = ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.arsip_spj);
+    var existingRowIndex = -1;
+    var existingObj = null;
+    var lastRow = sheet.getLastRow();
+    if (lastRow > 1) {
+      var values = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+      for (var i = 0; i < values.length; i++) {
+        var rowObj = rowValuesToObject(values[i], headers);
+        if (String(rowObj.nota_dinas_id || rowObj.notaDinasId || "") === notaDinasId) {
+          existingRowIndex = i + 2;
+          existingObj = rowObj;
+          break;
+        }
+      }
+    }
+
+    // 3. Hapus ke sampah file Drive lama jika sedang mengganti PDF
+    var oldDriveId = String(
+      data.existingDriveFileId ||
+      data.existing_drive_file_id ||
+      (existingObj ? (existingObj.drive_file_id || existingObj.driveFileId || "") : "")
+    ).trim();
+    if (oldDriveId) {
+      try {
+        DriveApp.getFileById(oldDriveId).setTrashed(true);
+      } catch (errTrash) {}
+    }
+
+    // 4. Unggah PDF baru ke subfolder Tahun-Bulan
+    var blob = Utilities.newBlob(decoded, "application/pdf", finalFileName);
+    var createdFile = monthFolder.createFile(blob);
+    try {
+      createdFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (errShare) {}
+
+    var fileId = createdFile.getId();
+    var viewUrl = "https://drive.google.com/file/d/" + fileId + "/preview";
+    var downloadUrl = "https://drive.google.com/uc?export=download&id=" + fileId;
+    var nowIso = new Date().toISOString();
+    var archiveId = String(
+      (existingObj && existingObj.id) ||
+      data.id ||
+      ("arsip-spj-" + notaDinasId)
+    );
+    var uploadedBy = String(data.diunggahOleh || data.uploaded_by || userId || "Sub Bagian Keuangan");
+
+    var savedRecord = {
+      id: archiveId,
+      nota_dinas_id: notaDinasId,
+      notaDinasId: notaDinasId,
+      sppd_id: String(data.sppdId || data.sppd_id || ""),
+      nomor_sppd: String(data.nomorSppd || data.nomor_sppd || ""),
+      nomor_spt: String(data.nomorSpt || data.nomor_spt || ""),
+      nomorSpt: String(data.nomorSpt || data.nomor_spt || ""),
+      tanggal_spt: tanggalIso,
+      tanggalSpt: tanggalIso,
+      nama_kegiatan: String(data.namaKegiatan || data.nama_kegiatan || ""),
+      namaKegiatan: String(data.namaKegiatan || data.nama_kegiatan || ""),
+      lokasi_perjalanan: String(data.lokasiPerjalanan || data.lokasi_perjalanan || ""),
+      lokasiPerjalanan: String(data.lokasiPerjalanan || data.lokasi_perjalanan || ""),
+      folder_name: folderName,
+      folderName: folderName,
+      folder_id: monthFolder.getId(),
+      drive_file_id: fileId,
+      driveFileId: fileId,
+      nama_file: finalFileName,
+      namaFile: finalFileName,
+      file_size: decoded.length,
+      ukuranFile: decoded.length,
+      tipeFile: "application/pdf",
+      url_file: viewUrl,
+      urlFile: viewUrl,
+      download_url: downloadUrl,
+      downloadUrl: downloadUrl,
+      uploaded_by: uploadedBy,
+      diunggahOleh: uploadedBy,
+      created_at: (existingObj && existingObj.created_at) ? existingObj.created_at : nowIso,
+      updated_at: nowIso,
+      diunggahPada: nowIso
+    };
+
+    var rowArr = objectToRowValues(savedRecord, headers);
+    if (existingRowIndex > 1) {
+      sheet.getRange(existingRowIndex, 1, 1, headers.length).setValues([rowArr]);
+    } else {
+      sheet.appendRow(rowArr);
+    }
+
+    return {
+      success: true,
+      message: "Dokumen arsip SPJ berhasil disimpan.",
+      data: savedRecord
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: "Gagal mengunggah PDF ke penyimpanan Drive: " + err.toString()
+    };
+  } finally {
+    try { lock.releaseLock(); } catch (eLock) {}
   }
 }
 
@@ -2000,6 +2181,22 @@ function rowValuesToObject(rowValues, headers) {
   if (obj.event_key !== undefined && !obj.eventKey) obj.eventKey = obj.event_key;
   if (obj.created_at !== undefined && !obj.createdAt) obj.createdAt = obj.created_at;
   if (!obj.type) obj.type = "info";
+
+  // Kompatibilitas cerdas untuk tabel arsip_spj
+  if (obj.nota_dinas_id !== undefined && !obj.notaDinasId) obj.notaDinasId = obj.nota_dinas_id;
+  if (obj.nama_file !== undefined && !obj.namaFile) obj.namaFile = obj.nama_file;
+  if (obj.file_size !== undefined && obj.ukuranFile === undefined) obj.ukuranFile = Number(obj.file_size) || 0;
+  if (obj.drive_file_id !== undefined && !obj.driveFileId) obj.driveFileId = obj.drive_file_id;
+  if (obj.url_file !== undefined && !obj.urlFile) obj.urlFile = obj.url_file;
+  if (obj.download_url !== undefined && !obj.downloadUrl) obj.downloadUrl = obj.download_url;
+  if (obj.folder_name !== undefined && !obj.folderName) obj.folderName = obj.folder_name;
+  if (obj.nomor_spt !== undefined && !obj.nomorSpt) obj.nomorSpt = obj.nomor_spt;
+  if (obj.tanggal_spt !== undefined && !obj.tanggalSpt) obj.tanggalSpt = obj.tanggal_spt;
+  if (obj.nama_kegiatan !== undefined && !obj.namaKegiatan) obj.namaKegiatan = obj.nama_kegiatan;
+  if (obj.lokasi_perjalanan !== undefined && !obj.lokasiPerjalanan) obj.lokasiPerjalanan = obj.lokasi_perjalanan;
+  if (obj.uploaded_by !== undefined && !obj.diunggahOleh) obj.diunggahOleh = obj.uploaded_by;
+  if ((obj.updated_at || obj.created_at) && !obj.diunggahPada) obj.diunggahPada = obj.updated_at || obj.created_at;
+  if (!obj.tipeFile && (obj.nota_dinas_id || obj.drive_file_id)) obj.tipeFile = "application/pdf";
 
   // Kompatibilitas cerdas untuk tabel penandatangan
   if (obj.role_pejabat !== undefined && !obj.peran) obj.peran = obj.role_pejabat;
