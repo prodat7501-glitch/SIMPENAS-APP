@@ -78,9 +78,55 @@ function getDeviceLabel(): string {
   return "Browser";
 }
 
+const PUSH_SW_URL = "/sw-push.js";
+const PUSH_SW_SCOPE = "/push-scope/";
+
+async function waitForActiveWorker(
+  registration: ServiceWorkerRegistration,
+  timeoutMs: number,
+): Promise<ServiceWorkerRegistration> {
+  if (registration.active) return registration;
+  const worker = registration.installing || registration.waiting;
+  if (!worker) {
+    throw new Error(
+      "Layanan notifikasi latar belakang gagal dimuat. Muat ulang halaman dan coba lagi.",
+    );
+  }
+  await new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(
+      () =>
+        reject(
+          new Error(
+            "Layanan notifikasi latar belakang terlalu lama merespons. Periksa koneksi lalu coba lagi.",
+          ),
+        ),
+      timeoutMs,
+    );
+    const onStateChange = () => {
+      if (worker.state === "activated") {
+        window.clearTimeout(timer);
+        worker.removeEventListener("statechange", onStateChange);
+        resolve();
+      } else if (worker.state === "redundant") {
+        window.clearTimeout(timer);
+        worker.removeEventListener("statechange", onStateChange);
+        reject(
+          new Error(
+            "Layanan notifikasi gagal dipasang oleh browser. Tutup penuh lalu buka ulang aplikasi.",
+          ),
+        );
+      }
+    };
+    worker.addEventListener("statechange", onStateChange);
+    onStateChange();
+  });
+  return registration;
+}
+
 export async function getCurrentPushSubscription(): Promise<PushSubscription | null> {
   if (!isPushSupported()) return null;
-  const registration = await navigator.serviceWorker.getRegistration();
+  const registration =
+    await navigator.serviceWorker.getRegistration(PUSH_SW_SCOPE);
   if (!registration) return null;
   return registration.pushManager.getSubscription();
 }
@@ -117,24 +163,19 @@ export async function subscribeDeviceToPush(
   }
 
   onStep?.("Menyiapkan layanan...");
-  let registration = await navigator.serviceWorker.getRegistration("/");
+  let registration =
+    await navigator.serviceWorker.getRegistration(PUSH_SW_SCOPE);
   if (!registration) {
     registration = await withTimeout(
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }),
+      navigator.serviceWorker.register(PUSH_SW_URL, {
+        scope: PUSH_SW_SCOPE,
+        updateViaCache: "none",
+      }),
       8000,
-      "Gagal mendaftarkan layanan notifikasi latar belakang (/sw.js).",
+      "Gagal mendaftarkan layanan notifikasi (/sw-push.js).",
     );
-  } else {
-    void registration.update().catch(() => undefined);
   }
-
-  const readyRegistration = registration.active
-    ? registration
-    : await withTimeout(
-        navigator.serviceWorker.ready,
-        8000,
-        "Layanan notifikasi latar belakang belum siap. Tutup penuh lalu buka ulang aplikasi ESPINAS, kemudian coba lagi.",
-      );
+  const readyRegistration = await waitForActiveWorker(registration, 8000);
 
   onStep?.("Mendaftarkan perangkat...");
   let subscription = await readyRegistration.pushManager.getSubscription();
