@@ -3306,3 +3306,12 @@ Ringkasan implementasi terbaru di atas baseline awal:
    - API routes Next.js: `/api/push/subscribe`, `/api/push/unsubscribe`, `/api/push/send`, `/api/push/test`, dan `/api/push/cron-h1` (terlindungi header `x-cron-secret`).
    - Sheet baru `push_subscriptions` & fungsi trigger harian `kirimPengingatPerjalananH1()` (08.00 WITA) di `google-apps-script/Code.gs`.
    - Event trigger otomatis terhubung pada `useApproval.ts` (persetujuan/revisi Nota Dinas & SPT) dan `SpjPageContent.tsx` (perubahan status validasi SPJ).
+   - Perbaikan `ensureSheetHeaders()` di `google-apps-script/Code.gs` agar selalu mengembalikan `getHeaders(sheet)` (mencegah error `indexOf` saat menyimpan `push_subscriptions`, `notifikasi`, `arsip_spj`, dan `riwayat_penomoran`).
+7. **Penomoran Atomik Lintas Perangkat & Guard Anti-Duplikat Backend:**
+   - `google-apps-script/Code.gs`:
+     - `handleAmbilNomor()` diperkuat agar turut memeriksa nomor aktual yang sudah tersimpan di sheet `nota_dinas`, `spt`, `sppd`, dan `dokumen_keuangan` di bawah `LockService.getScriptLock()`, dan mengembalikan `{ nomor, documentType, runningNumber, historyId }`.
+     - Endpoint baru `POST /api/v1/pengaturan-penomoran/lepas-nomor` (`handleLepasNomor`) untuk melepas nomor secara atomik saat form dibatalkan/dihapus (dengan proteksi tidak melepas bila nomor sudah dipakai dokumen aktual).
+     - `handleCreate()` dan `handleUpdate()` memvalidasi keunikan `nomor` pada `nota_dinas`, `spt`, `sppd`, dan `dokumen_keuangan`, serta mengembalikan error terstruktur `{ code: "DUPLICATE_NUMBER", conflictNumber, documentType, message }`.
+   - `src/services/api.ts`: `withApiFallback()` meneruskan `ApiError` `4xx` apa adanya (kecuali `429`) agar kode `DUPLICATE_NUMBER` dan pesan bisnis tidak terbungkus ulang.
+   - `src/modules/pengaturan/penomoran.service.ts`: penambahan `apiAmbilNomor()`, `apiLepasNomor()`, dan `isDuplicateNumberError()`.
+   - `nota-dinas`, `spt`, dan `sppd` beralih menggunakan `apiAmbilNomor` / `apiLepasNomor`, tombol `Ambil` menampilkan status `Mengambil...`, dan konflik nomor memicu dialog konfirmasi `useConfirm().alert(...)` dengan reset otomatis `resetNumberKey`.

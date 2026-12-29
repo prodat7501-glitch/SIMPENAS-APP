@@ -12,21 +12,6 @@ import { apiClient, withApiFallback } from "@/services/api";
 import { cleanDateString } from "@/lib/formatters";
 
 const STORAGE_KEY = "simpenas_spt";
-const RESERVATION_MIGRATION_KEY = "simpenas_spt_reservation_reconciled_v2";
-
-const findUnpersistedNumberReservation = (items: Spt[]) => {
-  const storedNumbers = new Set(
-    items.map((item) => item.nomor.trim()).filter(Boolean),
-  );
-  return penomoranService
-    .history()
-    .find(
-      (entry) =>
-        entry.documentType === "SPT" &&
-        entry.status === "Terpakai" &&
-        !storedNumbers.has(entry.number),
-    );
-};
 
 const normalizeText = (value: string) => value.toLowerCase();
 const isKomisionerPegawai = (pegawaiId: string) => {
@@ -515,37 +500,15 @@ export const sptService = {
     );
   },
 
-  generateNomor: (dateStr: string): string => {
-    const items = sptService.getAll();
-    const storedNumbers = items.map((item) => item.nomor);
-    const needsLegacyReservationRepair =
-      typeof window !== "undefined" &&
-      localStorage.getItem(RESERVATION_MIGRATION_KEY) !== "complete";
-    if (items.length === 0 || needsLegacyReservationRepair) {
-      penomoranService.reconcileUsedNumbers(
-        "SPT",
-        storedNumbers,
-        "Riwayat Terpakai dibatalkan karena tidak memiliki SPT sumber.",
-      );
-      if (needsLegacyReservationRepair) {
-        localStorage.setItem(RESERVATION_MIGRATION_KEY, "complete");
-      }
-    }
-    const unpersistedReservation = findUnpersistedNumberReservation(items);
-    if (unpersistedReservation) {
-      throw new Error(
-        `Nomor SPT berikutnya belum dapat diambil. Nomor ${unpersistedReservation.number} masih direservasi pada form yang belum disimpan atau dibatalkan.`,
-      );
-    }
-    return penomoranService.requestNumber(
+  generateNomor: async (dateStr: string): Promise<string> => {
+    return penomoranService.apiAmbilNomor(
       "SPT",
       dateStr,
-      0,
-      storedNumbers,
+      "Nomor SPT diambil via aplikasi ESPINAS",
     );
   },
   releaseNomor: (
     number: string,
     note = "Nomor dilepas karena form SPT baru dibatalkan sebelum disimpan.",
-  ) => penomoranService.releaseNumber("SPT", number, note),
+  ) => penomoranService.apiLepasNomor("SPT", number, note),
 };

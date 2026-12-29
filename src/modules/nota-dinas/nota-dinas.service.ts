@@ -113,20 +113,6 @@ const PENDING_NOTA_STATUSES = new Set<NotaDinas["status"]>([
   "Menunggu Approval",
 ]);
 
-const findUnpersistedNumberReservation = (items: NotaDinas[]) => {
-  const storedNumbers = new Set(
-    items.map((item) => item.nomor.trim()).filter(Boolean),
-  );
-  return penomoranService
-    .history()
-    .find(
-      (entry) =>
-        entry.documentType === "Nota Dinas" &&
-        entry.status === "Terpakai" &&
-        !storedNumbers.has(entry.number),
-    );
-};
-
 const toNonNegativeNumber = (value: unknown) => {
   const number = Number(value);
   return Number.isFinite(number) ? Math.max(0, number) : 0;
@@ -510,31 +496,15 @@ export const notaDinasService = {
     return normalized;
   },
 
-  generateNomor: (dateStr: string): string => {
-    const items = notaDinasService.getAll();
-    const storedNumbers = items.map((item) => item.nomor);
-    if (items.length === 0) {
-      penomoranService.reconcileUsedNumbers(
-        "Nota Dinas",
-        storedNumbers,
-        "Riwayat Terpakai dibatalkan karena tidak memiliki Nota Dinas sumber.",
-      );
-    }
-    const unpersistedReservation = findUnpersistedNumberReservation(items);
-    if (unpersistedReservation) {
-      throw new Error(
-        `Nomor Nota Dinas berikutnya belum dapat diambil. Nomor ${unpersistedReservation.number} masih direservasi pada form yang belum disimpan atau dibatalkan.`,
-      );
-    }
-    return penomoranService.requestNumber(
+  generateNomor: async (dateStr: string): Promise<string> => {
+    return penomoranService.apiAmbilNomor(
       "Nota Dinas",
       dateStr,
-      0,
-      storedNumbers,
+      "Nomor Nota Dinas diambil via aplikasi ESPINAS",
     );
   },
   releaseNomor: (number: string) =>
-    penomoranService.releaseNumber(
+    penomoranService.apiLepasNomor(
       "Nota Dinas",
       number,
       "Nomor dilepas karena form Nota Dinas baru dibatalkan sebelum disimpan.",

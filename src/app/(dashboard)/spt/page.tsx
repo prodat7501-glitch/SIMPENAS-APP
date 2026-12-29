@@ -62,7 +62,8 @@ export default function SptPage() {
   const { items: penandatangans } = usePenandatangan();
   const { items: notaDinasItems } = useNotaDinas();
   const { addToast } = useToast();
-  const { confirm } = useConfirm();
+  const { confirm, alert: showAlert } = useConfirm();
+  const [numberResetKey, setNumberResetKey] = useState(0);
   const addNotification = useNotificationStore(
     (state) => state.addNotification,
   );
@@ -378,10 +379,14 @@ export default function SptPage() {
           item.nomor.trim().toLowerCase() === data.nomor.trim().toLowerCase(),
       )
     ) {
-      addToast(
-        `Nomor SPT "${data.nomor}" sudah digunakan pada dokumen lain. Setiap SPT wajib mengambil nomor dokumen masing-masing.`,
-        "error",
-      );
+      await showAlert({
+        title: "Nomor SPT Sudah Diambil",
+        message: `Nomor SPT ${data.nomor} telah diambil oleh operator lain. Silakan klik tombol Ambil Nomor lagi untuk mendapatkan nomor berikutnya.`,
+        confirmText: "Ambil Nomor Lagi",
+        variant: "warning",
+      });
+      setPendingNumber(null);
+      setNumberResetKey((prev) => prev + 1);
       return;
     }
     if (
@@ -421,6 +426,19 @@ export default function SptPage() {
         addToast("SPT berhasil disimpan ke server backend.", "success");
       }
     } catch (e) {
+      const dup = penomoranService.isDuplicateNumberError(e);
+      if (dup.isDuplicate) {
+        const conflictNo = dup.conflictNumber || securedData.nomor;
+        await showAlert({
+          title: "Nomor SPT Sudah Diambil",
+          message: `Nomor SPT ${conflictNo} telah diambil oleh operator lain. Silakan klik tombol Ambil Nomor lagi untuk mendapatkan nomor berikutnya.`,
+          confirmText: "Ambil Nomor Lagi",
+          variant: "warning",
+        });
+        setPendingNumber(null);
+        setNumberResetKey((prev) => prev + 1);
+        return;
+      }
       addToast(
         e instanceof Error
           ? e.message
@@ -647,6 +665,7 @@ export default function SptPage() {
           onCancel={handleCancel}
           onGenerateNomor={generateNomor}
           onNumberReserved={setPendingNumber}
+          resetNumberKey={numberResetKey}
         />
       </Dialog>
 

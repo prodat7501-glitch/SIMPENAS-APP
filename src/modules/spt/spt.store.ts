@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { Spt } from "./spt.schema";
 import { sptService } from "./spt.service";
-import { penomoranService } from "@/modules/pengaturan/penomoran.service";
 
 interface SptState {
   items: Spt[];
@@ -11,7 +10,7 @@ interface SptState {
   add: (item: Omit<Spt, "id">) => Promise<Spt>;
   update: (id: string, item: Omit<Spt, "id">) => Promise<Spt>;
   remove: (id: string) => Promise<void>;
-  generateNomor: (date: string) => string;
+  generateNomor: (date: string) => Promise<string>;
 }
 
 export const useSptStore = create<SptState>((set, get) => ({
@@ -59,17 +58,13 @@ export const useSptStore = create<SptState>((set, get) => ({
       return { items: sptService.saveAll(updated), error: null };
     });
     if (target?.nomor) {
-      const released = sptService.releaseNomor(
+      void sptService.releaseNomor(
         target.nomor,
         `Nomor dilepas karena SPT berstatus ${target.status} dihapus oleh Administrator.`,
       );
-      if (released) {
-        void penomoranService.apiSyncHistoryEntries([released]);
-        void penomoranService.apiSyncConfigs(penomoranService.list());
-      }
     }
   },
-  generateNomor: (date) => {
+  generateNomor: async (date) => {
     return sptService.generateNomor(date);
   },
 }));

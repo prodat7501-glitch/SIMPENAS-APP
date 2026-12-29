@@ -11,7 +11,7 @@ interface NotaDinasState {
   add: (item: Omit<NotaDinas, "id">) => Promise<NotaDinas>;
   update: (id: string, item: Omit<NotaDinas, "id">) => Promise<NotaDinas>;
   remove: (id: string) => Promise<void>;
-  generateNomor: (date: string) => string;
+  generateNomor: (date: string) => Promise<string>;
 }
 
 export const useNotaDinasStore = create<NotaDinasState>((set, get) => ({
@@ -59,18 +59,14 @@ export const useNotaDinasStore = create<NotaDinasState>((set, get) => ({
       return { items: notaDinasService.saveAll(updated), error: null };
     });
     if (target?.nomor) {
-      const released = penomoranService.releaseNumber(
+      void penomoranService.apiLepasNomor(
         "Nota Dinas",
         target.nomor,
         "Nomor dilepas karena Nota Dinas telah dihapus.",
       );
-      if (released) {
-        void penomoranService.apiSyncHistoryEntries([released]);
-        void penomoranService.apiSyncConfigs(penomoranService.list());
-      }
     }
   },
-  generateNomor: (date) => {
+  generateNomor: async (date) => {
     return notaDinasService.generateNomor(date);
   },
 }));

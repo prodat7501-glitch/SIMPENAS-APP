@@ -341,34 +341,76 @@ export const sppdService = {
   create: async (payload: SppdMutationPayload): Promise<Sppd> => {
     return withApiFallback(
       async () => {
-        const body = {
-          ...payload,
-          spt_id: payload.sptId,
-          pegawai_id: payload.personil[0]?.pegawaiId,
-          pengelola_pegawai_id: payload.pengelolaPegawaiId,
-          pengelola_nama: payload.pengelolaNama,
-          tempat_berangkat: payload.tempatBerangkat,
-          tempat_tujuan: payload.tempatTujuan,
-          tanggal_berangkat: payload.tanggalBerangkat,
-          tanggal_kembali: payload.tanggalKembali,
-          tanggal_harus_kembali: payload.tanggalKembali,
-          moda_transportasi: payload.transportasi,
-          lama_perjalanan: payload.lamaPerjalanan,
-          dipa_id: payload.dipaId,
-          akun_anggaran: payload.dipaId,
-          penandatangan_id: payload.penandatanganId,
-          penandatangan_snapshot: payload.penandatanganSnapshot,
-          jumlah_kolom_halaman2: payload.jumlahKolomHalaman2,
-          spasi_ttd_halaman2: payload.spasiTtdHalaman2,
-          tanda_tangan_halaman2: payload.tandaTanganHalaman2,
-        };
-        const res = await apiClient.post<Sppd | { data?: Sppd }>(
-          "/api/v1/sppd",
-          body,
-          { skipTransform: true },
+        const storedSppdNumbers = getStoredItems().map((item) => item.nomor);
+        const insertCandidates = penomoranService.getAvailableInsertNumbers(
+          "SPPD",
+          storedSppdNumbers,
         );
-        const unwrapped = (res as { data?: Sppd }).data || (res as Sppd);
-        return normalizeSinglePersonilSppd(unwrapped as RawSppdApi);
+        const selectedInsert = payload.nomor
+          ? insertCandidates.find(
+              (candidate) => candidate.number === payload.nomor.trim(),
+            )
+          : undefined;
+        let allocatedServerNumber = "";
+        const finalNomor = selectedInsert
+          ? selectedInsert.number
+          : await penomoranService.apiAmbilNomor(
+              "SPPD",
+              payload.tanggalBerangkat,
+              "Nomor SPPD diambil otomatis via server saat simpan",
+            );
+        if (!selectedInsert) {
+          allocatedServerNumber = finalNomor;
+        }
+        try {
+          const body = {
+            ...payload,
+            nomor: finalNomor,
+            spt_id: payload.sptId,
+            pegawai_id: payload.personil[0]?.pegawaiId,
+            pengelola_pegawai_id: payload.pengelolaPegawaiId,
+            pengelola_nama: payload.pengelolaNama,
+            tempat_berangkat: payload.tempatBerangkat,
+            tempat_tujuan: payload.tempatTujuan,
+            tanggal_berangkat: payload.tanggalBerangkat,
+            tanggal_kembali: payload.tanggalKembali,
+            tanggal_harus_kembali: payload.tanggalKembali,
+            moda_transportasi: payload.transportasi,
+            lama_perjalanan: payload.lamaPerjalanan,
+            dipa_id: payload.dipaId,
+            akun_anggaran: payload.dipaId,
+            penandatangan_id: payload.penandatanganId,
+            penandatangan_snapshot: payload.penandatanganSnapshot,
+            jumlah_kolom_halaman2: payload.jumlahKolomHalaman2,
+            spasi_ttd_halaman2: payload.spasiTtdHalaman2,
+            tanda_tangan_halaman2: payload.tandaTanganHalaman2,
+          };
+          const res = await apiClient.post<Sppd | { data?: Sppd }>(
+            "/api/v1/sppd",
+            body,
+            { skipTransform: true },
+          );
+          if (selectedInsert) {
+            const usedEntry = penomoranService.markInsertNumberUsed(
+              "SPPD",
+              selectedInsert.number,
+            );
+            if (usedEntry) {
+              void penomoranService.apiSyncHistoryEntries([usedEntry]);
+            }
+          }
+          const unwrapped = (res as { data?: Sppd }).data || (res as Sppd);
+          return normalizeSinglePersonilSppd(unwrapped as RawSppdApi);
+        } catch (err) {
+          if (allocatedServerNumber) {
+            void penomoranService.apiLepasNomor(
+              "SPPD",
+              allocatedServerNumber,
+              "Nomor dilepas karena penyimpanan SPPD gagal di server.",
+            );
+          }
+          throw err;
+        }
       },
       async () => {
         const items = getStoredItems();

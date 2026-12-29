@@ -650,9 +650,12 @@ function doPost(e) {
       return jsonResponse(handleChangePassword(data));
     }
     
-    // 4. Penomoran Dokumen: Ambil Nomor (Thread-safe dengan LockService)
+    // 4. Penomoran Dokumen: Ambil Nomor & Lepas Nomor (Thread-safe dengan LockService)
     if (route.resource === "pengaturan-penomoran" && route.subPath === "ambil-nomor") {
       return jsonResponse(handleAmbilNomor(data));
+    }
+    if (route.resource === "pengaturan-penomoran" && route.subPath === "lepas-nomor") {
+      return jsonResponse(handleLepasNomor(data));
     }
 
     // 4b. Upload Arsip SPJ PDF (maks. 2 MB) ke Google Drive Folder ESPINAS_ARSIP_SPJ / YYYY-MM
@@ -827,9 +830,65 @@ function parseSeqFromNumberGas(numStr) {
   return (parsed > 0 && Math.floor(parsed) === parsed) ? parsed : 0;
 }
 
+function getDocSheetNameForNumberTypeGas(docType) {
+  var key = String(docType || "").trim().toLowerCase();
+  if (key === "nota dinas") return "nota_dinas";
+  if (key === "spt") return "spt";
+  if (key === "sppd") return "sppd";
+  if (key === "spby" || key === "daftar nominatif" || key === "tanda terima" || key === "kuitansi") {
+    return "dokumen_keuangan";
+  }
+  return "";
+}
+
+function getNumberedDocLabelGas(sheetName, data) {
+  if (sheetName === "nota_dinas") return "Nota Dinas";
+  if (sheetName === "spt") return "SPT";
+  if (sheetName === "sppd") return "SPPD";
+  if (sheetName === "dokumen_keuangan") {
+    return String((data && data.jenis) || "Dokumen Keuangan").trim() || "Dokumen Keuangan";
+  }
+  return "";
+}
+
+function extractYearFromDocRowGas(rowObj) {
+  var rawDate = rowObj.tanggal || rowObj.tanggal_mulai || rowObj.tanggalMulai || rowObj.tanggal_berangkat || rowObj.tanggalBerangkat || rowObj.created_at || "";
+  if (rawDate) {
+    var m = /^(\d{4})-/.exec(String(rawDate).trim());
+    if (m) return Number(m[1]);
+    var parsed = new Date(rawDate);
+    if (!isNaN(parsed.getTime())) return parsed.getFullYear();
+  }
+  return 0;
+}
+
+function findDuplicateNumberRowGas(sheet, candidateNomor, excludeId, jenisFilter) {
+  var target = String(candidateNomor || "").trim().toLowerCase();
+  if (!target) return null;
+  var sheetName = sheet.getName();
+  if (sheetName !== "nota_dinas" && sheetName !== "spt" && sheetName !== "sppd" && sheetName !== "dokumen_keuangan") {
+    return null;
+  }
+  var items = getItems(sheet);
+  var targetJenis = String(jenisFilter || "").trim().toLowerCase();
+  for (var i = 0; i < items.length; i++) {
+    var row = items[i];
+    if (excludeId && String(row.id || "") === String(excludeId)) continue;
+    var rowNomor = String(row.nomor || "").trim().toLowerCase();
+    if (!rowNomor || rowNomor !== target) continue;
+    if (sheetName === "dokumen_keuangan" && targetJenis) {
+      var rowJenis = String(row.jenis || "").trim().toLowerCase();
+      if (rowJenis && rowJenis !== targetJenis) continue;
+    }
+    return row;
+  }
+  return null;
+}
+
 /**
  * Penanganan Ambil Nomor Dokumen (Atomic dengan LockService)
  * - Membatalkan otomatis booking yang tanggalnya sudah terlewat (< hari ini WITA)
+ * - Memeriksa riwayat_penomoran sekaligus dokumen aktual di sheet target agar nomor tidak pernah ganda
  * - Mengisi celah nomor kosong secara berurutan sambil melewati nomor Terpakai/Booking aktif
  */
 function handleAmbilNomor(payload) {
@@ -918,6 +977,31 @@ function handleAmbilNomor(payload) {
         activeSeqs[hSeq] = true;
       }
     }
+
+    // 1b. Periksa juga dokumen aktual yang sudah tersimpan di sheet sumber (pengaman ganda bila riwayat tidak sinkron)
+    var docSheetName = getDocSheetNameForNumberTypeGas(docType);
+    if (docSheetName) {
+      var docSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(docSheetName);
+      if (docSheet && docSheet.getLastRow() > 1) {
+        var docRows = getItems(docSheet);
+        for (var dr = 0; dr < docRows.length; dr++) {
+          var rowObj = docRows[dr];
+          if (docSheetName === "dokumen_keuangan") {
+            var rJenis = String(rowObj.jenis || "").trim().toLowerCase();
+            if (rJenis && rJenis !== docType.toLowerCase()) continue;
+          }
+          var rowNomor = String(rowObj.nomor || "").trim();
+          if (!rowNomor) continue;
+          var headPart = rowNomor.split("/")[0];
+          if (headPart.indexOf(".") !== -1) continue; // lewati nomor sisipan desimal
+          var rSeq = parseSeqFromNumberGas(rowNomor);
+          var rYear = extractYearFromDocRowGas(rowObj) || docYear;
+          if (rSeq > 0 && rYear === docYear) {
+            activeSeqs[rSeq] = true;
+          }
+        }
+      }
+    }
     
     // 2. Pilih nomor urut kosong terkecil mulai dari currentRunning (isi celah berurutan)
     var chosenSeq = Math.max(1, currentRunning);
@@ -951,12 +1035,14 @@ function handleAmbilNomor(payload) {
     
     // Catat ke riwayat penomoran
     var noteText = payload.notes || payload.note || "Nomor diambil via Web App ESPINAS";
+    var histId = "hist-" + Utilities.getUuid();
     var histObj = {
-      id: "hist-" + Utilities.getUuid(),
+      id: histId,
       document_type: docType,
       document_id: payload.documentId || "",
       number: generatedNumber,
       sequence: chosenSeq,
+      sub_sequence: 0,
       year: docYear,
       booking_date: "",
       date: normalizeDateOnlyGas(customDate) || todayWita,
@@ -975,12 +1061,106 @@ function handleAmbilNomor(payload) {
       data: {
         nomor: generatedNumber,
         documentType: docType,
-        runningNumber: chosenSeq
+        runningNumber: chosenSeq,
+        historyId: histId
       }
     };
     
   } catch (err) {
     return { success: false, message: "Gagal mengambil nomor dokumen: " + err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Pelepasan Nomor Dokumen secara atomik bila form dibatalkan sebelum disimpan
+ * Tidak akan melepas nomor jika sudah benar-benar tersimpan pada dokumen sumber.
+ */
+function handleLepasNomor(payload) {
+  var docType = String((payload && (payload.documentType || payload.jenisDokumen)) || "").trim();
+  var targetNumber = String((payload && (payload.number || payload.nomor)) || "").trim();
+  var noteText = String((payload && (payload.note || payload.notes)) || "Nomor dilepas karena form dibatalkan sebelum disimpan.").trim();
+
+  if (!docType || !targetNumber) {
+    return { success: false, message: "Jenis dokumen dan nomor wajib diisi untuk melepas nomor." };
+  }
+
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(30000);
+
+    var docSheetName = getDocSheetNameForNumberTypeGas(docType);
+    if (docSheetName) {
+      var docSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(docSheetName);
+      if (docSheet && docSheet.getLastRow() > 1) {
+        var existingDoc = findDuplicateNumberRowGas(docSheet, targetNumber, null, docType);
+        if (existingDoc) {
+          return {
+            success: true,
+            data: { released: false, reason: "Nomor sudah tersimpan pada dokumen aktif." }
+          };
+        }
+      }
+    }
+
+    var historySheet = getOrCreateSheet("riwayat_penomoran");
+    ensureSheetHeaders(historySheet, SCHEMA_DEFINITIONS.riwayat_penomoran);
+    var histHeaders = getHeaders(historySheet);
+    var histories = getItems(historySheet);
+    var statusColIdx = histHeaders.indexOf("status") + 1;
+    var noteColIdx = histHeaders.indexOf("note") + 1;
+    var notesColIdx = histHeaders.indexOf("notes") + 1;
+    var updColIdx = histHeaders.indexOf("updated_at") + 1;
+    var nowIso = new Date().toISOString();
+
+    var releasedSeq = 0;
+    var releasedYear = 0;
+    var released = false;
+
+    for (var h = 0; h < histories.length; h++) {
+      var hItem = histories[h];
+      if (String(hItem.document_type || "").toLowerCase() !== docType.toLowerCase()) continue;
+      if (String(hItem.number || "").trim().toLowerCase() !== targetNumber.toLowerCase()) continue;
+      if (String(hItem.status || "") !== "Terpakai") continue;
+
+      var rowNum = h + 2;
+      if (statusColIdx > 0) historySheet.getRange(rowNum, statusColIdx).setValue("Dibatalkan");
+      if (noteColIdx > 0) historySheet.getRange(rowNum, noteColIdx).setValue(noteText);
+      if (notesColIdx > 0) historySheet.getRange(rowNum, notesColIdx).setValue(noteText);
+      if (updColIdx > 0) historySheet.getRange(rowNum, updColIdx).setValue(nowIso);
+      releasedSeq = Number(hItem.sequence || 0) || parseSeqFromNumberGas(targetNumber);
+      releasedYear = Number(hItem.year || 0);
+      released = true;
+      break;
+    }
+
+    if (released && releasedSeq > 0) {
+      var configSheet = getOrCreateSheet("pengaturan_penomoran");
+      var configs = getItems(configSheet);
+      var cfgHeaders = getHeaders(configSheet);
+      var runColIdx = cfgHeaders.indexOf("running_number") + 1;
+      var upColIdx = cfgHeaders.indexOf("updated_at") + 1;
+      for (var c = 0; c < configs.length; c++) {
+        if (String(configs[c].document_type || "").toLowerCase() === docType.toLowerCase()) {
+          var cfgRunning = Number(configs[c].running_number || 1);
+          var cfgYear = Number(configs[c].year || 0);
+          if ((!releasedYear || !cfgYear || cfgYear === releasedYear) && releasedSeq < cfgRunning) {
+            if (runColIdx > 0) configSheet.getRange(c + 2, runColIdx).setValue(releasedSeq);
+            if (upColIdx > 0) configSheet.getRange(c + 2, upColIdx).setValue(nowIso);
+          }
+          break;
+        }
+      }
+    }
+
+    return {
+      success: true,
+      message: released ? "Nomor berhasil dilepas." : "Tidak ada nomor Terpakai yang perlu dilepas.",
+      data: { released: released, number: targetNumber, documentType: docType }
+    };
+  } catch (err) {
+    return { success: false, message: "Gagal melepas nomor dokumen: " + err.toString() };
   } finally {
     lock.releaseLock();
   }
@@ -1323,6 +1503,20 @@ function handleCreate(sheet, data, userId) {
         return { success: false, message: "Booking nomor tidak diperbolehkan untuk tanggal sebelum hari ini (" + getTodayWitaGas() + ")." };
       }
     }
+    var createNomorCandidate = String(data.nomor || "").trim();
+    if (createNomorCandidate) {
+      var dupCreateRow = findDuplicateNumberRowGas(sheet, createNomorCandidate, null, data.jenis);
+      if (dupCreateRow) {
+        var dupDocLabel = getNumberedDocLabelGas(sheet.getName(), data);
+        return {
+          success: false,
+          code: "DUPLICATE_NUMBER",
+          conflictNumber: createNomorCandidate,
+          documentType: dupDocLabel,
+          message: "Nomor " + dupDocLabel + " " + createNomorCandidate + " telah diambil oleh operator lain. Silakan klik Ambil Nomor lagi."
+        };
+      }
+    }
     var idPrefix = sheet.getName().substring(0, 3);
     var id = data.id || (idPrefix + "-" + Date.now());
     var now = new Date().toISOString();
@@ -1419,6 +1613,21 @@ function handleUpdate(sheet, id, data, userId) {
     }
     var existingRowValues = sheet.getRange(rowIndex, 1, 1, headers.length).getValues()[0];
     var existingObj = rowValuesToObject(existingRowValues, headers);
+
+    var updNomorCandidate = data.nomor !== undefined ? String(data.nomor || "").trim() : "";
+    if (updNomorCandidate) {
+      var dupUpdRow = findDuplicateNumberRowGas(sheet, updNomorCandidate, id, data.jenis || existingObj.jenis);
+      if (dupUpdRow) {
+        var dupUpdLabel = getNumberedDocLabelGas(sheet.getName(), data.jenis ? data : existingObj);
+        return {
+          success: false,
+          code: "DUPLICATE_NUMBER",
+          conflictNumber: updNomorCandidate,
+          documentType: dupUpdLabel,
+          message: "Nomor " + dupUpdLabel + " " + updNomorCandidate + " telah diambil oleh operator lain. Silakan klik Ambil Nomor lagi."
+        };
+      }
+    }
     
     // Gabungkan data lama dengan data baru
     for (var key in data) {

@@ -44,8 +44,9 @@ interface SptFormProps {
   lastTextPreset?: SptLastTextPreset | null;
   onSubmit: (data: Omit<Spt, "id">, options?: { keepOpen?: boolean }) => void;
   onCancel: () => void;
-  onGenerateNomor: (date: string) => string;
+  onGenerateNomor: (date: string) => Promise<string>;
   onNumberReserved: (number: string) => void;
+  resetNumberKey?: number;
 }
 
 export function SptForm({
@@ -59,6 +60,7 @@ export function SptForm({
   onCancel,
   onGenerateNomor,
   onNumberReserved,
+  resetNumberKey,
 }: SptFormProps) {
   const { items: jabatans } = useJabatan();
   const { alert: showAlert } = useConfirm();
@@ -66,6 +68,7 @@ export function SptForm({
     React.useState<JenisPersonilSpt>("Sekretariat");
   const [submitAction, setSubmitAction] = React.useState<SubmitAction>("save");
   const [numberError, setNumberError] = React.useState("");
+  const [isTakingNumber, setIsTakingNumber] = React.useState(false);
   const [appliedPresetSource, setAppliedPresetSource] = React.useState<
     string | null
   >(() =>
@@ -281,13 +284,25 @@ export function SptForm({
     }
   }, [initialValues, notaDinasItems, setValue]);
 
-  // Handle Ambil Nomor
-  const handleAmbilNomor = () => {
-    if (watchNomor) return;
+  // Reset nomor otomatis bila server menolak karena nomor baru saja diambil operator lain
+  useEffect(() => {
+    if (!resetNumberKey) return;
+    setValue("nomor", "", { shouldValidate: false });
+    setValue("status", "Draft", { shouldValidate: false });
+    setNumberError(
+      "Nomor sebelumnya telah diambil oleh operator lain. Silakan klik tombol Ambil untuk mendapatkan nomor baru.",
+    );
+  }, [resetNumberKey, setValue]);
+
+  // Handle Ambil Nomor (terkunci atomik di server)
+  const handleAmbilNomor = async () => {
+    if (watchNomor || isTakingNumber) return;
+    setIsTakingNumber(true);
+    setNumberError("");
     try {
-      const generated = onGenerateNomor(watchTanggalMulai);
-      setValue("nomor", generated);
-      setValue("status", "Nomor Diambil");
+      const generated = await onGenerateNomor(watchTanggalMulai);
+      setValue("nomor", generated, { shouldValidate: true });
+      setValue("status", "Nomor Diambil", { shouldValidate: true });
       setNumberError("");
       onNumberReserved(generated);
     } catch (error) {
@@ -296,6 +311,8 @@ export function SptForm({
           ? error.message
           : "Nomor SPT belum dapat diambil.",
       );
+    } finally {
+      setIsTakingNumber(false);
     }
   };
 
@@ -638,12 +655,13 @@ export function SptForm({
               <Button
                 type="button"
                 variant="outline"
-                onClick={handleAmbilNomor}
-                disabled={Boolean(watchNomor)}
+                onClick={() => void handleAmbilNomor()}
+                disabled={Boolean(watchNomor) || isTakingNumber}
                 className="px-2.5 flex items-center gap-1 cursor-pointer whitespace-nowrap text-xs"
                 title="Ambil nomor SPT"
               >
-                <Hash className="w-3.5 h-3.5" /> Ambil
+                <Hash className="w-3.5 h-3.5" />{" "}
+                {isTakingNumber ? "Mengambil..." : "Ambil"}
               </Button>
             </div>
             {!initialValues && (

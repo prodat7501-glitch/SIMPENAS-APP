@@ -80,7 +80,8 @@ export default function NotaDinasPage() {
   const { items: sppds } = useSppd();
   const { items: dipas } = useDipa();
   const { addToast } = useToast();
-  const { confirm } = useConfirm();
+  const { confirm, alert: showAlert } = useConfirm();
+  const [numberResetKey, setNumberResetKey] = useState(0);
   const addActivity = useActivityStore((state) => state.add);
   const addNotification = useNotificationStore(
     (state) => state.addNotification,
@@ -458,6 +459,26 @@ export default function NotaDinasPage() {
         null,
     };
 
+    if (
+      securedData.nomor.trim() &&
+      items.some(
+        (item) =>
+          item.id !== editingItem?.id &&
+          item.nomor.trim().toLowerCase() ===
+            securedData.nomor.trim().toLowerCase(),
+      )
+    ) {
+      await showAlert({
+        title: "Nomor Nota Dinas Sudah Diambil",
+        message: `Nomor Nota Dinas ${securedData.nomor} telah diambil oleh operator lain. Silakan klik tombol Ambil Nomor lagi untuk mendapatkan nomor berikutnya.`,
+        confirmText: "Ambil Nomor Lagi",
+        variant: "warning",
+      });
+      setPendingNumber(null);
+      setNumberResetKey((prev) => prev + 1);
+      return;
+    }
+
     if (securedData.status === "Menunggu Approval") {
       const selectedDipa = dipas.find((dipa) => dipa.id === securedData.dipaId);
       const budget = getDipaBudgetAvailability({
@@ -507,6 +528,19 @@ export default function NotaDinasPage() {
         addToast("Nota Dinas berhasil disimpan ke server backend.", "success");
       }
     } catch (e) {
+      const dup = penomoranService.isDuplicateNumberError(e);
+      if (dup.isDuplicate) {
+        const conflictNo = dup.conflictNumber || securedData.nomor;
+        await showAlert({
+          title: "Nomor Nota Dinas Sudah Diambil",
+          message: `Nomor Nota Dinas ${conflictNo} telah diambil oleh operator lain. Silakan klik tombol Ambil Nomor lagi untuk mendapatkan nomor berikutnya.`,
+          confirmText: "Ambil Nomor Lagi",
+          variant: "warning",
+        });
+        setPendingNumber(null);
+        setNumberResetKey((prev) => prev + 1);
+        return;
+      }
       addToast(
         e instanceof Error
           ? e.message
@@ -729,6 +763,7 @@ export default function NotaDinasPage() {
           onCancel={handleCancel}
           onGenerateNomor={generateNomor}
           onNumberReserved={setPendingNumber}
+          resetNumberKey={numberResetKey}
           onFindTravelConflicts={(input) =>
             findTravelConflicts({
               ...input,

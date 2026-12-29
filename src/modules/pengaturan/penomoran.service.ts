@@ -7,7 +7,7 @@ import {
   type NumberStatus,
   type NumberingConfig,
 } from "./penomoran.schema";
-import { apiClient, withApiFallback } from "@/services/api";
+import { ApiError, apiClient, withApiFallback } from "@/services/api";
 
 const CONFIG_KEY = "simpenas_numbering_config";
 const HISTORY_KEY = "simpenas_numbering_history";
@@ -991,6 +991,138 @@ export const penomoranService = {
       user: "Sistem",
     });
     return updated;
+  },
+
+  apiAmbilNomor: async (
+    type: DocumentType,
+    dateStr?: string,
+    notes?: string,
+  ): Promise<string> => {
+    assertDocumentType(type);
+    const date = new Date(dateStr || Date.now());
+    if (Number.isNaN(date.getTime())) {
+      throw new Error("Tanggal dokumen tidak valid.");
+    }
+
+    const res = await apiClient.post<{
+      nomor?: string;
+      number?: string;
+      documentType?: string;
+      runningNumber?: number;
+      sequence?: number;
+      historyId?: string;
+    }>("/api/v1/pengaturan-penomoran/ambil-nomor", {
+      documentType: type,
+      date: dateStr || getLocalTodayIso(date),
+      notes: notes || `Nomor ${type} diambil via aplikasi ESPINAS`,
+    });
+
+    const nomor = String(res?.nomor || res?.number || "").trim();
+    if (!nomor) {
+      throw new Error(
+        `Server belum mengembalikan nomor ${type}. Silakan coba klik Ambil Nomor lagi.`,
+      );
+    }
+
+    // Sinkronkan cache tampilan lokal agar pratinjau/riwayat langsung mutakhir
+    const seq =
+      Number(res?.runningNumber || res?.sequence || 0) ||
+      parseSequenceFromNumber(nomor);
+    if (typeof window !== "undefined" && seq > 0) {
+      const { configs, config, index } = getConfigForType(type);
+      const docYear = date.getFullYear();
+      if (config.year === docYear) {
+        config.runningNumber = Math.max(config.runningNumber, seq + 1);
+      } else {
+        config.year = docYear;
+        config.runningNumber = seq + 1;
+      }
+      configs[index] = config;
+      write(CONFIG_KEY, configs);
+
+      const history = getHistory();
+      const nowIso = new Date().toISOString();
+      const entry: NumberHistory = {
+        id: String(res?.historyId || `nomor-${Date.now()}-${seq}`),
+        documentType: type,
+        number: nomor,
+        sequence: seq,
+        year: docYear,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        status: "Terpakai",
+        note: notes || `Nomor ${type} diambil via aplikasi ESPINAS`,
+      };
+      saveHistory(updateOrCreateHistoryEntry(history, entry));
+    }
+
+    useActivityStore.getState().add({
+      action: "Generate",
+      module: "Pengaturan Penomoran",
+      description: `${type}: ${nomor}`,
+      user: "Pengguna Ambil Nomor",
+    });
+
+    return nomor;
+  },
+
+  apiLepasNomor: async (
+    type: DocumentType,
+    number: string,
+    note = "Nomor dilepas karena form dibatalkan sebelum disimpan.",
+  ): Promise<boolean> => {
+    if (!number.trim()) return false;
+    try {
+      await apiClient.post("/api/v1/pengaturan-penomoran/lepas-nomor", {
+        documentType: type,
+        number: number.trim(),
+        note,
+      });
+      penomoranService.releaseNumber(type, number.trim(), note);
+      return true;
+    } catch {
+      // Tetap lepas di cache lokal tanpa memblokir penutupan form
+      penomoranService.releaseNumber(type, number.trim(), note);
+      return false;
+    }
+  },
+
+  isDuplicateNumberError: (
+    error: unknown,
+  ): {
+    isDuplicate: boolean;
+    conflictNumber?: string;
+    documentType?: string;
+    message?: string;
+  } => {
+    if (error instanceof ApiError && error.data && typeof error.data === "object") {
+      const payload = error.data as {
+        code?: string;
+        conflictNumber?: string;
+        conflict_number?: string;
+        documentType?: string;
+        document_type?: string;
+        message?: string;
+      };
+      if (payload.code === "DUPLICATE_NUMBER") {
+        return {
+          isDuplicate: true,
+          conflictNumber: payload.conflictNumber || payload.conflict_number,
+          documentType: payload.documentType || payload.document_type,
+          message: payload.message || error.message,
+        };
+      }
+    }
+    const msg = error instanceof Error ? error.message : "";
+    const lower = msg.toLowerCase();
+    if (
+      lower.includes("telah diambil oleh operator lain") ||
+      lower.includes("sudah digunakan pada dokumen lain") ||
+      lower.includes("duplicate_number")
+    ) {
+      return { isDuplicate: true, message: msg };
+    }
+    return { isDuplicate: false };
   },
 
   // REST API Integration (/api/v1/pengaturan-penomoran & /api/v1/riwayat-penomoran)

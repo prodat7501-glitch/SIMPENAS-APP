@@ -40,7 +40,7 @@ const isApprovedSpt = (status: string) =>
 export default function SppdPage() {
   const { user, hasPermission } = useAuth();
   const { addToast } = useToast();
-  const { confirm } = useConfirm();
+  const { confirm, alert: showAlert } = useConfirm();
   const { items: spts } = useSpt();
   const { items: notaDinasItems } = useNotaDinas();
   const { items: pegawais } = usePegawai();
@@ -297,6 +297,18 @@ export default function SppdPage() {
     } catch (saveError) {
       const message =
         saveError instanceof Error ? saveError.message : "SPPD gagal disimpan";
+      if (
+        message.toLowerCase().includes("telah diambil oleh operator lain") ||
+        message.toLowerCase().includes("duplicate_number")
+      ) {
+        await showAlert({
+          title: "Nomor SPPD Sudah Diambil",
+          message,
+          confirmText: "Mengerti",
+          variant: "warning",
+        });
+        return;
+      }
       addToast(message, "error");
     }
   };

@@ -412,6 +412,14 @@ export async function withApiFallback<T>(
       );
       return await fallbackFn();
     }
+    if (
+      error instanceof ApiError &&
+      error.status >= 400 &&
+      error.status < 500 &&
+      error.status !== 429
+    ) {
+      throw error;
+    }
     const reason =
       error instanceof Error
         ? error.message

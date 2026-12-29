@@ -48,8 +48,8 @@ export function useSpt() {
       });
       return result;
     },
-    generateNomor: (...args: Parameters<typeof generateNomor>) => {
-      const result = generateNomor(...args);
+    generateNomor: async (...args: Parameters<typeof generateNomor>) => {
+      const result = await generateNomor(...args);
       log({
         action: "Generate",
         module: "SPT",
