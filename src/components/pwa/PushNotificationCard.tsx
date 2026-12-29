@@ -90,7 +90,11 @@ export function PushNotificationCard() {
           : "Gagal mengaktifkan notifikasi HP.";
       setErrorMsg(msg);
       addToast(msg, "error");
-      await checkStatus();
+      if (getNotificationPermission() === "denied") {
+        setStatus("denied");
+      } else {
+        setStatus("inactive");
+      }
     } finally {
       setBusy(false);
       setStepLabel("");
@@ -112,6 +116,9 @@ export function PushNotificationCard() {
           : "Gagal mengirim notifikasi uji coba.";
       setErrorMsg(msg);
       addToast(msg, "error");
+      if (msg.toLowerCase().includes("belum ada perangkat terdaftar")) {
+        setStatus("inactive");
+      }
     } finally {
       setBusy(false);
       setStepLabel("");
