@@ -178,16 +178,52 @@ export async function subscribeDeviceToPush(
   const readyRegistration = await waitForActiveWorker(registration, 8000);
 
   onStep?.("Mendaftarkan perangkat...");
+  const appServerKey = urlBase64ToUint8Array(publicKey);
   let subscription = await readyRegistration.pushManager.getSubscription();
   if (!subscription) {
-    subscription = await withTimeout(
-      readyRegistration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
-      }),
-      12000,
-      "Waktu pendaftaran push HP habis. Periksa koneksi internet dan layanan Google Play Services, lalu coba lagi.",
-    );
+    try {
+      subscription = await withTimeout(
+        readyRegistration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: appServerKey,
+        }),
+        12000,
+        "Waktu pendaftaran push HP habis. Periksa koneksi internet dan layanan Google Play Services, lalu coba lagi.",
+      );
+    } catch (firstErr) {
+      const firstMsg =
+        firstErr instanceof Error ? firstErr.message.toLowerCase() : "";
+      if (
+        firstMsg.includes("push service error") ||
+        firstMsg.includes("registration failed")
+      ) {
+        // Coba bersihkan langganan lama (bila ada) lalu ulangi sekali
+        try {
+          const oldRootReg = await navigator.serviceWorker.getRegistration("/");
+          const oldRootSub = await oldRootReg?.pushManager.getSubscription();
+          await oldRootSub?.unsubscribe();
+        } catch {
+          // abaikan
+        }
+        await new Promise((r) => window.setTimeout(r, 400));
+        try {
+          subscription = await withTimeout(
+            readyRegistration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: appServerKey,
+            }),
+            12000,
+            "Waktu pendaftaran push HP habis. Periksa koneksi internet dan coba lagi.",
+          );
+        } catch {
+          throw new Error(
+            "Layanan Push HP tidak merespons (fcm.googleapis.com). Coba: (1) beralih sementara dari Wi-Fi ke Data Seluler, (2) matikan VPN/DNS Pribadi (AdGuard), (3) pastikan dibuka melalui Google Chrome (bukan Brave/Mi Browser/Incognito), lalu tekan Aktifkan Notifikasi lagi.",
+          );
+        }
+      } else {
+        throw firstErr;
+      }
+    }
   }
 
   onStep?.("Menyimpan...");
