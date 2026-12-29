@@ -29,9 +29,30 @@ export function isStandalonePwa(): boolean {
   );
 }
 
-export function getNotificationPermission(): NotificationPermission | "unsupported" {
+export function getNotificationPermission():
+  | NotificationPermission
+  | "unsupported" {
   if (!isPushSupported()) return "unsupported";
   return Notification.permission;
+}
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  message: string,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), ms);
+    promise
+      .then((value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      })
+      .catch((err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      });
+  });
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -64,9 +85,14 @@ export async function getCurrentPushSubscription(): Promise<PushSubscription | n
   return registration.pushManager.getSubscription();
 }
 
-export async function subscribeDeviceToPush(user: PushSubscribeUser) {
+export async function subscribeDeviceToPush(
+  user: PushSubscribeUser,
+  onStep?: (label: string) => void,
+) {
   if (!isPushSupported()) {
-    throw new Error("Perangkat atau browser ini belum mendukung notifikasi push.");
+    throw new Error(
+      "Perangkat atau browser ini belum mendukung notifikasi push.",
+    );
   }
   if (!user.pegawaiId) {
     throw new Error("Akun ini belum terhubung ke data Master Pegawai.");
@@ -74,41 +100,88 @@ export async function subscribeDeviceToPush(user: PushSubscribeUser) {
 
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
   if (!publicKey) {
-    throw new Error("Layanan notifikasi HP belum diaktifkan oleh Administrator.");
+    throw new Error(
+      "Kunci notifikasi HP (VAPID) belum aktif di deployment server. Pastikan sudah Redeploy setelah menambahkan Environment Variable.",
+    );
   }
 
-  const permission = await Notification.requestPermission();
+  onStep?.("Meminta izin...");
+  const permission =
+    Notification.permission === "granted"
+      ? "granted"
+      : await Notification.requestPermission();
   if (permission !== "granted") {
     throw new Error(
       "Izin notifikasi ditolak. Silakan aktifkan izin notifikasi di pengaturan browser/HP.",
     );
   }
 
-  const registration = await navigator.serviceWorker.ready;
-  let subscription = await registration.pushManager.getSubscription();
-  if (!subscription) {
-    subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey),
-    });
+  onStep?.("Menyiapkan layanan...");
+  let registration = await navigator.serviceWorker.getRegistration("/");
+  if (!registration) {
+    registration = await withTimeout(
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }),
+      8000,
+      "Gagal mendaftarkan layanan notifikasi latar belakang (/sw.js).",
+    );
+  } else {
+    void registration.update().catch(() => undefined);
   }
 
+  const readyRegistration = registration.active
+    ? registration
+    : await withTimeout(
+        navigator.serviceWorker.ready,
+        8000,
+        "Layanan notifikasi latar belakang belum siap. Tutup penuh lalu buka ulang aplikasi ESPINAS, kemudian coba lagi.",
+      );
+
+  onStep?.("Mendaftarkan perangkat...");
+  let subscription = await readyRegistration.pushManager.getSubscription();
+  if (!subscription) {
+    subscription = await withTimeout(
+      readyRegistration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey),
+      }),
+      12000,
+      "Waktu pendaftaran push HP habis. Periksa koneksi internet dan layanan Google Play Services, lalu coba lagi.",
+    );
+  }
+
+  onStep?.("Menyimpan...");
   const json = subscription.toJSON();
-  const res = await fetch("/api/push/subscribe", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      endpoint: json.endpoint,
-      keys: json.keys,
-      pegawaiId: user.pegawaiId,
-      userId: user.userId || "",
-      userName: user.userName || "",
-      deviceLabel: getDeviceLabel(),
-    }),
-  });
-  const data = (await res.json()) as { success?: boolean; message?: string };
-  if (!res.ok || data.success === false) {
-    throw new Error(data.message || "Gagal menyimpan aktivasi notifikasi HP.");
+  const controller = new AbortController();
+  const fetchTimer = window.setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch("/api/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        endpoint: json.endpoint,
+        keys: json.keys,
+        pegawaiId: user.pegawaiId,
+        userId: user.userId || "",
+        userName: user.userName || "",
+        deviceLabel: getDeviceLabel(),
+      }),
+    });
+    const data = (await res.json()) as { success?: boolean; message?: string };
+    if (!res.ok || data.success === false) {
+      throw new Error(
+        data.message || "Gagal menyimpan aktivasi notifikasi HP ke server.",
+      );
+    }
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error(
+        "Waktu penyimpanan ke server habis (>15 detik). Pastikan backend terbaru sudah di-deploy ulang, lalu coba lagi.",
+      );
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(fetchTimer);
   }
 
   return subscription;
@@ -127,20 +200,32 @@ export async function unsubscribeDeviceFromPush() {
 }
 
 export async function sendTestPushNotification(pegawaiId: string) {
-  const res = await fetch("/api/push/test", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pegawaiId }),
-  });
-  const data = (await res.json()) as {
-    success?: boolean;
-    message?: string;
-    sent?: number;
-  };
-  if (!res.ok || data.success === false) {
-    throw new Error(data.message || "Gagal mengirim notifikasi uji coba.");
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch("/api/push/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({ pegawaiId }),
+    });
+    const data = (await res.json()) as {
+      success?: boolean;
+      message?: string;
+      sent?: number;
+    };
+    if (!res.ok || data.success === false) {
+      throw new Error(data.message || "Gagal mengirim notifikasi uji coba.");
+    }
+    return data;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error("Waktu pengiriman tes habis (>15 detik). Coba ulangi.");
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
   }
-  return data;
 }
 
 /**

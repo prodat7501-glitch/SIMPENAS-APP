@@ -26,10 +26,14 @@ export function PushNotificationCard() {
     "checking" | "unsupported" | "ios-install" | "denied" | "inactive" | "active"
   >("checking");
   const [busy, setBusy] = useState(false);
+  const [stepLabel, setStepLabel] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
   const checkStatus = async () => {
     if (!isPushSupported()) {
-      setStatus(isIosDevice() && !isStandalonePwa() ? "ios-install" : "unsupported");
+      setStatus(
+        isIosDevice() && !isStandalonePwa() ? "ios-install" : "unsupported",
+      );
       return;
     }
     const permission = getNotificationPermission();
@@ -37,8 +41,12 @@ export function PushNotificationCard() {
       setStatus("denied");
       return;
     }
-    const sub = await getCurrentPushSubscription();
-    setStatus(sub ? "active" : "inactive");
+    try {
+      const sub = await getCurrentPushSubscription();
+      setStatus(sub ? "active" : "inactive");
+    } catch {
+      setStatus("inactive");
+    }
   };
 
   useEffect(() => {
@@ -55,51 +63,64 @@ export function PushNotificationCard() {
 
   const handleEnable = async () => {
     if (!user?.pegawaiId) {
-      addToast("Akun ini belum terhubung ke Master Pegawai.", "error");
+      const msg = "Akun ini belum terhubung ke Master Pegawai.";
+      setErrorMsg(msg);
+      addToast(msg, "error");
       return;
     }
     setBusy(true);
+    setErrorMsg("");
+    setStepLabel("Mengaktifkan...");
     try {
-      await subscribeDeviceToPush({
-        pegawaiId: user.pegawaiId,
-        userId: user.id,
-        userName: user.name,
-      });
+      await subscribeDeviceToPush(
+        {
+          pegawaiId: user.pegawaiId,
+          userId: user.id,
+          userName: user.name,
+        },
+        (label) => setStepLabel(label),
+      );
       setStatus("active");
+      setErrorMsg("");
       addToast("Notifikasi HP berlogo ESPINAS berhasil diaktifkan.", "success");
     } catch (err) {
-      addToast(
+      const msg =
         err instanceof Error
           ? err.message
-          : "Gagal mengaktifkan notifikasi HP.",
-        "error",
-      );
+          : "Gagal mengaktifkan notifikasi HP.";
+      setErrorMsg(msg);
+      addToast(msg, "error");
       await checkStatus();
     } finally {
       setBusy(false);
+      setStepLabel("");
     }
   };
 
   const handleTest = async () => {
     if (!user?.pegawaiId) return;
     setBusy(true);
+    setErrorMsg("");
+    setStepLabel("Mengirim tes...");
     try {
       const res = await sendTestPushNotification(user.pegawaiId);
       addToast(res.message || "Notifikasi uji coba telah dikirim.", "success");
     } catch (err) {
-      addToast(
+      const msg =
         err instanceof Error
           ? err.message
-          : "Gagal mengirim notifikasi uji coba.",
-        "error",
-      );
+          : "Gagal mengirim notifikasi uji coba.";
+      setErrorMsg(msg);
+      addToast(msg, "error");
     } finally {
       setBusy(false);
+      setStepLabel("");
     }
   };
 
   const handleDisable = async () => {
     setBusy(true);
+    setErrorMsg("");
     try {
       await unsubscribeDeviceFromPush();
       setStatus("inactive");
@@ -157,7 +178,7 @@ export function PushNotificationCard() {
                 disabled={busy}
               >
                 <Send className="h-3.5 w-3.5" />
-                Kirim Tes
+                {busy && stepLabel ? stepLabel : "Kirim Tes"}
               </Button>
               <Button
                 size="sm"
@@ -172,12 +193,17 @@ export function PushNotificationCard() {
           ) : status === "inactive" ? (
             <Button size="sm" onClick={handleEnable} disabled={busy}>
               <Bell className="h-3.5 w-3.5" />
-              {busy ? "Mengaktifkan..." : "Aktifkan Notifikasi"}
+              {busy ? stepLabel || "Mengaktifkan..." : "Aktifkan Notifikasi"}
             </Button>
           ) : null}
         </div>
       </div>
 
+      {errorMsg && (
+        <Alert variant="error" className="mt-3">
+          {errorMsg}
+        </Alert>
+      )}
       {status === "ios-install" && (
         <Alert variant="info" className="mt-3">
           Di iPhone/iPad, silakan ketuk tombol <strong>Bagikan (Share)</strong>{" "}

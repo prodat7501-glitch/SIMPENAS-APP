@@ -126,8 +126,14 @@ export async function fetchAllPushSubscriptions(): Promise<
 }
 
 export async function upsertPushSubscription(sub: StoredPushSubscription) {
-  const existing = await fetchAllPushSubscriptions();
-  const match = existing.find((item) => item.endpoint === sub.endpoint);
+  let match: StoredPushSubscription | undefined;
+  try {
+    const existing = await fetchAllPushSubscriptions();
+    match = existing.find((item) => item.endpoint === sub.endpoint);
+  } catch {
+    // Jika sheet push_subscriptions baru pertama kali dibuat, langsung lakukan POST
+    match = undefined;
+  }
   const now = new Date().toISOString();
   const payload = {
     id: match?.id || sub.id,
