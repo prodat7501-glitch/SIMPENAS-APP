@@ -5,6 +5,7 @@ import { ArrowRight, Bell, CheckCheck, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PushNotificationCard } from "@/components/pwa/PushNotificationCard";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useAuth } from "@/hooks/useAuth";
 import { formatTableDateTime } from "@/lib/formatters";
@@ -63,6 +64,7 @@ export default function NotifikasiPage() {
           </Button>
         </div>
       </div>
+      <PushNotificationCard />
       {!notifications.length ? (
         <EmptyState
           title="Tidak Ada Notifikasi"

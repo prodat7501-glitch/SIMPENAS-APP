@@ -39,6 +39,7 @@ import { useSppd } from "@/modules/sppd/useSppd";
 import { useSpt } from "@/modules/spt/useSpt";
 import { useUnitKerja } from "@/modules/unit-kerja/useUnitKerja";
 import { formatRupiah, formatTableDate } from "@/lib/formatters";
+import { notifyPegawaiPush } from "@/lib/push-client";
 import type {
   RealisasiBiaya,
   RealisasiLineItem,
@@ -335,6 +336,28 @@ export function SpjPageContent() {
         realisasiBiaya,
         catatan,
         action,
+      });
+      const pushTargets = (() => {
+        const lap = reports.find((item) => item.id === selected.laporanId);
+        const spd = sppds.find((item) => item.id === selected.sppdId);
+        const spt = spts.find(
+          (item) => item.id === lap?.sptId || item.id === spd?.sptId,
+        );
+        return (spt?.personil ?? []).map((p) => p.pegawaiId);
+      })();
+      const sptNum = getSpjSptNumber(selected);
+      const statusLabel =
+        action === "mulai"
+          ? "Sedang Divalidasi"
+          : action === "revisi"
+            ? "Perlu Dilengkapi"
+            : "Validasi Selesai";
+      notifyPegawaiPush({
+        pegawaiIds: pushTargets,
+        title: `Update SPJ: ${statusLabel}`,
+        body: `SPT ${sptNum}${action === "revisi" && catatan.trim() ? ` — Catatan: ${catatan.trim()}` : ""}`,
+        url: "/spj",
+        tag: `spj-${selected.id}-${action}`,
       });
       addToast("Status SPJ berhasil diperbarui", "success");
       setSelected(null);

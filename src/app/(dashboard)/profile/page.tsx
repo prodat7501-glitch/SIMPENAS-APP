@@ -15,6 +15,7 @@ import {
   Camera,
   Trash2,
 } from "lucide-react";
+import { PushNotificationCard } from "@/components/pwa/PushNotificationCard";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -403,6 +404,8 @@ export default function ProfilePage() {
           Anda.
         </p>
       </div>
+
+      <PushNotificationCard />
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Left Column: User Summary Card */}

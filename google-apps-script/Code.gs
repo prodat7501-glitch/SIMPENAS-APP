@@ -81,6 +81,9 @@ var SCHEMA_DEFINITIONS = {
   ],
   app_roles: [
     "id", "name", "description", "permissions_json", "created_at", "updated_at"
+  ],
+  push_subscriptions: [
+    "id", "endpoint", "p256dh", "auth", "pegawai_id", "user_id", "user_name", "device_label", "created_at", "updated_at", "data_json"
   ]
 };
 
@@ -132,7 +135,9 @@ var SHEET_MAP = {
   "log_aktivitas": "log_aktivitas",
   "notifikasi": "notifikasi",
   "app-roles": "app_roles",
-  "app_roles": "app_roles"
+  "app_roles": "app_roles",
+  "push-subscriptions": "push_subscriptions",
+  "push_subscriptions": "push_subscriptions"
 };
 
 /**
@@ -1273,6 +1278,28 @@ function handleUploadArsipSpj(data, userId) {
 }
 
 /**
+ * Trigger Harian Pengingat Perjalanan Dinas H-1 (Pasang di Triggers -> Time-driven -> Day timer 08:00 WITA)
+ * Wajib isi Script Properties:
+ * - ESPINAS_APP_URL   = https://espinaskpu-kabgor.vercel.app
+ * - PUSH_CRON_SECRET  = (sama persis dengan ENV Vercel)
+ */
+function kirimPengingatPerjalananH1() {
+  var props = PropertiesService.getScriptProperties();
+  var appUrl = (props.getProperty("ESPINAS_APP_URL") || "https://espinaskpu-kabgor.vercel.app").replace(/\/+$/, "");
+  var secret = props.getProperty("PUSH_CRON_SECRET") || "";
+  if (!secret) {
+    Logger.log("PUSH_CRON_SECRET belum disetel di Script Properties.");
+    return;
+  }
+  var res = UrlFetchApp.fetch(appUrl + "/api/push/cron-h1", {
+    method: "post",
+    headers: { "x-cron-secret": secret },
+    muteHttpExceptions: true
+  });
+  Logger.log("Pengingat H-1 (" + res.getResponseCode() + "): " + res.getContentText());
+}
+
+/**
  * Operasi CREATE (Menambahkan baris baru)
  */
 function handleCreate(sheet, data, userId) {
@@ -1286,7 +1313,9 @@ function handleCreate(sheet, data, userId) {
         ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.riwayat_penomoran)
         : (sheet.getName() === "notifikasi"
           ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.notifikasi)
-          : getHeaders(sheet)));
+          : (sheet.getName() === "push_subscriptions"
+            ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.push_subscriptions)
+            : getHeaders(sheet))));
 
     if (sheet.getName() === "riwayat_penomoran" && String(data.status || "") === "Booking") {
       var createBookingDate = normalizeDateOnlyGas(data.booking_date || data.bookingDate || data.date);
@@ -1378,7 +1407,9 @@ function handleUpdate(sheet, id, data, userId) {
         ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.riwayat_penomoran)
         : (sheet.getName() === "notifikasi"
           ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.notifikasi)
-          : getHeaders(sheet)));
+          : (sheet.getName() === "push_subscriptions"
+            ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.push_subscriptions)
+            : getHeaders(sheet))));
 
     if (sheet.getName() === "riwayat_penomoran" && String(data.status || "") === "Booking") {
       var createBookingDate = normalizeDateOnlyGas(data.booking_date || data.bookingDate || data.date);
@@ -1599,7 +1630,9 @@ function handleBulkInsertOrUpdate(sheet, items) {
       ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.riwayat_penomoran)
       : (sheet.getName() === "notifikasi"
         ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.notifikasi)
-        : getHeaders(sheet));
+        : (sheet.getName() === "push_subscriptions"
+          ? ensureSheetHeaders(sheet, SCHEMA_DEFINITIONS.push_subscriptions)
+          : getHeaders(sheet)));
     var idColIdx = headers.indexOf("id");
     if (idColIdx === -1) idColIdx = 0;
     

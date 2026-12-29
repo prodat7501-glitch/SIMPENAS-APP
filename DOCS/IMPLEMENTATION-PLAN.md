@@ -3300,3 +3300,9 @@ Ringkasan implementasi terbaru di atas baseline awal:
    - Route backend `POST /api/v1/arsip-spj/upload-drive` (`handleUploadArsipSpj`) memvalidasi PDF **maks. 2 MB** dari payload Base64 JSON (pengganti `FormData` yang tidak kompatibel dengan GAS JSON proxy), membuat folder induk `ESPINAS_ARSIP_SPJ` dan subfolder `YYYY-MM` (_Tahun-Bulan_) otomatis via `DriveApp`, menyimpan file bernama `NomorSPT_TanggalSPT_NamaKegiatan_LokasiPerjalanan.pdf`, membuang file Drive lama saat penggantian (`Ganti PDF`), serta menyimpan metadata lengkap di sheet `arsip_spj` (`ensureSheetHeaders`).
    - `src/modules/arsip-spj/arsip-spj.service.ts`: helper `getArsipSpjFolderName` dan `buildArsipSpjFileName`, normalisasi dua arah (`camelCase` ↔ `snake_case`), simpan langsung ke server tanpa fallback lokal palsu, serta cache opsional ke IndexedDB hanya setelah server sukses.
    - `src/components/ui/upload.tsx`: tambahan prop opsional `onFileRejected` agar pelanggaran ukuran > 2 MB / tipe non-PDF langsung menampilkan pesan error pada dialog.
+6. **PWA Web Push Notification (`web-push` + VAPID + Custom Service Worker):**
+   - `worker/index.js` terdaftar melalui `customWorkerDir: "worker"` pada `next.config.ts` untuk menangani event `push` (ikon `ESPINAS`) dan `notificationclick` (navigasi langsung ke URL dokumen terkait).
+   - `src/lib/web-push-server.ts` & `src/lib/push-client.ts`: helper server/client dengan auto-cleanup endpoint kedaluwarsa (`404`/`410`).
+   - API routes Next.js: `/api/push/subscribe`, `/api/push/unsubscribe`, `/api/push/send`, `/api/push/test`, dan `/api/push/cron-h1` (terlindungi header `x-cron-secret`).
+   - Sheet baru `push_subscriptions` & fungsi trigger harian `kirimPengingatPerjalananH1()` (08.00 WITA) di `google-apps-script/Code.gs`.
+   - Event trigger otomatis terhubung pada `useApproval.ts` (persetujuan/revisi Nota Dinas & SPT) dan `SpjPageContent.tsx` (perubahan status validasi SPJ).
